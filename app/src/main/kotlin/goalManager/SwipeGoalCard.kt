@@ -25,6 +25,7 @@ import kotlin.math.roundToInt
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.ui.platform.LocalDensity
 
 @Composable
@@ -34,7 +35,8 @@ fun SwipeGoalCard(
     onRevealChange: (Boolean) -> Unit,
     onClick: () -> Unit,
     onArchive: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    isArchived: Boolean = false
 ) {
     val actionWidth = 176.dp
 
@@ -163,13 +165,19 @@ fun SwipeGoalCard(
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    Icons.Default.Archive,
-                    contentDescription = "Архивировать",
+                    imageVector =  when(isArchived){
+                        false -> Icons.Default.Archive
+                        else -> Icons.Default.Restore
+                    },
+                    contentDescription = null,
                     tint = Color.White
                 )
 
                 Text(
-                    "Архив",
+                    when(isArchived){
+                        false -> "Архивировать"
+                        else -> "Восстановить"
+                    },
                     color = Color.White
                 )
             }

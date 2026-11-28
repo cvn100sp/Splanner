@@ -4,6 +4,8 @@ import java.io.File
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
+import org.jetbrains.skiko.setupSkikoLoggerFactory
+import kotlin.math.acos
 
 private class GoalJsonStorage(fileName: String) {
 
@@ -78,4 +80,94 @@ fun saveGoal(goal: Goal, mode: Int) {
             GoalTrashedStorage.save(goals)
         }
     }
+}
+
+fun archiveGoal(id: Int) {
+    val active = GoalStorage.load().toMutableList()
+
+    val goal = active.firstOrNull { it.id == id } ?: return
+
+    val archive = GoalArchiveStorage.load().toMutableList()
+
+    if (archive.none { it.id == id }) {
+        archive.add(goal)
+    }
+
+    GoalStorage.save(active.filterNot { it.id == id })
+    GoalArchiveStorage.save(archive)
+}
+fun restoreGoal(id: Int, mode: Int) {
+    val active = when(mode){
+        2 -> GoalArchiveStorage.load().toMutableList()
+        3 -> GoalTrashedStorage.load().toMutableList()
+        else -> return
+    }
+
+    val goal = active.firstOrNull { it.id == id } ?: return
+
+    val storage = GoalStorage.load().toMutableList()
+
+    if (storage.none { it.id == id }) {
+        storage.add(goal)
+    }
+    when(mode){
+        2 -> GoalArchiveStorage.save(active.filterNot { it.id == id })
+        3 -> GoalTrashedStorage.save(active.filterNot { it.id == id })
+    }
+    GoalStorage.save(storage)
+}
+
+fun trashGoal(id: Int, sourceMode: Int) {
+    val source = when (sourceMode) {
+        1 -> GoalStorage.load()
+        2 -> GoalArchiveStorage.load()
+        else -> return
+    }
+
+    val goal = source.firstOrNull { it.id == id } ?: return
+
+    val trash = GoalTrashedStorage.load().toMutableList()
+
+    if (trash.none { it.id == id }) {
+        trash.add(goal)
+    }
+
+    val updatedSource = source.filterNot { it.id == id }
+
+    when (sourceMode) {
+        1 -> GoalStorage.save(updatedSource)
+        2 -> GoalArchiveStorage.save(updatedSource)
+    }
+
+    GoalTrashedStorage.save(trash)
+}
+fun deleteGoal(id: Int, sourceMode: Int) {
+    val source = when (sourceMode) {
+        1 -> GoalStorage.load()
+        2 -> GoalArchiveStorage.load()
+        3 -> GoalTrashedStorage.load()
+        else -> return
+    }
+
+    val updatedSource = source.filterNot { it.id == id }
+
+    when (sourceMode) {
+        1 -> GoalStorage.save(updatedSource)
+        2 -> GoalArchiveStorage.save(updatedSource)
+        3 -> GoalTrashedStorage.save(updatedSource)
+    }
+
+}
+
+fun emptyTrash() {
+    GoalTrashedStorage.save(emptyList())
+    goalsRefreshKey++
+}
+fun restoreAllArchivedGoals() {
+    val active = GoalStorage.load().toMutableList()
+    val archive = GoalArchiveStorage.load()
+    if(archive.isEmpty()) return
+    GoalStorage.save(active+archive)
+    GoalArchiveStorage.save(emptyList())
+    goalsRefreshKey++
 }

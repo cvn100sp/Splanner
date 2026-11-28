@@ -167,12 +167,16 @@ fun MainActivity() { //id=1
                             2->{
                                 buttonName="Восстановить все"
                                 buttonicon=Icons.Default.Archive
-                                clickHandle={TODO("")}
+                                clickHandle={
+                                    restoreAllArchivedGoals()
+                                }
                             }
                             3->{
                                 buttonName="Очистить корзину"
                                 buttonicon=Icons.Default.DeleteForever
-                                clickHandle={TODO("")}
+                                clickHandle={
+                                    emptyTrash()
+                                }
                             }
                         }
                         UX.LiquidGlassButton(
@@ -247,15 +251,31 @@ fun selection_tasks(mode: Int) {
                 },
 
                 onArchive = {
-                    archiveGoal(goal.id)
-                    openedGoalId = null
-                    goalsRefreshKey++
+                    when(mode){
+                        1 -> {
+                            archiveGoal(goal.id)
+                            openedGoalId = null
+                            goalsRefreshKey++
+                        }
+                        else -> {
+                            restoreGoal(goal.id,mode)
+                            openedGoalId = null
+                            goalsRefreshKey++
+                        }
+                    }
                 },
 
                 onDelete = {
-                    trashGoal(goal.id, mode)
+                    when(mode){
+                        3 -> deleteGoal(goal.id, mode)
+                        else -> trashGoal(goal.id,mode)
+                    }
                     openedGoalId = null
                     goalsRefreshKey++
+                },
+                when(mode){
+                    1 -> false
+                    else -> true
                 }
             )
         }
