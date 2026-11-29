@@ -39,7 +39,6 @@ class StartupActivity: ComponentActivity() { // id=0
         if(Sandboxed_storage.exists()){
             startActivity(Intent(this@StartupActivity,MainActivity::class.java))
         }
-        enableEdgeToEdge()
         setContent {
             UX.setWallpaper(R.drawable.background)
             Row(
