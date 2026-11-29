@@ -1,15 +1,11 @@
 package com.windows.splanner
 
 import java.io.File
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
-import org.jetbrains.skiko.setupSkikoLoggerFactory
-import kotlin.math.acos
 
 private class GoalJsonStorage(fileName: String) {
 
-    private val file = File(Sandboxed_storage, fileName)
+    private val file = File(sandboxDir, fileName)
 
     private val json = Json {
         prettyPrint = true

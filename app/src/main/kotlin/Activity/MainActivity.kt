@@ -561,3 +561,7 @@ fun selected_task_foreground_window(
         }
     }
 }
+
+fun addTaskAcctivity() {
+    showAddGoalDialog = true
+}

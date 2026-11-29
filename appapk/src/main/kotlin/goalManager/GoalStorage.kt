@@ -1,5 +1,9 @@
 package com.windows.splanner
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.io.File
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
@@ -8,7 +12,7 @@ import kotlin.math.acos
 
 private class GoalJsonStorage(fileName: String) {
 
-    private val file = File(Sandboxed_storage, fileName)
+    private val file = File(sandboxDir, fileName)
 
     private val json = Json {
         prettyPrint = true
@@ -140,7 +144,20 @@ fun trashGoal(id: Int, sourceMode: Int) {
 
     GoalTrashedStorage.save(trash)
 }
+var showDeleteConfirmation by mutableStateOf(false)
+var pendingDeleteGoalId by mutableIntStateOf(-1)
 fun deleteGoal(id: Int, sourceMode: Int) {
+
+    if (sourceMode == 3) {
+        pendingDeleteGoalId = id
+        showDeleteConfirmation = true
+        return
+    }
+
+    deleteGoalConfirmed(id, sourceMode)
+}
+
+fun deleteGoalConfirmed(id: Int, sourceMode: Int) {
     val source = when (sourceMode) {
         1 -> GoalStorage.load()
         2 -> GoalArchiveStorage.load()
@@ -156,8 +173,8 @@ fun deleteGoal(id: Int, sourceMode: Int) {
         3 -> GoalTrashedStorage.save(updatedSource)
     }
 
+    goalsRefreshKey++
 }
-
 fun emptyTrash() {
     GoalTrashedStorage.save(emptyList())
     goalsRefreshKey++

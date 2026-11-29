@@ -3,6 +3,7 @@ package com.windows.splanner
 
 import android.os.Bundle
 import android.os.PersistableBundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,9 +53,11 @@ private var currentTaskWindow: Goal? by mutableStateOf(null)
 private var currentSelection by mutableStateOf(1)
 private var currentTaskWindowMode by mutableStateOf(1)
 
+lateinit private var context: android.content.Context
 class MainActivity: ComponentActivity() { // id=1
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        context = this
         setContent {
             Row(
                 modifier = Modifier.fillMaxSize()
@@ -182,6 +186,7 @@ class MainActivity: ComponentActivity() { // id=1
                     }
                 )
             }
+            DeleteConfirmationDialog()
         }
     }
 }
@@ -250,12 +255,22 @@ fun selection_tasks(mode: Int) {
 
                 {
                     when (mode) {
-                        3 -> deleteGoal(goal.id, mode)
-                        else -> trashGoal(goal.id, mode)
+                        3 -> {
+                            deleteGoal(goal.id, mode)
+                        }
+
+                        else -> {
+                            trashGoal(goal.id, mode)
+                            Toast.makeText(
+                                context,
+                                "Перемещено в корзину",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            goalsRefreshKey++
+                        }
                     }
 
                     openedGoalId = null
-                    goalsRefreshKey++
                 },
 
                 when (mode) {
@@ -426,73 +441,119 @@ fun selected_task_foreground_window(
                 .height(8.dp)
         )
 
+
         LazyColumn(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(
                 items = goal.tasks,
                 key = { it.id }
             ) { task ->
 
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
 
-                    Checkbox(
-                        checked = task.completed,
-                        onCheckedChange = { checked ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
 
-                            updateGoal(
-                                goal.copy(
-                                    tasks = goal.tasks.map {
-                                        if (it.id == task.id) {
-                                            it.copy(completed = checked)
-                                        } else {
-                                            it
+                        Checkbox(
+                            checked = task.completed,
+                            onCheckedChange = { checked ->
+
+                                updateGoal(
+                                    goal.copy(
+                                        tasks = goal.tasks.map {
+                                            if (it.id == task.id) {
+                                                it.copy(completed = checked)
+                                            } else {
+                                                it
+                                            }
                                         }
-                                    }
+                                    )
                                 )
-                            )
-                        }
-                    )
-
-                    if (isEditing) {
-                        OutlinedTextField(
-                            value = task.title,
-                            onValueChange = { newTitle ->
-
-                                editedGoal = goal.copy(
-                                    tasks = goal.tasks.map {
-                                        if (it.id == task.id) {
-                                            it.copy(title = newTitle)
-                                        } else {
-                                            it
-                                        }
-                                    }
-                                )
-                            },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true
+                            }
                         )
 
-                        TextButton(
-                            onClick = {
-                                editedGoal = goal.copy(
-                                    tasks = goal.tasks.filterNot {
-                                        it.id == task.id
+                        if (isEditing) {
+                            OutlinedTextField(
+                                value = task.title,
+                                onValueChange = { newTitle ->
+
+                                    editedGoal = editedGoal.copy(
+                                        tasks = editedGoal.tasks.map {
+                                            if (it.id == task.id) {
+                                                it.copy(title = newTitle)
+                                            } else {
+                                                it
+                                            }
+                                        }
+                                    )
+                                },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                label = { Text("Задача") }
+                            )
+
+                            TextButton(
+                                onClick = {
+                                    editedGoal = editedGoal.copy(
+                                        tasks = editedGoal.tasks.filterNot {
+                                            it.id == task.id
+                                        }
+                                    )
+                                }
+                            ) {
+                                Text("✕")
+                            }
+                        } else {
+                            Text(
+                                text = task.title,
+                                modifier = Modifier.weight(1f),
+                                fontSize = 15.sp
+                            )
+                        }
+                    }
+
+                    // Срок выполнения конкретной задачи
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 56.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Срок задачи:",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    if (isEditing) {
+                        GoalDatePicker(
+                            deadline = task.deadline,
+                            onDateSelected = { date ->
+
+                                editedGoal = editedGoal.copy(
+                                    tasks = editedGoal.tasks.map {
+                                        if (it.id == task.id) {
+                                            it.copy(deadline = date)
+                                        } else {
+                                            it
+                                        }
                                     }
                                 )
                             }
-                        ) {
-                            Text("✕")
-                        }
+                        )
                     } else {
                         Text(
-                            text = task.title,
-                            modifier = Modifier.weight(1f),
-                            fontSize = 15.sp
+                            text = task.deadline?.toString() ?: "Не установлен",
+                            modifier = Modifier.padding(start = 56.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -509,7 +570,8 @@ fun selected_task_foreground_window(
                         tasks = goal.tasks + GoalTask(
                             id = nextId,
                             title = "",
-                            completed = false
+                            completed = false,
+                            deadline = null
                         )
                     )
                 },
@@ -539,4 +601,36 @@ fun selected_task_foreground_window(
 }
 fun addTaskAcctivity() {
     showAddGoalDialog = true
+}
+
+@Composable
+fun DeleteConfirmationDialog() {
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = {
+                showDeleteConfirmation = false
+            },
+            title = { Text("Удаление цели") },
+            text = {
+                Text("Удалить цель без возможности восстановления?")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteGoalConfirmed(pendingDeleteGoalId, 3)
+                    showDeleteConfirmation = false
+                    pendingDeleteGoalId = -1
+                }) {
+                    Text("Удалить")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showDeleteConfirmation = false
+                    pendingDeleteGoalId = -1
+                }) {
+                    Text("Отмена")
+                }
+            }
+        )
+    }
 }

@@ -31,14 +31,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
 
-lateinit var Sandboxed_storage: File
+lateinit var sandboxDir: File
 class StartupActivity: ComponentActivity() { // id=0
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Sandboxed_storage = File(filesDir,"Splanner")
-        if(Sandboxed_storage.exists()){
-            startActivity(Intent(this@StartupActivity,MainActivity::class.java))
-        }
+        sandboxDir=filesDir
         setContent {
             UX.setWallpaper(R.drawable.background)
             Row(
@@ -109,7 +106,6 @@ class StartupActivity: ComponentActivity() { // id=0
 
                         Button(
                             onClick = {
-                                Sandboxed_storage.mkdirs()
                                 startActivity(Intent(this@StartupActivity, MainActivity::class.java))
                             },
                             colors = ButtonDefaults.buttonColors(
