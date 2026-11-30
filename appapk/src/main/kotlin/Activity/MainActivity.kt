@@ -63,6 +63,7 @@ class MainActivity: ComponentActivity() { // id=1
         super.onCreate(savedInstanceState)
         context = this
         setContent {
+            UX.setWallpaper(R.drawable.wallpaper)
             Row(
                 modifier = Modifier.fillMaxSize()
             ) {
