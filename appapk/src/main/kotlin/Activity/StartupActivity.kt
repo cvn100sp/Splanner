@@ -1,12 +1,24 @@
 
 package com.windows.splanner
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.Manifest
+import android.Manifest.permission
+import android.Manifest.permission.POST_NOTIFICATIONS
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
+import androidx.annotation.RequiresPermission
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,24 +31,45 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.TransferWithinAStation
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import java.io.File
+import java.time.LocalDate
 
 lateinit var sandboxDir: File
+private lateinit var context: Context
 class StartupActivity: ComponentActivity() { // id=0
+    @RequiresPermission(POST_NOTIFICATIONS)
+    @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sandboxDir=filesDir
+        context=this
+        sandboxDir = filesDir
         setContent {
+            var showDialog: Boolean by remember {
+                mutableStateOf(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_DENIED)
+            }
+            if(showDialog){
+                alert(::finish)
+            }
             UX.setWallpaper(R.drawable.background)
             Row(
                 modifier = Modifier.fillMaxSize(),
@@ -106,7 +139,12 @@ class StartupActivity: ComponentActivity() { // id=0
 
                         Button(
                             onClick = {
-                                startActivity(Intent(this@StartupActivity, MainActivity::class.java))
+                                startActivity(
+                                    Intent(
+                                        this@StartupActivity,
+                                        MainActivity::class.java
+                                    )
+                                )
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFFF9B50A),
@@ -119,5 +157,55 @@ class StartupActivity: ComponentActivity() { // id=0
                 }
             }
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                "splanner_reminders",
+                "Напоминания Splanner",
+                NotificationManager.IMPORTANCE_HIGH
+            )
+
+            getSystemService(NotificationManager::class.java)
+                .createNotificationChannel(channel)
+        }
+        var events = GoalStorage.load()
+        for (event in events) {
+            when {
+                (LocalDate.now() > event.deadline) -> {
+                    NotificationManagerCompat.from(this).notify(event.id, NotificationCompat.Builder(this, "splanner_reminders").setContentTitle("Цель просрочена").setContentText(event.title).setPriority(NotificationCompat.PRIORITY_DEFAULT).setSmallIcon(android.R.drawable.ic_menu_my_calendar).setAutoCancel(true).build())
+                }
+                (LocalDate.now() == event.deadline) -> {
+                    NotificationManagerCompat.from(this).notify(event.id, NotificationCompat.Builder(this, "splanner_reminders").setContentTitle("Задача истекает сегодня!").setContentText(event.title).setPriority(NotificationCompat.PRIORITY_DEFAULT).setSmallIcon(android.R.drawable.ic_menu_my_calendar).setAutoCancel(true).build())
+                }
+            }
+        }
     }
+}
+@Composable
+private fun alert(onDestroy: () -> Unit){
+    AlertDialog(
+        onDismissRequest = {},
+        title = {
+            Text("Запрос разрешения")
+        },
+        text = {
+            Text("Для напоминания о сроке выполнения задач разрешите уведомления")
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                context.startActivity(Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package",context.packageName,null)
+                ))
+            }) {
+                Text("Да")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = {
+                onDestroy()
+            }) {
+                Text("Нет")
+            }
+        }
+    )
 }

@@ -1,11 +1,13 @@
 
 package com.windows.splanner
 
+import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.checkerframework.checker.units.qual.Length
+import java.time.LocalDate
 
 private var currentTaskWindow: Goal? by mutableStateOf(null)
 private var currentSelection by mutableStateOf(1)
@@ -282,6 +286,7 @@ fun selection_tasks(mode: Int) {
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun selected_task_foreground_window(
     onBack: () -> Unit
@@ -410,9 +415,17 @@ fun selected_task_foreground_window(
         GoalDatePicker(
             deadline = goal.deadline,
             onDateSelected = { date ->
-                updateGoal(
-                    goal.copy(deadline = date)
-                )
+                if(LocalDate.now() > date){
+                    Toast.makeText(
+                        context,
+                        "Нельзя выбрать дату в прошлом",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else{
+                    updateGoal(
+                        goal.copy(deadline = date)
+                    )
+                }
             }
         )
 
@@ -536,11 +549,15 @@ fun selected_task_foreground_window(
                         GoalDatePicker(
                             deadline = task.deadline,
                             onDateSelected = { date ->
-
                                 editedGoal = editedGoal.copy(
                                     tasks = editedGoal.tasks.map {
                                         if (it.id == task.id) {
-                                            it.copy(deadline = date)
+                                            if(LocalDate.now() > date){
+                                                Toast.makeText(context,"Нельзя выбрать дату в прошлом",Toast.LENGTH_SHORT).show()
+                                                it
+                                            }else{
+                                                it.copy(deadline = date)
+                                            }
                                         } else {
                                             it
                                         }
