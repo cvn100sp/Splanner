@@ -39,6 +39,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.animation:animation")
     implementation(libs.ads.mobile.sdk)
+    implementation(libs.places)
 
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
 
