@@ -46,3 +46,10 @@ dependencies {
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
+
+tasks.register<Copy>("buildRelease"){
+    dependsOn("assembleDebug")
+    from(layout.buildDirectory.file("outputs/apk/debug/appapk-debug.apk"))
+    into(layout.buildDirectory.dir("release"))
+    rename{"splanner.apk"}
+}
