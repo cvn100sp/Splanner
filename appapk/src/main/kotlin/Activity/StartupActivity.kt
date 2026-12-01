@@ -63,7 +63,11 @@ class StartupActivity: ComponentActivity() { // id=0
         sandboxDir = filesDir
         setContent {
             var showDialog: Boolean by remember {
-                mutableStateOf(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_DENIED)
+                mutableStateOf(
+                    (Build.VERSION.SDK_INT >= 33 &&
+                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_DENIED) ||
+                            !NotificationManagerCompat.from(this).areNotificationsEnabled()
+                )
             }
             var dialogCanceled by remember {
                 mutableStateOf(true)
