@@ -16,6 +16,14 @@
             </intent-filter>
 
         </activity>
+        <activity
+            android:name="com.windows.splanner.SettingsActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+            </intent-filter>
+
+        </activity>
 
         <activity
             android:name="com.windows.splanner.StartupActivity"

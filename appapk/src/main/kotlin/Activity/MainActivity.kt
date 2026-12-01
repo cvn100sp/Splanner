@@ -7,7 +7,6 @@ import android.os.PersistableBundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +62,15 @@ class MainActivity: ComponentActivity() { // id=1
         super.onCreate(savedInstanceState)
         context = this
         setContent {
-            UX.setWallpaper(R.drawable.wallpaper)
+            var wallpaper by remember {
+                mutableStateOf(SettingsProvider.getProperty("wallpaper"))
+            }
+            UX.setWallpaper(when(wallpaper){
+                2->R.drawable.theme_2
+                3->R.drawable.theme_3
+                4->R.drawable.theme_4
+                else->R.drawable.theme_1
+            })
             Row(
                 modifier = Modifier.fillMaxSize()
             ) {
@@ -287,7 +294,6 @@ fun selection_tasks(mode: Int) {
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun selected_task_foreground_window(
     onBack: () -> Unit

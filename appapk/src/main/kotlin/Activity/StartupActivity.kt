@@ -17,7 +17,6 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +57,6 @@ lateinit var sandboxDir: File
 private lateinit var context: Context
 class StartupActivity: ComponentActivity() { // id=0
     @RequiresPermission(POST_NOTIFICATIONS)
-    @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         context=this
@@ -67,8 +65,13 @@ class StartupActivity: ComponentActivity() { // id=0
             var showDialog: Boolean by remember {
                 mutableStateOf(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_DENIED)
             }
-            if(showDialog){
-                alert(::finish)
+            var dialogCanceled by remember {
+                mutableStateOf(true)
+            }
+            if(showDialog && dialogCanceled){
+                alert{
+                    dialogCanceled=false
+                }
             }
             UX.setWallpaper(R.drawable.background)
             Row(
@@ -134,7 +137,10 @@ class StartupActivity: ComponentActivity() { // id=0
                             Color.Black,
                             Icons.Default.Settings
                         ) {
-                            TODO()
+                            startActivity(Intent(
+                                context,
+                                SettingsActivity::class.java
+                            ))
                         }
 
                         Button(
