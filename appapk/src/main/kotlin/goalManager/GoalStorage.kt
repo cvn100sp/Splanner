@@ -99,6 +99,23 @@ fun archiveGoal(id: Int) {
     GoalStorage.save(active.filterNot { it.id == id })
     GoalArchiveStorage.save(archive)
 }
+fun copyGoal(id: Int) {
+    var goals= GoalStorage.load()
+    val goal = goals.find { it.id == id } ?: return
+
+    val newGoal = goal.copy(
+        id = (goals.maxOfOrNull { it.id } ?: 0) + 1,
+        title = "${goal.title} (копия)",
+        tasks = goal.tasks.map { task ->
+            task.copy(
+                id = (goal.tasks.maxOfOrNull { it.id } ?: 0) + 1
+            )
+        }
+    )
+
+    goals = goals + newGoal
+    GoalStorage.save(goals)
+}
 fun restoreGoal(id: Int, mode: Int) {
     val active = when(mode){
         2 -> GoalArchiveStorage.load().toMutableList()

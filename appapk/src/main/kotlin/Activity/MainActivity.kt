@@ -284,6 +284,10 @@ fun selection_tasks(mode: Int) {
 
                     openedGoalId = null
                 },
+                {
+                    copyGoal(goal.id)
+                    goalsRefreshKey++
+                },
 
                 when (mode) {
                     1 -> false
