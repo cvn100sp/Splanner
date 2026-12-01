@@ -1,5 +1,6 @@
 package com.windows.splanner
 
+import androidx.compose.foundation.text.input.UndoState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +19,7 @@ data class Goal(
 
     @Serializable(with = LocalDateSerializer::class)
     val deadline: LocalDate? = null,
+    val state: Int = GoalState.NOT_STARTED,
 
     val tasks: List<GoalTask> = emptyList()
 ) {
@@ -25,6 +27,13 @@ data class Goal(
         get() = if (tasks.isEmpty()) 0f
         else tasks.count { it.completed }.toFloat() / tasks.size
 }
+object GoalState {
+    const val NOT_STARTED = 0
+    const val IN_PROGRESS = 1
+    const val PAUSED = 2
+    const val COMPLETED = 3
+}
+
 @Serializable
 data class GoalTask(
     val id: Int,

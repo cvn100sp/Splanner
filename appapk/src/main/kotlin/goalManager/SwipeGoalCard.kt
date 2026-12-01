@@ -40,7 +40,8 @@ fun SwipeGoalCard(
     onArchive: () -> Unit,
     onDelete: () -> Unit,
     onCopy: ()-> Unit,
-    isArchived: Boolean = false
+    isArchived: Boolean = false,
+    onStateChange: (Int) -> Unit
 ) {
     val actionWidth = 264.dp
 
@@ -255,7 +256,8 @@ fun SwipeGoalCard(
         ) {
             UX.GoalCard(
                 goal = goal,
-                onClick = onClick
+                onClick = onClick,
+                onStateChange=onStateChange
             )
         }
     }

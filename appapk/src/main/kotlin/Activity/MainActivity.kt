@@ -27,11 +27,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Addchart
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -43,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -292,6 +296,14 @@ fun selection_tasks(mode: Int) {
                 when (mode) {
                     1 -> false
                     else -> true
+                },
+                onStateChange = { newState ->
+                    val updatedGoal = goal.copy(state = newState)
+
+                    saveGoal(updatedGoal, mode)
+
+                    goalsRefreshKey++
+                    openedGoalId = null
                 }
             )
         }
@@ -327,6 +339,17 @@ fun selected_task_foreground_window(
     }
 
     val goal = editedGoal
+    var stateExpanded by remember { mutableStateOf(false) }
+    val goalStates = listOf(
+        GoalState.NOT_STARTED to "Не начата",
+        GoalState.IN_PROGRESS to "В процессе",
+        GoalState.PAUSED to "Приостановлена",
+        GoalState.COMPLETED to "Выполнена"
+    )
+
+    val stateName = goalStates
+        .find { it.first == goal.state }
+        ?.second ?: "Неизвестно"
 
     Column(
         modifier = Modifier
@@ -414,6 +437,60 @@ fun selected_task_foreground_window(
             Text(
                 text = goal.description,
                 fontSize = 15.sp
+            )
+        }
+        Text(
+            text = "Статус",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        if (isEditing) {
+            Box {
+                OutlinedButton(
+                    onClick = { stateExpanded = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stateName)
+                    Spacer(Modifier.weight(1f))
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = "Выбрать статус"
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = stateExpanded,
+                    onDismissRequest = { stateExpanded = false }
+                ) {
+                    goalStates.forEach { (value, name) ->
+                        DropdownMenuItem(
+                            text = { Text(name) },
+                            onClick = {
+                                val updatedGoal = editedGoal.copy(state = value)
+
+                                editedGoal = updatedGoal
+                                currentTaskWindow = updatedGoal
+
+                                saveGoal(updatedGoal, currentTaskWindowMode)
+
+                                stateExpanded = false
+                                goalsRefreshKey++
+                            }
+                        )
+                    }
+                }
+            }
+        } else {
+            Text(
+                text = stateName,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                    )
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             )
         }
 

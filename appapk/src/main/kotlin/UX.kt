@@ -3,6 +3,7 @@ package com.windows.splanner
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,13 +11,20 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -152,7 +160,8 @@ object UX {
     @Composable
     fun GoalCard(
         goal: Goal,
-        onClick: () -> Unit
+        onClick: () -> Unit,
+        onStateChange: (Int) -> Unit
     ) {
         val shape = RoundedCornerShape(20.dp)
 
@@ -174,11 +183,22 @@ object UX {
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = goal.title,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = goal.title,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Spacer(Modifier.width(8.dp))
+
+                    GoalStateLabel(goal.state, onStateChange = onStateChange)
+                }
 
                 Text(
                     text = goal.description,
@@ -219,6 +239,64 @@ object UX {
         }
     }
 
+    @Composable
+    fun GoalStateLabel(
+        state: Int,
+        onStateChange: (Int) -> Unit
+    ) {
+        var expanded by remember {
+            mutableStateOf(false)
+        }
+
+        val states = listOf(
+            GoalState.NOT_STARTED to "Не начата",
+            GoalState.IN_PROGRESS to "В процессе",
+            GoalState.PAUSED to "Приостановлена",
+            GoalState.COMPLETED to "Выполнена"
+        )
+
+        val (label, color) = when (state) {
+            GoalState.NOT_STARTED -> "Не начата" to Color.Gray
+            GoalState.IN_PROGRESS -> "В процессе" to Color(0xFF2196F3)
+            GoalState.PAUSED -> "Приостановлена" to Color(0xFFFF9800)
+            GoalState.COMPLETED -> "Выполнена" to Color(0xFF4CAF50)
+            else -> "Неизвестно" to Color.Gray
+        }
+
+        Box {
+            Text(
+                text = label,
+                color = color,
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(color.copy(alpha = 0.12f))
+                    .clickable {
+                        expanded = true
+                    }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = {
+                    expanded = false
+                }
+            ) {
+                states.forEach { (value, name) ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(name)
+                        },
+                        onClick = {
+                            expanded = false
+                            onStateChange(value)
+                        }
+                    )
+                }
+            }
+        }
+    }
     @Composable
     fun LiquidGlassButton(
         text: String,
