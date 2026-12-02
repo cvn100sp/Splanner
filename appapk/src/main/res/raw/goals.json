@@ -1,0 +1,185 @@
+[
+  {
+    "id": 1,
+    "title": "Подготовиться к экзамену по информатике",
+    "description": "Полностью подготовиться к экзамену по информатике за 30 дней.",
+    "deadline": "2027-01-15",
+    "state": 3,
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Повторить теорию",
+        "completed": true,
+        "deadline": null
+      },
+      {
+        "id": 2,
+        "title": "Изучить основные алгоритмы",
+        "completed": true,
+        "deadline": null
+      },
+      {
+        "id": 3,
+        "title": "Решить 20 практических заданий",
+        "completed": true,
+        "deadline": null
+      },
+      {
+        "id": 4,
+        "title": "Пройти пробный тест",
+        "completed": true,
+        "deadline": null
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "title": "Прочитать шесть книг за 6 месяцев",
+    "description": "Начать выполнение цели и постепенно сформировать привычку чтения.",
+    "deadline": "2027-06-02",
+    "state": 1,
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Составить список из шести книг",
+        "completed": true,
+        "deadline": null
+      },
+      {
+        "id": 2,
+        "title": "Прочитать первую книгу из списка",
+        "completed": false,
+        "deadline": null
+      },
+      {
+        "id": 3,
+        "title": "Прочитать вторую книгу из списка",
+        "completed": false,
+        "deadline": null
+      },
+      {
+        "id": 4,
+        "title": "Прочитать третью книгу из списка",
+        "completed": false,
+        "deadline": null
+      },
+      {
+        "id": 5,
+        "title": "Прочитать четвертую книгу из списка",
+        "completed": false,
+        "deadline": null
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "title": "Подготовиться к забегу на 10 километров",
+    "description": "Постепенно увеличить физическую подготовку и выносливость.",
+    "deadline": "2027-04-15",
+    "state": 1,
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Пройти медицинский осмотр",
+        "completed": true,
+        "deadline": null
+      },
+      {
+        "id": 2,
+        "title": "Подобрать удобную спортивную обувь",
+        "completed": true,
+        "deadline": null
+      },
+      {
+        "id": 3,
+        "title": "Составить тренировочный план",
+        "completed": true,
+        "deadline": null
+      },
+      {
+        "id": 4,
+        "title": "Пробежать 2 километра без остановки",
+        "completed": false,
+        "deadline": null
+      },
+      {
+        "id": 5,
+        "title": "Увеличить дистанцию до 5 километров",
+        "completed": false,
+        "deadline": null
+      },
+      {
+        "id": 6,
+        "title": "Добавить силовые тренировки два раза в неделю",
+        "completed": false,
+        "deadline": null
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "title": "Создать мобильное приложение",
+    "description": "Разработать приложение, провести тестирование и подготовить презентацию.",
+    "deadline": "2027-03-20",
+    "state": 1,
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Определить идею и целевую аудиторию приложения",
+        "completed": true,
+        "deadline": null
+      },
+      {
+        "id": 2,
+        "title": "Составить список основных функций",
+        "completed": true,
+        "deadline": null
+      },
+      {
+        "id": 3,
+        "title": "Создать прототип экранов",
+        "completed": true,
+        "deadline": null
+      },
+      {
+        "id": 4,
+        "title": "Изучить основы разработки мобильных приложений",
+        "completed": true,
+        "deadline": null
+      },
+      {
+        "id": 5,
+        "title": "Реализовать экран авторизации",
+        "completed": false,
+        "deadline": null
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "title": "Выучить английский язык до уровня B1",
+    "description": "Цель отменена из-за изменения приоритетов.",
+    "deadline": "2027-05-01",
+    "state": 4,
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Пройти входной тест и определить текущий уровень",
+        "completed": false,
+        "deadline": null
+      },
+      {
+        "id": 2,
+        "title": "Составить план обучения",
+        "completed": false,
+        "deadline": null
+      },
+      {
+        "id": 3,
+        "title": "Выучить 300 базовых слов",
+        "completed": false,
+        "deadline": null
+      }
+    ]
+  }
+]

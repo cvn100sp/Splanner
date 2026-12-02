@@ -32,6 +32,7 @@ object GoalState {
     const val IN_PROGRESS = 1
     const val PAUSED = 2
     const val COMPLETED = 3
+    const val CANCELLED = 4
 }
 
 @Serializable

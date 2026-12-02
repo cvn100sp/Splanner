@@ -252,14 +252,16 @@ object UX {
             GoalState.NOT_STARTED to "Не начата",
             GoalState.IN_PROGRESS to "В процессе",
             GoalState.PAUSED to "Приостановлена",
-            GoalState.COMPLETED to "Выполнена"
+            GoalState.COMPLETED to "Выполнена",
+            GoalState.CANCELLED to "Отменена"
         )
 
         val (label, color) = when (state) {
             GoalState.NOT_STARTED -> "Не начата" to Color.Gray
-            GoalState.IN_PROGRESS -> "В процессе" to Color(0xFF2196F3)
+            GoalState.IN_PROGRESS -> "Активна" to Color(0xFF2196F3)
             GoalState.PAUSED -> "Приостановлена" to Color(0xFFFF9800)
-            GoalState.COMPLETED -> "Выполнена" to Color(0xFF4CAF50)
+            GoalState.COMPLETED -> "Завершена" to Color(0xFF4CAF50)
+            GoalState.CANCELLED -> "Отменена" to Color(0xFFF44336)
             else -> "Неизвестно" to Color.Gray
         }
 

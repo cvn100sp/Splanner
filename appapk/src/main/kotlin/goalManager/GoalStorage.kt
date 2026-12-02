@@ -1,5 +1,6 @@
 package com.windows.splanner
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -203,4 +204,13 @@ fun restoreAllArchivedGoals() {
     GoalStorage.save(active+archive)
     GoalArchiveStorage.save(emptyList())
     goalsRefreshKey++
+}
+
+fun ParseTestData(context: Context){
+    val target=File(sandboxDir,"goals.json")
+    context.resources.openRawResource(R.raw.goals).use {
+        input -> target.outputStream().use {
+            output -> input.copyTo(output)
+        }
+    }
 }

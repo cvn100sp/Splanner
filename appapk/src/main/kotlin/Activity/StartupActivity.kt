@@ -69,12 +69,25 @@ class StartupActivity: ComponentActivity() { // id=0
                             !NotificationManagerCompat.from(this).areNotificationsEnabled()
                 )
             }
+            var showPreTestAlert by remember {
+                mutableStateOf(false)
+            }
             var dialogCanceled by remember {
                 mutableStateOf(true)
             }
             if(showDialog && dialogCanceled){
                 alert{
                     dialogCanceled=false
+                }
+            }
+            if(showPreTestAlert){
+                alert_test_data (
+                    {
+                        ParseTestData(context)
+                        showPreTestAlert=false
+                    }
+                ){
+                    showPreTestAlert=false
                 }
             }
             UX.setWallpaper(R.drawable.background)
@@ -117,11 +130,11 @@ class StartupActivity: ComponentActivity() { // id=0
                         }
 
                         UX.transparentButtonWithImage(
-                            "Vision Settings",
+                            "Тестовые данные",
                             Color.Black,
                             Icons.Default.Visibility
                         ) {
-                            TODO()
+                            showPreTestAlert=true
                         }
                     }
                 }
@@ -206,6 +219,35 @@ private fun alert(onDestroy: () -> Unit){
                     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.fromParts("package",context.packageName,null)
                 ))
+            }) {
+                Text("Да")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = {
+                onDestroy()
+            }) {
+                Text("Нет")
+            }
+        }
+    )
+}
+@Composable
+private fun alert_test_data(
+    onExec: ()->Unit,
+    onDestroy: () -> Unit
+){
+    AlertDialog(
+        onDismissRequest = {},
+        title = {
+            Text("Подтверждение")
+        },
+        text = {
+            Text("Текущие цели будут сброшены и заменены тестовыми")
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onExec()
             }) {
                 Text("Да")
             }
