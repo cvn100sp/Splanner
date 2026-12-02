@@ -227,7 +227,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                                     "✓ Тема $number"
                                 } else {
                                     "Тема $number"
-                                }
+                                } + if(number==2) " [рекомендуется]" else ""
                             )
                         }
                     }

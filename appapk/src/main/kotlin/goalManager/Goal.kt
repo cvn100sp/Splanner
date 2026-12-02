@@ -39,6 +39,7 @@ object GoalState {
 data class GoalTask(
     val id: Int,
     val title: String,
+    val description: String = "",
     val completed: Boolean = false,
     @Serializable(with = LocalDateSerializer::class)
     val deadline: LocalDate? = null

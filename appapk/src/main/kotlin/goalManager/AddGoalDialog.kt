@@ -16,11 +16,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun AddGoalDialog(
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var deadline by remember { mutableStateOf<LocalDate?>(null) }
@@ -30,6 +33,7 @@ fun AddGoalDialog(
     }
 
     var newTask by remember { mutableStateOf("") }
+    var newTaskDescription by remember { mutableStateOf("") }
     var newTaskDeadline by remember { mutableStateOf<LocalDate?>(null) }
 
     AlertDialog(
@@ -68,8 +72,31 @@ fun AddGoalDialog(
 
                 GoalDatePicker(
                     deadline = deadline,
-                    onDateSelected = {
-                        deadline = it
+                    onDateSelected = { date ->
+                        when {
+                            date.isBefore(LocalDate.now()) -> {
+                                Toast.makeText(
+                                    context,
+                                    "Нельзя выбрать дату в прошлом",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                false
+                            }
+
+                            tasks.any { it.deadline?.isAfter(date) == true } -> {
+                                Toast.makeText(
+                                    context,
+                                    "Срок цели не может быть раньше срока задачи",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                false
+                            }
+
+                            else -> {
+                                deadline = date
+                                true
+                            }
+                        }
                     }
                 )
 
@@ -106,12 +133,70 @@ fun AddGoalDialog(
                             }
                         }
 
+                        OutlinedTextField(
+                            value = task.description,
+                            onValueChange = { newDescription ->
+                                tasks[index] = task.copy(description = newDescription)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Описание задачи") },
+                            minLines = 2,
+                            maxLines = 5
+                        )
+
                         Text("Срок задачи")
 
                         GoalDatePicker(
                             deadline = task.deadline,
                             onDateSelected = { date ->
-                                tasks[index] = task.copy(deadline = date)
+                                val previousDeadline =
+                                    tasks.getOrNull(index - 1)?.deadline
+
+                                val nextDeadline =
+                                    tasks.getOrNull(index + 1)?.deadline
+
+                                when {
+                                    date.isBefore(LocalDate.now()) -> {
+                                        Toast.makeText(
+                                            context,
+                                            "Нельзя выбрать дату в прошлом",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        false
+                                    }
+
+                                    deadline != null && date.isAfter(deadline) -> {
+                                        Toast.makeText(
+                                            context,
+                                            "Срок задачи не может превышать срок цели",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        false
+                                    }
+
+                                    previousDeadline != null && !date.isAfter(previousDeadline) -> {
+                                        Toast.makeText(
+                                            context,
+                                            "Срок задачи должен быть позже предыдущей задачи",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        false
+                                    }
+
+                                    nextDeadline != null && !date.isBefore(nextDeadline) -> {
+                                        Toast.makeText(
+                                            context,
+                                            "Срок задачи должен быть раньше следующей задачи",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        false
+                                    }
+
+                                    else -> {
+                                        tasks[index] = tasks[index].copy(deadline = date)
+                                        true
+                                    }
+                                }
                             }
                         )
                     }
@@ -133,8 +218,42 @@ fun AddGoalDialog(
 
                 GoalDatePicker(
                     deadline = newTaskDeadline,
-                    onDateSelected = {
-                        newTaskDeadline = it
+                    onDateSelected = { date ->
+                        val previousDeadline = tasks.lastOrNull()?.deadline
+
+                        when {
+                            date.isBefore(LocalDate.now()) -> {
+                                Toast.makeText(
+                                    context,
+                                    "Нельзя выбрать дату в прошлом",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                false
+                            }
+
+                            deadline != null && date.isAfter(deadline) -> {
+                                Toast.makeText(
+                                    context,
+                                    "Срок задачи не может превышать срок цели",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                false
+                            }
+
+                            previousDeadline != null && !date.isAfter(previousDeadline) -> {
+                                Toast.makeText(
+                                    context,
+                                    "Срок новой задачи должен быть позже предыдущей",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                false
+                            }
+
+                            else -> {
+                                newTaskDeadline = date
+                                true
+                            }
+                        }
                     }
                 )
 

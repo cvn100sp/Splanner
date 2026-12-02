@@ -27,7 +27,7 @@ import java.util.Locale
 @Composable
 fun GoalDatePicker(
     deadline: LocalDate?,
-    onDateSelected: (LocalDate) -> Unit
+    onDateSelected: (LocalDate) -> Boolean
 ) {
     var showCalendar by remember {
         mutableStateOf(false)
@@ -173,8 +173,9 @@ fun GoalDatePicker(
                                             }
                                         )
                                         .clickable {
-                                            onDateSelected(date)
-                                            showCalendar = false
+                                            if (onDateSelected(date)) {
+                                                showCalendar = false
+                                            }
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -204,9 +205,11 @@ fun GoalDatePicker(
                 TextButton(
                     onClick = {
                         val today = LocalDate.now()
-                        displayedMonth = today.withDayOfMonth(1)
-                        onDateSelected(today)
-                        showCalendar = false
+
+                        if (onDateSelected(today)) {
+                            displayedMonth = today.withDayOfMonth(1)
+                            showCalendar = false
+                        }
                     },
                     modifier = Modifier.align(Alignment.End)
                 ) {

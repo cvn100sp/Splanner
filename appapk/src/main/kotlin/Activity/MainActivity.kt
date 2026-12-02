@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -446,44 +447,7 @@ fun selected_task_foreground_window(
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold
         )
-
-        if (isEditing) {
-            Box {
-                OutlinedButton(
-                    onClick = { stateExpanded = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stateName)
-                    Spacer(Modifier.weight(1f))
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Выбрать статус"
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = stateExpanded,
-                    onDismissRequest = { stateExpanded = false }
-                ) {
-                    goalStates.forEach { (value, name) ->
-                        DropdownMenuItem(
-                            text = { Text(name) },
-                            onClick = {
-                                val updatedGoal = editedGoal.copy(state = value)
-
-                                editedGoal = updatedGoal
-                                currentTaskWindow = updatedGoal
-
-                                saveGoal(updatedGoal, currentTaskWindowMode)
-
-                                stateExpanded = false
-                                goalsRefreshKey++
-                            }
-                        )
-                    }
-                }
-            }
-        } else {
+        Box {
             Text(
                 text = stateName,
                 color = MaterialTheme.colorScheme.primary,
@@ -492,10 +456,28 @@ fun selected_task_foreground_window(
                     .background(
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                     )
+                    .clickable {
+                        stateExpanded = true
+                    }
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             )
-        }
 
+            DropdownMenu(
+                expanded = stateExpanded,
+                onDismissRequest = { stateExpanded = false }
+            ) {
+                goalStates.forEach { (value, name) ->
+                    DropdownMenuItem(
+                        text = { Text(name) },
+                        onClick = {
+                            updateGoal(editedGoal.copy(state = value))
+                            stateExpanded = false
+                            goalsRefreshKey++
+                        }
+                    )
+                }
+            }
+        }
         Text(
             text = "Срок выполнения",
             fontSize = 16.sp,
@@ -505,20 +487,34 @@ fun selected_task_foreground_window(
         GoalDatePicker(
             deadline = goal.deadline,
             onDateSelected = { date ->
-                if(LocalDate.now() > date){
-                    Toast.makeText(
-                        context,
-                        "Нельзя выбрать дату в прошлом",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else{
-                    updateGoal(
-                        goal.copy(deadline = date)
-                    )
+                when {
+                    date < LocalDate.now() -> {
+                        Toast.makeText(
+                            context,
+                            "Нельзя выбрать дату в прошлом",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        false
+                    }
+
+                    goal.tasks.any {
+                        it.deadline != null && it.deadline > date
+                    } -> {
+                        Toast.makeText(
+                            context,
+                            "Срок цели не может быть раньше срока одной из задач",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        false
+                    }
+
+                    else -> {
+                        updateGoal(goal.copy(deadline = date))
+                        true
+                    }
                 }
             }
         )
-
         HorizontalDivider()
 
         Row(
@@ -568,17 +564,64 @@ fun selected_task_foreground_window(
                             checked = task.completed,
                             onCheckedChange = { checked ->
 
-                                updateGoal(
-                                    goal.copy(
-                                        tasks = goal.tasks.map {
-                                            if (it.id == task.id) {
-                                                it.copy(completed = checked)
-                                            } else {
-                                                it
-                                            }
-                                        }
-                                    )
+                                val taskIndex = goal.tasks.indexOfFirst {
+                                    it.id == task.id
+                                }
+
+                                // Нельзя выполнить задачу, пока предыдущая не завершена
+                                if (checked && taskIndex > 0 &&
+                                    !goal.tasks[taskIndex - 1].completed
+                                ) {
+                                    Toast.makeText(
+                                        context,
+                                        "Сначала выполните предыдущую задачу",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+
+                                    return@Checkbox
+                                }
+
+                                val updatedTasks = goal.tasks.map {
+                                    if (it.id == task.id) {
+                                        it.copy(completed = checked)
+                                    } else {
+                                        it
+                                    }
+                                }
+
+                                val allCompleted = updatedTasks.isNotEmpty() &&
+                                        updatedTasks.all { it.completed }
+
+                                val newState = when {
+                                    allCompleted && goal.state != GoalState.CANCELLED ->
+                                        GoalState.COMPLETED
+
+                                    !checked && goal.state == GoalState.COMPLETED ->
+                                        GoalState.IN_PROGRESS
+
+                                    else -> goal.state
+                                }
+
+                                val updatedGoal = goal.copy(
+                                    tasks = updatedTasks,
+                                    state = newState
                                 )
+
+                                updateGoal(updatedGoal)
+
+                                // Поздравление показываем только при первом завершении
+                                if (allCompleted &&
+                                    goal.state != GoalState.COMPLETED &&
+                                    newState == GoalState.COMPLETED
+                                ) {
+                                    Toast.makeText(
+                                        context,
+                                        "Цель достигнута. Отличная работа!",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+
+                                goalsRefreshKey++
                             }
                         )
 
@@ -633,6 +676,36 @@ fun selected_task_foreground_window(
                     }
 
                     // Срок выполнения конкретной задачи
+                    if (isEditing) {
+                        OutlinedTextField(
+                            value = task.description,
+                            onValueChange = { newDescription ->
+                                editedGoal = editedGoal.copy(
+                                    tasks = editedGoal.tasks.map {
+                                        if (it.id == task.id) {
+                                            it.copy(description = newDescription)
+                                        } else {
+                                            it
+                                        }
+                                    }
+                                )
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 56.dp),
+                            label = { Text("Описание задачи") },
+                            minLines = 2,
+                            maxLines = 5
+                        )
+                    } else if (task.description.isNotBlank()) {
+                        Text(
+                            text = task.description,
+                            modifier = Modifier.padding(start = 56.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -649,20 +722,72 @@ fun selected_task_foreground_window(
                         GoalDatePicker(
                             deadline = task.deadline,
                             onDateSelected = { date ->
-                                editedGoal = editedGoal.copy(
-                                    tasks = editedGoal.tasks.map {
-                                        if (it.id == task.id) {
-                                            if(LocalDate.now() > date){
-                                                Toast.makeText(context,"Нельзя выбрать дату в прошлом",Toast.LENGTH_SHORT).show()
-                                                it
-                                            }else{
-                                                it.copy(deadline = date)
-                                            }
-                                        } else {
-                                            it
-                                        }
+
+                                val taskIndex = editedGoal.tasks.indexOfFirst {
+                                    it.id == task.id
+                                }
+
+                                val previousDeadline = editedGoal.tasks
+                                    .getOrNull(taskIndex - 1)
+                                    ?.deadline
+
+                                val nextDeadline = editedGoal.tasks
+                                    .getOrNull(taskIndex + 1)
+                                    ?.deadline
+
+                                when {
+                                    date < LocalDate.now() -> {
+                                        Toast.makeText(
+                                            context,
+                                            "Нельзя выбрать дату в прошлом",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        false
                                     }
-                                )
+
+                                    editedGoal.deadline != null &&
+                                            date > editedGoal.deadline -> {
+                                        Toast.makeText(
+                                            context,
+                                            "Срок задачи не может превышать срок цели",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        false
+                                    }
+
+                                    previousDeadline != null &&
+                                            date <= previousDeadline -> {
+                                        Toast.makeText(
+                                            context,
+                                            "Дата задачи должна быть позже предыдущей",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        false
+                                    }
+
+                                    nextDeadline != null &&
+                                            date >= nextDeadline -> {
+                                        Toast.makeText(
+                                            context,
+                                            "Дата задачи должна быть раньше следующей",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        false
+                                    }
+
+                                    else -> {
+                                        editedGoal = editedGoal.copy(
+                                            tasks = editedGoal.tasks.map {
+                                                if (it.id == task.id) {
+                                                    it.copy(deadline = date)
+                                                } else {
+                                                    it
+                                                }
+                                            }
+                                        )
+                                        true
+                                    }
+                                }
                             }
                         )
                     } else {
@@ -683,10 +808,11 @@ fun selected_task_foreground_window(
                     val nextId =
                         (goal.tasks.maxOfOrNull { it.id } ?: 0) + 1
 
-                    editedGoal = goal.copy(
-                        tasks = goal.tasks + GoalTask(
+                    editedGoal = editedGoal.copy(
+                        tasks = editedGoal.tasks + GoalTask(
                             id = nextId,
                             title = "",
+                            description = "",
                             completed = false,
                             deadline = null
                         )
