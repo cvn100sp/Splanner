@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.checkerframework.checker.units.qual.Length
@@ -344,7 +345,8 @@ fun selected_task_foreground_window(
         GoalState.NOT_STARTED to "Не начата",
         GoalState.IN_PROGRESS to "В процессе",
         GoalState.PAUSED to "Приостановлена",
-        GoalState.COMPLETED to "Выполнена"
+        GoalState.COMPLETED to "Выполнена",
+        GoalState.CANCELLED to "Отменена"
     )
 
     val stateName = goalStates
@@ -615,7 +617,17 @@ fun selected_task_foreground_window(
                             Text(
                                 text = task.title,
                                 modifier = Modifier.weight(1f),
-                                fontSize = 15.sp
+                                fontSize = 15.sp,
+                                textDecoration = if (task.completed) {
+                                    TextDecoration.LineThrough
+                                } else {
+                                    TextDecoration.None
+                                },
+                                color = if (task.completed) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
                             )
                         }
                     }
