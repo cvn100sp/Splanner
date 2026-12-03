@@ -78,7 +78,10 @@ object UX {
                     text = text,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.Black
+                    color = when(isSelected) {
+                        true -> Color.Yellow
+                        else -> Color.Black
+                    }
                 )
             }
         }

@@ -11,10 +11,10 @@ android {
 
     defaultConfig {
         applicationId = "com.windows.splanner"
-        minSdk = 24
+        minSdk = 24 // android 7
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.4.1"
+        versionCode = 12
+        versionName = "1.4.2"
     }
 
     buildFeatures {
@@ -30,7 +30,6 @@ android {
 
 dependencies {
     implementation("androidx.activity:activity-compose:1.12.2")
-
     implementation(platform("androidx.compose:compose-bom:2025.12.00"))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation("androidx.compose.ui:ui")
@@ -38,11 +37,10 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.animation:animation")
+    implementation("androidx.compose.animation:animation-core")
     implementation(libs.ads.mobile.sdk)
     implementation(libs.places)
-
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
-
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
 

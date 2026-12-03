@@ -7,6 +7,8 @@ import android.os.PersistableBundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -544,13 +546,20 @@ fun selected_task_foreground_window(
             )
 
             Text(
-                "${goal.tasks.count { it.completed }}/${goal.tasks.size}",
+                "${goal.tasks.count {it.completed}}/${goal.tasks.size}",
                 color = MaterialTheme.colorScheme.primary
             )
         }
-
+        val animatedProgress by animateFloatAsState(
+            targetValue = goal.progress.coerceIn(0f, 1f),
+            animationSpec = tween(
+                durationMillis = 700,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing
+            ),
+            label = "GoalProgressAnimation"
+        )
         LinearProgressIndicator(
-            progress = { goal.progress.coerceIn(0f, 1f) },
+            progress = { animatedProgress },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(8.dp)
@@ -591,6 +600,18 @@ fun selected_task_foreground_window(
                                     Toast.makeText(
                                         context,
                                         "Сначала выполните предыдущую задачу",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+
+                                    return@Checkbox
+                                }
+                                // Нельзя отменить задачу если сделаны следующие
+                                if (!checked && taskIndex < goal.tasks.size-1 &&
+                                    goal.tasks[taskIndex + 1].completed
+                                ) {
+                                    Toast.makeText(
+                                        context,
+                                        "Нельзя снять отметку с промежуточной задачи",
                                         Toast.LENGTH_SHORT
                                     ).show()
 

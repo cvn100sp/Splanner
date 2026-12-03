@@ -17,6 +17,7 @@ firebaseDataconnect = "18.0.1"
 foundationDesktop = "1.7.0"
 adsMobileSdk = "1.7.0"
 places = "6.1.0"
+animationCore = "1.13.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -42,6 +43,7 @@ firebase-dataconnect = { group = "com.google.firebase", name = "firebase-datacon
 androidx-compose-foundation-desktop = { group = "androidx.compose.foundation", name = "foundation-desktop", version.ref = "foundationDesktop" }
 ads-mobile-sdk = { group = "com.google.android.libraries.ads.mobile.sdk", name = "ads-mobile-sdk", version.ref = "adsMobileSdk" }
 places = { group = "com.google.android.libraries.places", name = "places", version.ref = "places" }
+androidx-compose-animation-core = { group = "androidx.compose.animation", name = "animation-core", version.ref = "animationCore" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

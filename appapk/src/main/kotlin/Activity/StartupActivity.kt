@@ -60,8 +60,9 @@ class StartupActivity: ComponentActivity() { // id=0
     @RequiresPermission(POST_NOTIFICATIONS)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        context=this
+        context = this
         sandboxDir = filesDir
+        enableEdgeToEdge()
         setContent {
             var showDialog: Boolean by remember {
                 mutableStateOf(
