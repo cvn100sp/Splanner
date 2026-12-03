@@ -1,6 +1,7 @@
 
 package com.windows.splanner
 
+import android.R
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,7 +36,7 @@ import androidx.compose.ui.unit.sp
 
 object UX {
 
-    val MenuDpVal = 200.dp
+    val MenuDpVal = 250.dp
     val HeaderDpVal = 50.dp
 
     @Composable
@@ -57,7 +58,7 @@ object UX {
                 bottomEnd = 36.dp
             ),
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isSelected) backgroundColor else Color.Transparent,
+                containerColor = if (isSelected) backgroundColor else Color.LightGray,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ),
             elevation = ButtonDefaults.buttonElevation(
@@ -76,7 +77,8 @@ object UX {
                 Text(
                     text = text,
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.Black
                 )
             }
         }

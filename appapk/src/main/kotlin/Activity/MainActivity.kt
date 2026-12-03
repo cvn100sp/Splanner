@@ -84,7 +84,7 @@ class MainActivity: ComponentActivity() { // id=1
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(UX.MenuDpVal)
-                        .background(Color.LightGray),
+                        .background(Color.Transparent),
                     contentAlignment = Alignment.TopStart
                 ) {
                     Column(
@@ -467,8 +467,23 @@ fun selected_task_foreground_window(
                 onDismissRequest = { stateExpanded = false }
             ) {
                 goalStates.forEach { (value, name) ->
+
+                    val itemColor = when (value) {
+                        GoalState.NOT_STARTED -> Color.Gray
+                        GoalState.IN_PROGRESS -> Color(0xFF2196F3)
+                        GoalState.PAUSED -> Color(0xFFFF9800)
+                        GoalState.COMPLETED -> Color(0xFF4CAF50)
+                        GoalState.CANCELLED -> Color(0xFFF44336)
+                        else -> Color.Gray
+                    }
+
                     DropdownMenuItem(
-                        text = { Text(name) },
+                        text = {
+                            Text(
+                                text = name,
+                                color = itemColor
+                            )
+                        },
                         onClick = {
                             updateGoal(editedGoal.copy(state = value))
                             stateExpanded = false
@@ -477,6 +492,7 @@ fun selected_task_foreground_window(
                     )
                 }
             }
+
         }
         Text(
             text = "Срок выполнения",
