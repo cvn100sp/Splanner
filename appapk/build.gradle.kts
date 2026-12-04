@@ -13,8 +13,8 @@ android {
         applicationId = "com.windows.splanner"
         minSdk = 24 // android 7
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.5.0"
+        versionCode = 14
+        versionName = "1.5.1"
     }
 
     buildFeatures {
