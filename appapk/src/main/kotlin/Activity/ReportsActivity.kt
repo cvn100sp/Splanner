@@ -91,24 +91,28 @@ fun ReportsScreen(
 
     // Демонстрационные данные
     val goals = remember {
-        listOf(
-            ReportGoal("Изучить Kotlin", 8, 10),
-            ReportGoal("Подготовиться к олимпиаде", 5, 12),
-            ReportGoal("Создать Splanner", 14, 20),
-            ReportGoal("Изучить Compose", 3, 8)
-        )
+        GoalStorage.load()
     }
+    val stats = remember(goals) {
+        calculateStatistics(goals)
+    }
+    val statuses = listOf(
+        Triple("Завершено", stats.completedGoals, Color(0xFF4CAF50)),
+        Triple("Активные", stats.activeGoals, Color(0xFF2196F3)),
+        Triple("Приостановлены", stats.pausedGoals, Color(0xFFFF9800)),
+        Triple("Отменены", stats.cancelledGoals, Color(0xFF9E9E9E))
+    )
 
-    val totalGoals = 12
-    val completedGoals = 4
-    val activeGoals = 6
-    val archivedGoals = 2
-
-    val totalTasks = goals.sumOf { it.totalTasks }
-    val completedTasks = goals.sumOf { it.completedTasks }
-
-    val overallProgress = if (totalTasks == 0) 0f
-    else completedTasks.toFloat() / totalTasks
+    val totalTasks = goals.sumOf { it.tasks.size }
+    val completedTasks = goals.sumOf { goal ->
+        goal.tasks.count { it.completed }
+    }
+    val overallProgress = if (totalTasks == 0) 0f else completedTasks.toFloat() / totalTasks
+    val archivedGoals = GoalArchiveStorage.load()
+    val totalGoals = goals.size + archivedGoals.size
+    val completedGoals = stats.completedGoals
+    val activeGoals = stats.activeGoals
+    val archivedGoalsCount = archivedGoals.size
 
     var wallpaper by remember {
         mutableStateOf(SettingsProvider.getProperty("wallpaper"))
@@ -232,7 +236,7 @@ fun ReportsScreen(
 
                         ReportStatCard(
                             title = "В архиве",
-                            value = archivedGoals.toString(),
+                            value = archivedGoalsCount.toString(),
                             icon = Icons.Default.TaskAlt,
                             modifier = Modifier.weight(1f)
                         )
@@ -291,11 +295,11 @@ fun ReportsScreen(
                 item {
                     ReportCard(title = "Распределение целей") {
                         val statuses = listOf(
-                            Triple("Завершено", completedGoals, Color(0xFF4CAF50)),
-                            Triple("Активные", activeGoals, Color(0xFF2196F3)),
-                            Triple("В архиве", archivedGoals, Color(0xFF9E9E9E))
+                            Triple("Завершено", stats.completedGoals, Color(0xFF4CAF50)),
+                            Triple("Активные", stats.activeGoals, Color(0xFF2196F3)),
+                            Triple("Приостановлены", stats.pausedGoals, Color(0xFFFF9800)),
+                            Triple("Отменены", stats.cancelledGoals, Color(0xFF9E9E9E))
                         )
-
                         val total = statuses.sumOf { it.second }
 
                         Row(
@@ -344,7 +348,13 @@ fun ReportsScreen(
                 }
 
                 items(goals) { goal ->
-                    GoalReportItem(goal)
+                    GoalReportItem(
+                        ReportGoal(
+                            title = goal.title,
+                            completedTasks = goal.tasks.count { it.completed },
+                            totalTasks = goal.tasks.size
+                        )
+                    )
                 }
             }
         }

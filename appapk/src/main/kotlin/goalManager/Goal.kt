@@ -43,3 +43,62 @@ data class GoalTask(
     val deadline: LocalDate? = null
 )
 
+data class GoalStatistics(
+    val totalGoals: Int,
+    val completedGoals: Int,
+    val activeGoals: Int,
+    val pausedGoals: Int,
+    val cancelledGoals: Int,
+
+    val totalTasks: Int,
+    val completedTasks: Int,
+    val pendingTasks: Int,
+
+    val overdueGoals: Int,
+    val overdueTasks: Int
+)
+
+fun calculateStatistics(goals: List<Goal>): GoalStatistics {
+    val today = LocalDate.now()
+    val tasks = goals.flatMap { it.tasks }
+
+    return GoalStatistics(
+        totalGoals = goals.size,
+
+        completedGoals = goals.count {
+            it.state == GoalState.COMPLETED
+        },
+
+        activeGoals = goals.count {
+            it.state == GoalState.NOT_STARTED ||
+                    it.state == GoalState.IN_PROGRESS
+        },
+
+        pausedGoals = goals.count {
+            it.state == GoalState.PAUSED
+        },
+
+        cancelledGoals = goals.count {
+            it.state == GoalState.CANCELLED
+        },
+
+        totalTasks = tasks.size,
+        completedTasks = tasks.count { it.completed },
+        pendingTasks = tasks.count { !it.completed },
+
+        overdueGoals = goals.count {
+            it.deadline != null &&
+                    it.deadline < today &&
+                    it.state != GoalState.COMPLETED &&
+                    it.state != GoalState.CANCELLED
+        },
+
+        overdueTasks = goals.sumOf { goal ->
+            goal.tasks.count { task ->
+                task.deadline != null &&
+                        task.deadline < today &&
+                        !task.completed
+            }
+        }
+    )
+}
