@@ -5,6 +5,8 @@ import android.Manifest
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.PendingIntent.getActivity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -179,24 +181,40 @@ class StartupActivity: ComponentActivity() { // id=0
                 }
             }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                "splanner_reminders",
-                "Напоминания Splanner",
-                NotificationManager.IMPORTANCE_HIGH
-            )
-
-            getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(channel)
+        if (Build.VERSION.SDK_INT >= 33){
+            notifySend.createNotifyChannel("Напоминания для Splanner",this)
         }
+
         var events = GoalStorage.load()
         for (event in events) {
             when {
                 (LocalDate.now() > event.deadline) -> {
-                    NotificationManagerCompat.from(this).notify(event.id, NotificationCompat.Builder(this, "splanner_reminders").setContentTitle("Цель просрочена").setContentText(event.title).setPriority(NotificationCompat.PRIORITY_DEFAULT).setSmallIcon(android.R.drawable.ic_menu_my_calendar).setAutoCancel(true).build())
+                    notifySend.post_notification(
+                        event.id,
+                        "Задача просрочена",
+                        event.title,
+                        getActivity(
+                            this,
+                            0,
+                            Intent(this, MainActivity::class.java),
+                            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        ),
+                        this
+                    )
                 }
                 (LocalDate.now() == event.deadline) -> {
-                    NotificationManagerCompat.from(this).notify(event.id, NotificationCompat.Builder(this, "splanner_reminders").setContentTitle("Задача истекает сегодня!").setContentText(event.title).setPriority(NotificationCompat.PRIORITY_DEFAULT).setSmallIcon(android.R.drawable.ic_menu_my_calendar).setAutoCancel(true).build())
+                    notifySend.post_notification(
+                        event.id,
+                        "Задача истекает сегодня!",
+                        event.title,
+                        getActivity(
+                            this,
+                            0,
+                            Intent(this,MainActivity::class.java),
+                            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        ),
+                        this
+                    )
                 }
             }
         }
