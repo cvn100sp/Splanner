@@ -57,6 +57,11 @@ lateinit var sandboxDir: File
 private lateinit var context: Context
 class StartupActivity: ComponentActivity() { // id=0
     @RequiresPermission(POST_NOTIFICATIONS)
+    override fun onResume() {
+        super.onResume()
+        notifySend.post_all(this@StartupActivity)
+    }
+    @RequiresPermission(POST_NOTIFICATIONS)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         context = this
@@ -65,7 +70,7 @@ class StartupActivity: ComponentActivity() { // id=0
         setContent {
             var showDialog: Boolean by remember {
                 mutableStateOf(
-                    (Build.VERSION.SDK_INT >= 33 &&
+                    (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_DENIED) ||
                             !NotificationManagerCompat.from(this).areNotificationsEnabled()
                 )
@@ -181,43 +186,7 @@ class StartupActivity: ComponentActivity() { // id=0
                 }
             }
         }
-        if (Build.VERSION.SDK_INT >= 33){
-            notifySend.createNotifyChannel("Напоминания для Splanner",this)
-        }
-
-        var events = GoalStorage.load()
-        for (event in events) {
-            when {
-                (LocalDate.now() > event.deadline) -> {
-                    notifySend.post_notification(
-                        event.id,
-                        "Задача просрочена",
-                        event.title,
-                        getActivity(
-                            this,
-                            0,
-                            Intent(this, MainActivity::class.java),
-                            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                        ),
-                        this
-                    )
-                }
-                (LocalDate.now() == event.deadline) -> {
-                    notifySend.post_notification(
-                        event.id,
-                        "Задача истекает сегодня!",
-                        event.title,
-                        getActivity(
-                            this,
-                            0,
-                            Intent(this,MainActivity::class.java),
-                            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                        ),
-                        this
-                    )
-                }
-            }
-        }
+        notifySend.post_all(this@StartupActivity)
     }
 }
 @Composable
