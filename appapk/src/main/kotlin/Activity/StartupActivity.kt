@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Airplay
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
@@ -120,11 +121,11 @@ class StartupActivity: ComponentActivity() { // id=0
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         UX.transparentButtonWithImage(
-                            "Emergency call",
+                            "Отчёты",
                             Color.Black,
-                            Icons.Default.Call
+                            Icons.Default.Airplay
                         ) {
-                            TODO()
+                            startActivity(Intent(context, ReportsActivity::class.java))
                         }
 
                         UX.transparentButtonWithImage(
