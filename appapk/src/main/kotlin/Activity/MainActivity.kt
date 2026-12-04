@@ -59,7 +59,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
-
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 private var currentTaskWindow: Goal? by mutableStateOf(null)
 private var currentSelection by mutableStateOf(1)
 private var currentTaskWindowMode by mutableStateOf(1)
@@ -144,56 +149,103 @@ class MainActivity: ComponentActivity() { // id=1
                         .weight(1f),
                     contentAlignment = Alignment.TopStart
                 ) {
-                    when {
-                        currentSelection >= 1 -> {
-                            Box(
-                                modifier = Modifier
-                                    .height(UX.HeaderDpVal)
-                                    .fillMaxWidth()
-                                    .padding(6.dp),
-                                contentAlignment = Alignment.TopEnd
-                            ) {
-                                var buttonName = ""
-                                var buttonIcon: ImageVector = Icons.Default.Archive
-                                var clickHandle: () -> Unit = {}
-
-                                when (currentSelection) {
-                                    1 -> {
-                                        buttonName = "Создать"
-                                        buttonIcon = Icons.Default.Addchart
-                                        clickHandle = { addTaskAcctivity() }
-                                    }
-
-                                    2 -> {
-                                        buttonName = "Восстановить все"
-                                        buttonIcon = Icons.Default.Archive
-                                        clickHandle = { restoreAllArchivedGoals() }
-                                    }
-
-                                    3 -> {
-                                        buttonName = "Очистить корзину"
-                                        buttonIcon = Icons.Default.DeleteForever
-                                        clickHandle = { emptyTrash() }
-                                    }
-                                }
-
-                                UX.LiquidGlassButton(
-                                    buttonName,
-                                    buttonIcon,
-                                    clickHandle
-                                )
+                    AnimatedContent(
+                        targetState = currentSelection == 0,
+                        transitionSpec = {
+                            if (targetState) {
+                                (
+                                        slideInHorizontally(
+                                            initialOffsetX = { it / 4 },
+                                            animationSpec = tween(350)
+                                        ) + fadeIn(
+                                            animationSpec = tween(350)
+                                        )
+                                        ) togetherWith (
+                                        fadeOut(
+                                            animationSpec = tween(200)
+                                        )
+                                        )
+                            } else {
+                                (
+                                        slideInHorizontally(
+                                            initialOffsetX = { -it / 4 },
+                                            animationSpec = tween(350)
+                                        ) + fadeIn(
+                                            animationSpec = tween(350)
+                                        )
+                                        ) togetherWith (
+                                        slideOutHorizontally(
+                                            targetOffsetX = { it / 4 },
+                                            animationSpec = tween(250)
+                                        ) + fadeOut(
+                                            animationSpec = tween(250)
+                                        )
+                                        )
                             }
+                        },
+                        label = "GoalScreenAnimation"
+                    ) { isGoalOpened ->
 
-                            selection_tasks(currentSelection)
-                        }
+                        if (isGoalOpened) {
 
-                        currentSelection == 0 -> {
                             selected_task_foreground_window(
                                 onBack = {
                                     currentSelection = currentTaskWindowMode
                                     currentTaskWindow = null
                                 }
                             )
+
+                        } else {
+
+                            Box(
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                when (currentSelection) {
+                                    1, 2, 3 -> {
+
+                                        selection_tasks(currentSelection)
+
+                                    }
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .height(UX.HeaderDpVal)
+                                        .fillMaxWidth()
+                                        .padding(6.dp),
+                                    contentAlignment = Alignment.TopEnd
+                                ) {
+                                    var buttonName = ""
+                                    var buttonIcon: ImageVector = Icons.Default.Archive
+                                    var clickHandle: () -> Unit = {}
+
+                                    when (currentSelection) {
+                                        1 -> {
+                                            buttonName = "Создать"
+                                            buttonIcon = Icons.Default.Addchart
+                                            clickHandle = { addTaskAcctivity() }
+                                        }
+
+                                        2 -> {
+                                            buttonName = "Восстановить все"
+                                            buttonIcon = Icons.Default.Archive
+                                            clickHandle = { restoreAllArchivedGoals() }
+                                        }
+
+                                        3 -> {
+                                            buttonName = "Очистить корзину"
+                                            buttonIcon = Icons.Default.DeleteForever
+                                            clickHandle = { emptyTrash() }
+                                        }
+                                    }
+
+                                    UX.LiquidGlassButton(
+                                        buttonName,
+                                        buttonIcon,
+                                        clickHandle
+                                    )
+                                }
+                            }
                         }
                     }
                 }
