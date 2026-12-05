@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -65,6 +66,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Sort
+
 private var currentTaskWindow: Goal? by mutableStateOf(null)
 private var currentSelection by mutableStateOf(1)
 private var currentTaskWindowMode by mutableStateOf(1)
@@ -74,9 +78,13 @@ class MainActivity: ComponentActivity() { // id=1
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         context = this
+        enableEdgeToEdge()
         setContent {
             var wallpaper by remember {
                 mutableStateOf(SettingsProvider.getProperty("wallpaper"))
+            }
+            var sortMode by remember {
+                mutableStateOf(GoalSort.DEFAULT)
             }
             UX.setWallpaper(when(wallpaper){
                 2->R.drawable.theme_2
@@ -202,12 +210,21 @@ class MainActivity: ComponentActivity() { // id=1
                             ) {
                                 when (currentSelection) {
                                     1, 2, 3 -> {
-
-                                        selection_tasks(currentSelection)
-
+                                        selection_tasks(currentSelection,sortMode)
                                     }
                                 }
-
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(UX.HeaderDpVal)
+                                        .padding(6.dp),
+                                    contentAlignment = Alignment.TopStart
+                                ) {
+                                    SortDropdownMenu(
+                                        selectedSort = sortMode,
+                                        onSortSelected = { sortMode = it }
+                                    )
+                                }
                                 Box(
                                     modifier = Modifier
                                         .height(UX.HeaderDpVal)
@@ -264,7 +281,7 @@ class MainActivity: ComponentActivity() { // id=1
 }
 
 @Composable
-fun selection_tasks(mode: Int) {
+fun selection_tasks(mode: Int,sortMode: GoalSort) {
 
     var openedGoalId by remember(mode) {
         mutableStateOf<Int?>(null)
@@ -278,6 +295,17 @@ fun selection_tasks(mode: Int) {
             else -> emptyList()
         }
     }
+    val sortedGoals = when (sortMode) {
+        GoalSort.DEFAULT -> goals
+        GoalSort.TITLE -> goals.sortedBy { it.title.lowercase() }
+        GoalSort.DEADLINE_ASC -> goals.sortedWith(
+            compareBy<Goal> { it.deadline == null }.thenBy { it.deadline }
+        )
+        GoalSort.DEADLINE_DESC -> goals.sortedWith(
+            compareBy<Goal> { it.deadline == null }.thenByDescending { it.deadline }
+        )
+        GoalSort.PROGRESS -> goals.sortedByDescending { it.progress }
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -287,7 +315,7 @@ fun selection_tasks(mode: Int) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(
-            items = goals,
+            items = sortedGoals,
             key = { goal -> goal.id }
         ) { goal ->
 
@@ -362,6 +390,60 @@ fun selection_tasks(mode: Int) {
                     openedGoalId = null
                 }
             )
+        }
+    }
+}
+@Composable
+fun SortDropdownMenu(
+    selectedSort: GoalSort,
+    onSortSelected: (GoalSort) -> Unit
+) {
+    var expanded by remember {
+        mutableStateOf(false)
+    }
+
+    val sortOptions = listOf(
+        GoalSort.DEFAULT to "По умолчанию",
+        GoalSort.TITLE to "По названию (А — Я)",
+        GoalSort.DEADLINE_ASC to "Сначала ближайшие сроки",
+        GoalSort.DEADLINE_DESC to "Сначала дальние сроки",
+        GoalSort.PROGRESS to "По прогрессу"
+    )
+
+    Box {
+        UX.LiquidGlassButton(
+            "Сортировка",
+            Icons.Default.Sort,
+            { expanded = true }
+        )
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            sortOptions.forEach { (sort, name) ->
+                DropdownMenuItem(
+                    text = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(name)
+                            Spacer(Modifier.weight(1f))
+
+                            if (selectedSort == sort) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = "Выбрано"
+                                )
+                            }
+                        }
+                    },
+                    onClick = {
+                        onSortSelected(sort)
+                        expanded = false
+                    }
+                )
+            }
         }
     }
 }

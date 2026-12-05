@@ -59,6 +59,7 @@ class StartupActivity: ComponentActivity() { // id=0
     @RequiresPermission(POST_NOTIFICATIONS)
     override fun onResume() {
         super.onResume()
+        sandboxDir=filesDir
         notifySend.post_all(this@StartupActivity)
     }
     @RequiresPermission(POST_NOTIFICATIONS)

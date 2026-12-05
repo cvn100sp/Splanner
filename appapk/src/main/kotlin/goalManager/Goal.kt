@@ -33,6 +33,14 @@ object GoalState {
     const val CANCELLED = 4
 }
 
+enum class GoalSort {
+    DEFAULT,
+    TITLE,
+    DEADLINE_ASC,
+    DEADLINE_DESC,
+    PROGRESS
+}
+
 @Serializable
 data class GoalTask(
     val id: Int,
