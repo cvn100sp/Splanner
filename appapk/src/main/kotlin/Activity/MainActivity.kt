@@ -67,6 +67,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Sort
 
 private var currentTaskWindow: Goal? by mutableStateOf(null)
@@ -85,6 +86,15 @@ class MainActivity: ComponentActivity() { // id=1
             }
             var sortMode by remember {
                 mutableStateOf(GoalSort.DEFAULT)
+            }
+            var statusFilter by remember {
+                mutableStateOf<Int?>(null)
+            }
+            var deadlineFilter by remember {
+                mutableStateOf(GoalDeadlineFilter.ALL)
+            }
+            var showEmptyTrashConfirmation by remember {
+                mutableStateOf(false)
             }
             UX.setWallpaper(when(wallpaper){
                 2->R.drawable.theme_2
@@ -210,19 +220,34 @@ class MainActivity: ComponentActivity() { // id=1
                             ) {
                                 when (currentSelection) {
                                     1, 2, 3 -> {
-                                        selection_tasks(currentSelection,sortMode)
+                                        selection_tasks(
+                                            mode = currentSelection,
+                                            sortMode = sortMode,
+                                            statusFilter = statusFilter,
+                                            deadlineFilter = deadlineFilter
+                                        )
                                     }
                                 }
-                                Box(
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(UX.HeaderDpVal)
                                         .padding(6.dp),
-                                    contentAlignment = Alignment.TopStart
+                                    horizontalArrangement = Arrangement.Start,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     SortDropdownMenu(
                                         selectedSort = sortMode,
                                         onSortSelected = { sortMode = it }
+                                    )
+
+                                    Spacer(Modifier.width(8.dp))
+
+                                    FilterDropdownMenu(
+                                        selectedStatus = statusFilter,
+                                        selectedDeadline = deadlineFilter,
+                                        onStatusSelected = { statusFilter = it },
+                                        onDeadlineSelected = { deadlineFilter = it }
                                     )
                                 }
                                 Box(
@@ -252,7 +277,9 @@ class MainActivity: ComponentActivity() { // id=1
                                         3 -> {
                                             buttonName = "Очистить корзину"
                                             buttonIcon = Icons.Default.DeleteForever
-                                            clickHandle = { emptyTrash() }
+                                            clickHandle = {
+                                                showEmptyTrashConfirmation = true
+                                            }
                                         }
                                     }
 
@@ -267,6 +294,16 @@ class MainActivity: ComponentActivity() { // id=1
                     }
                 }
             }
+            EmptyTrashConfirmationDialog(
+                show = showEmptyTrashConfirmation,
+                onDismiss = {
+                    showEmptyTrashConfirmation = false
+                },
+                onConfirm = {
+                    emptyTrash()
+                    showEmptyTrashConfirmation = false
+                }
+            )
 
             if (showAddGoalDialog) {
                 AddGoalDialog(
@@ -281,8 +318,12 @@ class MainActivity: ComponentActivity() { // id=1
 }
 
 @Composable
-fun selection_tasks(mode: Int,sortMode: GoalSort) {
-
+fun selection_tasks(
+    mode: Int,
+    sortMode: GoalSort,
+    statusFilter: Int?,
+    deadlineFilter: GoalDeadlineFilter
+) {
     var openedGoalId by remember(mode) {
         mutableStateOf<Int?>(null)
     }
@@ -295,16 +336,37 @@ fun selection_tasks(mode: Int,sortMode: GoalSort) {
             else -> emptyList()
         }
     }
+    val filteredGoals = goals.filter { goal ->
+        val matchesStatus =
+            statusFilter == null || goal.state == statusFilter
+
+        val matchesDeadline = when (deadlineFilter) {
+            GoalDeadlineFilter.ALL -> true
+            GoalDeadlineFilter.OVERDUE ->
+                goal.deadline != null && goal.deadline < LocalDate.now()
+            GoalDeadlineFilter.WITH_DEADLINE ->
+                goal.deadline != null
+            GoalDeadlineFilter.WITHOUT_DEADLINE ->
+                goal.deadline == null
+        }
+
+        matchesStatus && matchesDeadline
+    }
+
     val sortedGoals = when (sortMode) {
-        GoalSort.DEFAULT -> goals
-        GoalSort.TITLE -> goals.sortedBy { it.title.lowercase() }
-        GoalSort.DEADLINE_ASC -> goals.sortedWith(
-            compareBy<Goal> { it.deadline == null }.thenBy { it.deadline }
-        )
-        GoalSort.DEADLINE_DESC -> goals.sortedWith(
-            compareBy<Goal> { it.deadline == null }.thenByDescending { it.deadline }
-        )
-        GoalSort.PROGRESS -> goals.sortedByDescending { it.progress }
+        GoalSort.DEFAULT -> filteredGoals
+        GoalSort.TITLE ->
+            filteredGoals.sortedBy { it.title.lowercase() }
+        GoalSort.DEADLINE_ASC ->
+            filteredGoals.sortedWith(
+                compareBy<Goal> { it.deadline == null }.thenBy { it.deadline }
+            )
+        GoalSort.DEADLINE_DESC ->
+            filteredGoals.sortedWith(
+                compareBy<Goal> { it.deadline == null }.thenByDescending { it.deadline }
+            )
+        GoalSort.PROGRESS ->
+            filteredGoals.sortedByDescending { it.progress }
     }
 
     LazyColumn(
@@ -444,6 +506,129 @@ fun SortDropdownMenu(
                     }
                 )
             }
+        }
+    }
+}
+@Composable
+fun FilterDropdownMenu(
+    selectedStatus: Int?,
+    selectedDeadline: GoalDeadlineFilter,
+    onStatusSelected: (Int?) -> Unit,
+    onDeadlineSelected: (GoalDeadlineFilter) -> Unit
+) {
+    var expanded by remember {
+        mutableStateOf(false)
+    }
+
+    val statusOptions = listOf(
+        null to "Любой статус",
+        GoalState.NOT_STARTED to "Не начата",
+        GoalState.IN_PROGRESS to "В процессе",
+        GoalState.PAUSED to "Приостановлена",
+        GoalState.COMPLETED to "Выполнена",
+        GoalState.CANCELLED to "Отменена"
+    )
+
+    val deadlineOptions = listOf(
+        GoalDeadlineFilter.ALL to "Любой срок",
+        GoalDeadlineFilter.OVERDUE to "Просроченные",
+        GoalDeadlineFilter.WITH_DEADLINE to "Со сроком",
+        GoalDeadlineFilter.WITHOUT_DEADLINE to "Без срока"
+    )
+
+    Box {
+        UX.LiquidGlassButton(
+            "Фильтр",
+            Icons.Default.FilterAlt,
+            { expanded = true }
+        )
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "Статус",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                onClick = {},
+                enabled = false
+            )
+
+            statusOptions.forEach { (status, name) ->
+                DropdownMenuItem(
+                    text = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(name)
+                            Spacer(Modifier.weight(1f))
+
+                            if (selectedStatus == status) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = "Выбрано"
+                                )
+                            }
+                        }
+                    },
+                    onClick = {
+                        onStatusSelected(status)
+                    }
+                )
+            }
+
+            HorizontalDivider()
+
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "Срок выполнения",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                onClick = {},
+                enabled = false
+            )
+
+            deadlineOptions.forEach { (filter, name) ->
+                DropdownMenuItem(
+                    text = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(name)
+                            Spacer(Modifier.weight(1f))
+
+                            if (selectedDeadline == filter) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = "Выбрано"
+                                )
+                            }
+                        }
+                    },
+                    onClick = {
+                        onDeadlineSelected(filter)
+                    }
+                )
+            }
+
+            HorizontalDivider()
+
+            DropdownMenuItem(
+                text = {
+                    Text("Сбросить фильтры")
+                },
+                onClick = {
+                    onStatusSelected(null)
+                    onDeadlineSelected(GoalDeadlineFilter.ALL)
+                    expanded = false
+                }
+            )
         }
     }
 }
@@ -1042,6 +1227,34 @@ fun DeleteConfirmationDialog() {
                     showDeleteConfirmation = false
                     pendingDeleteGoalId = -1
                 }) {
+                    Text("Отмена")
+                }
+            }
+        )
+    }
+}
+@Composable
+fun EmptyTrashConfirmationDialog(
+    show: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    if (show) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = {
+                Text("Очистка корзины")
+            },
+            text = {
+                Text("Удалить все цели из корзины без возможности восстановления?")
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirm) {
+                    Text("Очистить")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
                     Text("Отмена")
                 }
             }

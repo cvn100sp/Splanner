@@ -40,6 +40,12 @@ enum class GoalSort {
     DEADLINE_DESC,
     PROGRESS
 }
+enum class GoalDeadlineFilter {
+    ALL,
+    OVERDUE,
+    WITH_DEADLINE,
+    WITHOUT_DEADLINE
+}
 
 @Serializable
 data class GoalTask(
