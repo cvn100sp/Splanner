@@ -13,6 +13,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Airplay
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -128,6 +130,24 @@ class StartupActivity: ComponentActivity() { // id=0
                         ),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        UX.transparentButtonWithImage(
+                            "Папка приложения",
+                            Color.Black,
+                            Icons.Default.Storage
+                        ) {
+                            startActivity(
+                                Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                    type = "application/json"
+                                    putExtra(
+                                        DocumentsContract.EXTRA_INITIAL_URI,
+                                        DocumentsContract.buildRootUri(
+                                            "com.windows.splanner.storage",
+                                            "splanner_root"
+                                        )
+                                    )
+                                }
+                            )
+                        }
                         UX.transparentButtonWithImage(
                             "Отчёты",
                             Color.Black,

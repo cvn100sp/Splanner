@@ -58,6 +58,18 @@
             </intent-filter>
         </receiver>
 
+        <provider
+            android:authorities="com.windows.splanner.storage"
+            android:name=".StorageProvider"
+            android:exported="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS"
+            android:grantUriPermissions="true">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+
+
     </application>
 
 </manifest>
