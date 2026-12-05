@@ -66,6 +66,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Sort
@@ -893,12 +894,21 @@ fun selected_task_foreground_window(
                 items = goal.tasks,
                 key = { it.id }
             ) { task ->
-
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            width = 2.dp,
+                            color = getTaskBorderColor(task),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            getTaskBorderColor(task).copy(alpha = 0.06f)
+                        )
+                        .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -1259,5 +1269,21 @@ fun EmptyTrashConfirmationDialog(
                 }
             }
         )
+    }
+}
+fun getTaskBorderColor(task: GoalTask): Color {
+    if (task.completed || task.deadline == null) {
+        return Color.Transparent
+    }
+
+    val daysLeft = java.time.temporal.ChronoUnit.DAYS.between(
+        LocalDate.now(),
+        task.deadline
+    )
+
+    return when {
+        daysLeft < 0 -> Color.Red
+        daysLeft <= 3 -> Color.Cyan
+        else -> Color.Transparent
     }
 }
