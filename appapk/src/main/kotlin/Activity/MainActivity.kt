@@ -378,7 +378,10 @@ fun selection_tasks(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(
-            items = sortedGoals,
+            items = when(SettingsProvider.getProperty("show_completed")){
+                0 -> sortedGoals.filterNot { it.state == GoalState.COMPLETED }
+                else -> sortedGoals
+            },
             key = { goal -> goal.id }
         ) { goal ->
 
@@ -959,6 +962,9 @@ fun selected_task_foreground_window(
                                         updatedTasks.all { it.completed }
 
                                 val newState = when {
+                                    SettingsProvider.getProperty("auto_complete")==0 ->
+                                        goal.state
+
                                     allCompleted && goal.state != GoalState.CANCELLED ->
                                         GoalState.COMPLETED
 
@@ -1214,33 +1220,40 @@ fun addTaskAcctivity() {
 
 @Composable
 fun DeleteConfirmationDialog() {
+    val deleteAction: () -> Unit={
+        deleteGoalConfirmed(pendingDeleteGoalId, 3)
+        showDeleteConfirmation = false
+        pendingDeleteGoalId = -1
+    }
     if (showDeleteConfirmation) {
-        AlertDialog(
-            onDismissRequest = {
-                showDeleteConfirmation = false
-            },
-            title = { Text("Удаление цели") },
-            text = {
-                Text("Удалить цель без возможности восстановления?")
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    deleteGoalConfirmed(pendingDeleteGoalId, 3)
+        if(SettingsProvider.getProperty("confirm_delete")==1){
+            AlertDialog(
+                onDismissRequest = {
                     showDeleteConfirmation = false
-                    pendingDeleteGoalId = -1
-                }) {
-                    Text("Удалить")
+                },
+                title = { Text("Удаление цели") },
+                text = {
+                    Text("Удалить цель без возможности восстановления?")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        deleteAction()
+                    }) {
+                        Text("Удалить")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        showDeleteConfirmation = false
+                        pendingDeleteGoalId = -1
+                    }) {
+                        Text("Отмена")
+                    }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showDeleteConfirmation = false
-                    pendingDeleteGoalId = -1
-                }) {
-                    Text("Отмена")
-                }
-            }
-        )
+            )
+        } else{
+            deleteAction()
+        }
     }
 }
 @Composable

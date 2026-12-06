@@ -180,18 +180,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                     )
                 }
             )
-
-            SettingsOption(
-                title = "Сортировка",
-                description = "Порядок отображения целей",
-                value = when (sortOrder) {
-                    2 -> "По сроку"
-                    3 -> "По названию"
-                    else -> "По дате создания"
-                }
-            ) {
-                showSortDialog = true
-            }
         }
 
         Spacer(Modifier.height(8.dp))
@@ -240,53 +228,6 @@ fun SettingsScreen(onBack: () -> Unit) {
             confirmButton = {
                 TextButton(
                     onClick = { showWallpaperDialog = false }
-                ) {
-                    Text("Закрыть")
-                }
-            }
-        )
-    }
-
-    if (showSortDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                showSortDialog = false
-            },
-            title = {
-                Text("Сортировка целей")
-            },
-            text = {
-                Column {
-                    listOf(
-                        1 to "По дате создания",
-                        2 to "По сроку",
-                        3 to "По названию"
-                    ).forEach { (value, label) ->
-                        TextButton(
-                            onClick = {
-                                sortOrder = value
-                                SettingsProvider.setProperty(
-                                    "sort_order",
-                                    value
-                                )
-                                showSortDialog = false
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                if (sortOrder == value) {
-                                    "✓ $label"
-                                } else {
-                                    label
-                                }
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { showSortDialog = false }
                 ) {
                     Text("Закрыть")
                 }

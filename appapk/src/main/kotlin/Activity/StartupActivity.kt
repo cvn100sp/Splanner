@@ -73,9 +73,10 @@ class StartupActivity: ComponentActivity() { // id=0
         setContent {
             var showDialog: Boolean by remember {
                 mutableStateOf(
-                    (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    SettingsProvider.getProperty("notifications")==1 && (
+                            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_DENIED) ||
-                            !NotificationManagerCompat.from(this).areNotificationsEnabled()
+                            !NotificationManagerCompat.from(this).areNotificationsEnabled() )
                 )
             }
             var showPreTestAlert by remember {

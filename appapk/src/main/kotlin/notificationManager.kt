@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
@@ -38,6 +39,7 @@ object notifySend{
         ) {
             return
         }
+        if(SettingsProvider.getProperty("notifications")==0) {return}
         val notification = NotificationCompat.Builder(
             context,
             channelID

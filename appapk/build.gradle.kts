@@ -13,8 +13,8 @@ android {
         applicationId = "com.windows.splanner"
         minSdk = 24 // android 7
         targetSdk = 36
-        versionCode = 18
-        versionName = "1.6.0"
+        versionCode = 19
+        versionName = "1.6.1"
     }
 
     buildFeatures {
@@ -44,7 +44,7 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
 
-tasks.register<Copy>("buildRelease"){
+tasks.register<Copy>("apkrel"){
     dependsOn("assembleDebug")
     from(layout.buildDirectory.file("outputs/apk/debug/appapk-debug.apk"))
     into(layout.buildDirectory.dir("release"))
