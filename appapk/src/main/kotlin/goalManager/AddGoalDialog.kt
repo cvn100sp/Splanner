@@ -145,8 +145,8 @@ fun AddGoalDialog(
 
                         OutlinedTextField(
                             value = task.description,
-                            onValueChange = { newDescription ->
-                                tasks[index] = task.copy(description = newDescription)
+                            onValueChange = {
+                                tasks[index] = task.copy(description = it)
                             },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Описание задачи") },
@@ -224,6 +224,15 @@ fun AddGoalDialog(
                     singleLine = true
                 )
 
+                OutlinedTextField(
+                    value = newTaskDescription,
+                    onValueChange = { newTaskDescription = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Описание задачи") },
+                    minLines = 2,
+                    maxLines = 5
+                )
+
                 Text("Срок задачи")
 
                 GoalDatePicker(
@@ -274,6 +283,7 @@ fun AddGoalDialog(
                                 GoalTask(
                                     id = (tasks.maxOfOrNull { it.id } ?: 0) + 1,
                                     title = newTask.trim(),
+                                    description = newTaskDescription.trim(),
                                     completed = false,
                                     deadline = newTaskDeadline
                                 )
@@ -281,6 +291,7 @@ fun AddGoalDialog(
 
                             newTask = ""
                             newTaskDeadline = null
+                            newTaskDescription = ""
                         }
                     },
                     modifier = Modifier.align(Alignment.End)
