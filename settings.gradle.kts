@@ -23,5 +23,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Splanner"
-include(":app")
-include(":appapk")
+include(":exe")
+include(":apk")
