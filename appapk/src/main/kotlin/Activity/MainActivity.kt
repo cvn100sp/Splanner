@@ -477,10 +477,21 @@ fun SortDropdownMenu(
     )
 
     Box {
+        val lockedSort by remember(currentSelection,goalsRefreshKey) {
+            mutableStateOf(when(currentSelection){
+                1 -> GoalStorage.load()
+                2 -> GoalArchiveStorage.load()
+                else -> GoalTrashedStorage.load()
+            }.isEmpty())
+        }
         UX.LiquidGlassButton(
             "Сортировка",
             Icons.Default.Sort,
-            { expanded = true }
+            {
+                if(!lockedSort) expanded = true
+                else Toast.makeText(context,"Список пуст!",Toast.LENGTH_SHORT).show()
+            },
+            lockedSort
         )
 
         DropdownMenu(
@@ -541,10 +552,21 @@ fun FilterDropdownMenu(
     )
 
     Box {
+        val lockedSort by remember(currentSelection,goalsRefreshKey) {
+            mutableStateOf(when(currentSelection){
+                1 -> GoalStorage.load()
+                2 -> GoalArchiveStorage.load()
+                else -> GoalTrashedStorage.load()
+            }.isEmpty())
+        }
         UX.LiquidGlassButton(
             "Фильтр",
             Icons.Default.FilterAlt,
-            { expanded = true }
+            {
+                if(!lockedSort) expanded = true
+                else Toast.makeText(context,"Список пуст!",Toast.LENGTH_SHORT).show()
+            },
+            lockedSort
         )
 
         DropdownMenu(

@@ -318,14 +318,18 @@ object UX {
     fun LiquidGlassButton(
         text: String,
         icon: ImageVector,
-        onClick: () -> Unit
+        onClick: () -> Unit,
+        locked: Boolean=false
     ) {
         Button(
             onClick = onClick,
             modifier = Modifier.height(48.dp),
             shape = RoundedCornerShape(50.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF386AEB),
+                containerColor = when(locked){
+                    false -> Color(0xFF386AEB)
+                    else -> Color.LightGray
+                },
                 contentColor = Color.White
             ),
             elevation = ButtonDefaults.buttonElevation(
