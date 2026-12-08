@@ -13,8 +13,8 @@ android {
         applicationId = "com.windows.splanner"
         minSdk = 24 // android 7
         targetSdk = 36
-        versionCode = 21
-        versionName = "1.6.3"
+        versionCode = 22
+        versionName = "1.6.4"
     }
 
     buildFeatures {
@@ -42,11 +42,4 @@ dependencies {
     implementation(libs.places)
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
-}
-
-tasks.register<Copy>("apkrel"){
-    dependsOn("assembleDebug")
-    from(layout.buildDirectory.file("outputs/apk/debug/appapk-debug.apk"))
-    into(layout.buildDirectory.dir("release"))
-    rename{"splanner.apk"}
 }

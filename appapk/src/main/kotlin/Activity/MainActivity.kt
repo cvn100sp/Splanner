@@ -1315,10 +1315,11 @@ fun getTaskBorderColor(task: GoalTask): Color {
         LocalDate.now(),
         task.deadline
     )
-
+    var cyanINT= SettingsProvider.getProperty("cyan_int")
     return when {
         daysLeft < 0 -> Color.Red
-        daysLeft <= 3 -> Color.Cyan
+        cyanINT==null -> Color.Transparent
+        daysLeft <= cyanINT -> Color.Cyan
         else -> Color.Transparent
     }
 }

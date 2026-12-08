@@ -77,15 +77,13 @@ fun SettingsScreen(onBack: () -> Unit) {
             SettingsProvider.getProperty("show_completed") != 0
         )
     }
-
-    var sortOrder by remember {
+    var cyanINT by remember {
         mutableIntStateOf(
-            SettingsProvider.getProperty("sort_order") ?: 1
+            SettingsProvider.getProperty("cyan_int") ?: 3
         )
     }
 
     var showWallpaperDialog by remember { mutableStateOf(false) }
-    var showSortDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -181,7 +179,23 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             )
         }
+        SettingsCard("Подсветка задач") {
 
+            SettingsInt(
+                title = "Приближающиеся задачи цели",
+                description = "При каком максимальном остатке дней подсвечивать задачу голубым цветом",
+                value = cyanINT,
+                minValue = 0,
+                maxValue = 30,
+                onValueChange = {
+                    cyanINT = it
+                    SettingsProvider.setProperty(
+                        "cyan_int",
+                        it
+                    )
+                }
+            )
+        }
         Spacer(Modifier.height(8.dp))
 
         Button(
@@ -232,6 +246,81 @@ fun SettingsScreen(onBack: () -> Unit) {
                     Text("Закрыть")
                 }
             }
+        )
+    }
+}
+@Composable
+private fun SettingsInt(
+    title: String,
+    description: String,
+    value: Int,
+    minValue: Int = 0,
+    maxValue: Int = 30,
+    onValueChange: (Int) -> Unit
+) {
+    var input by remember(value) {
+        mutableStateOf(value.toString())
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(title)
+
+        Text(
+            text = description,
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = {
+                    onValueChange((value - 1).coerceAtLeast(minValue))
+                },
+                enabled = value > minValue
+            ) {
+                Text("−")
+            }
+
+            androidx.compose.material3.OutlinedTextField(
+                value = input,
+                onValueChange = { newValue ->
+                    if (newValue.isEmpty() || newValue.all { it.isDigit() }) {
+                        input = newValue
+
+                        newValue.toIntOrNull()?.let {
+                            if (it in minValue..maxValue) {
+                                onValueChange(it)
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                label = { Text("Дней")
+                }
+            )
+
+            OutlinedButton(
+                onClick = {
+                    onValueChange((value + 1).coerceAtMost(maxValue))
+                },
+                enabled = value < maxValue
+            ) {
+                Text("+")
+            }
+        }
+
+        Text(
+            text = "Допустимый диапазон: $minValue–$maxValue",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
