@@ -1,102 +1,241 @@
 package com.windows.splanner
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.Button
-import androidx.compose.material.ButtonDefaults
-import androidx.compose.material.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Airplay
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.ui.graphics.Color
+import java.awt.Desktop
+import javax.imageio.ImageIO
+
+// Папка данных приложения
+private fun initializeSandbox() {
+    if (!sandboxDir.exists()) {
+        sandboxDir.mkdirs()
+    }
+}
+
+// Загрузка изображения из src/main/resources
+private fun loadStartupBackground(): ImageBitmap {
+    val stream = object {}.javaClass.getResourceAsStream("/drawable/background.png")
+        ?: throw IllegalStateException(
+            "Файл background.png не найден в src/main/resources"
+        )
+
+    val bufferedImage = stream.use {
+        ImageIO.read(it)
+    } ?: throw IllegalStateException(
+        "Не удалось загрузить background.png"
+    )
+
+    return bufferedImage.toComposeImageBitmap()
+}
 
 @Composable
-fun StartupActivity(){ // id=0
-    UX.setWallpaper("drawable/background.png")
-    Row(
-        modifier= Modifier.fillMaxSize(),
-        verticalAlignment = Alignment.CenterVertically
-    ){
-        Column(
-            modifier = Modifier.fillMaxHeight(),
-            horizontalAlignment = Alignment.Start,
+fun StartupScreen(
+    onContinue: () -> Unit,
+    onReports: () -> Unit,
+    onSettings: () -> Unit
+) {
+    initializeSandbox()
+
+    var showPreTestAlert by remember {
+        mutableStateOf(false)
+    }
+
+    val background = remember {
+        loadStartupBackground()
+    }
+
+    Box(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Image(
+            bitmap = background,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier.fillMaxHeight().width(UX.MenuDpVal).weight(1f),
-                contentAlignment = Alignment.CenterStart
-            ){
-                Text(
-                    text = "Добро пожаловать",
-                    fontSize = 24.sp,
-                    modifier = Modifier.padding(start = 48.dp),
-                    color = Color.White
-                )
-            }
             Column(
-                modifier = Modifier.padding(bottom=12.dp,start=48.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                modifier = Modifier.fillMaxHeight(),
+                horizontalAlignment = Alignment.Start
             ) {
-                UX.transparentButtonWithImage(
-                    "Emergency call",
-                    Color.Black,
-                    Icons.Default.Call,
-                    {
-                        TODO()
-                    }
-                )
-                UX.transparentButtonWithImage(
-                    "Vision Settings",
-                    Color.Black,
-                    Icons.Default.Visibility,
-                    {
-                        TODO()
-                    }
-                )
-            }
-        }
-        Box(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            contentAlignment = Alignment.Center
-        ){
-            Column(
-                verticalArrangement = Arrangement.spacedBy(56.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                UX.transparentButtonWithImage(
-                    "Настройки",
-                    Color.Black,
-                    Icons.Default.Settings,
-                    {
-                        TODO()
-                    }
-                )
-                Button(
-                    onClick = {
-                        currentActivity=1 //mainactivity
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        backgroundColor=Color(0xFFF9B50A),
-                        contentColor=Color.Black,
-                    )
-                ){
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(UX.MenuDpVal)
+                        .weight(1f),
+                    contentAlignment = Alignment.CenterStart
+                ) {
                     Text(
-                        text = "Далее"
+                        text = "Добро пожаловать",
+                        fontSize = 24.sp,
+                        modifier = Modifier.padding(start = 48.dp),
+                        color = Color.White
                     )
+                }
+
+                Column(
+                    modifier = Modifier.padding(
+                        bottom = 12.dp,
+                        start = 48.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    UX.transparentButtonWithImage(
+                        "Папка приложения",
+                        Color.Black,
+                        Icons.Default.Storage
+                    ) {
+                        openSandboxFolder()
+                    }
+
+                    UX.transparentButtonWithImage(
+                        "Отчёты",
+                        Color.Black,
+                        Icons.Default.Airplay
+                    ) {
+                        onReports()
+                    }
+
+                    UX.transparentButtonWithImage(
+                        "Тестовые данные",
+                        Color.Black,
+                        Icons.Default.Visibility
+                    ) {
+                        showPreTestAlert = true
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(56.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    UX.transparentButtonWithImage(
+                        "Настройки",
+                        Color.Black,
+                        Icons.Default.Settings
+                    ) {
+                        onSettings()
+                    }
+
+                    Button(
+                        onClick = onContinue,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFF9B50A),
+                            contentColor = Color.Black
+                        )
+                    ) {
+                        Text(text = "Далее")
+                    }
                 }
             }
         }
     }
+
+    if (showPreTestAlert) {
+        AlertTestData(
+            onExec = {
+                try {
+                    ParseTestData()
+                    showMessage("Тестовые данные успешно загружены")
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    showMessage("Не удалось загрузить тестовые данные")
+                }
+
+                showPreTestAlert = false
+            },
+            onDestroy = {
+                showPreTestAlert = false
+            }
+        )
+    }
+}
+
+private fun openSandboxFolder() {
+    try {
+        initializeSandbox()
+
+        if (Desktop.isDesktopSupported()) {
+            Desktop.getDesktop().open(sandboxDir)
+        } else {
+            showMessage("Открытие папки не поддерживается этой системой")
+        }
+    } catch (e: Exception) {
+        e.printStackTrace()
+        showMessage("Не удалось открыть папку приложения")
+    }
+}
+
+@Composable
+private fun AlertTestData(
+    onExec: () -> Unit,
+    onDestroy: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDestroy,
+        title = {
+            Text("Подтверждение")
+        },
+        text = {
+            Text(
+                "Текущие цели будут сброшены и заменены тестовыми"
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onExec
+            ) {
+                Text("Да")
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDestroy
+            ) {
+                Text("Нет")
+            }
+        }
+    )
 }

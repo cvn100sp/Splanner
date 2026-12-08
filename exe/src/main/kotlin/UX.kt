@@ -1,13 +1,9 @@
+
 package com.windows.splanner
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,65 +17,69 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Button
-import androidx.compose.material.ButtonDefaults
-import androidx.compose.material.Card
-import androidx.compose.material.Icon
-import androidx.compose.material.LinearProgressIndicator
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
 
 object UX {
-    val MenuDpVal = 200.dp
+
+    val MenuDpVal = 250.dp
     val HeaderDpVal = 50.dp
+
     @Composable
     fun SectionButton(
         text: String,
-        backgroundColor: Color = MaterialTheme.colors.primary,
+        backgroundColor: Color = MaterialTheme.colorScheme.primary,
         isSelected: Boolean,
         onClick: () -> Unit
     ) {
         Button(
             onClick = onClick,
             modifier = Modifier
-                .width(MenuDpVal-24.dp)
+                .width(MenuDpVal - 24.dp)
                 .height(56.dp),
-
             shape = RoundedCornerShape(
                 topStart = 0.dp,
                 bottomStart = 0.dp,
                 topEnd = 36.dp,
                 bottomEnd = 36.dp
             ),
-
             colors = ButtonDefaults.buttonColors(
-                backgroundColor = if (isSelected) Color.Blue else Color.Transparent,
-                contentColor = MaterialTheme.colors.onPrimary
+                containerColor = if (isSelected) backgroundColor else Color.LightGray,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ),
-
-            elevation = ButtonDefaults.elevation(
+            elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = 0.dp,
                 pressedElevation = 3.dp
             ),
-
             contentPadding = PaddingValues(
                 horizontal = 20.dp,
                 vertical = 0.dp
             )
-
         ) {
             Box(
                 modifier = Modifier.fillMaxWidth(),
@@ -88,7 +88,11 @@ object UX {
                 Text(
                     text = text,
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    color = when(isSelected) {
+                        true -> Color.Yellow
+                        else -> Color.Black
+                    }
                 )
             }
         }
@@ -100,28 +104,28 @@ object UX {
         textColor: Color,
         icon: ImageVector,
         onClick: () -> Unit
-    ){
+    ) {
         Button(
-            onClick = {
-                onClick()
-            },
+            onClick = onClick,
             colors = ButtonDefaults.buttonColors(
-                backgroundColor=Color.Transparent,
-                contentColor=textColor
+                containerColor = Color.Transparent,
+                contentColor = textColor
             ),
-            elevation = ButtonDefaults.elevation(
+            elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = 0.dp,
                 pressedElevation = 0.dp,
                 focusedElevation = 0.dp,
                 hoveredElevation = 0.dp,
                 disabledElevation = 0.dp
             )
-        ){
+        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null
             )
-            Spacer(Modifier.padding(8.dp))
+
+            Spacer(Modifier.width(8.dp))
+
             Text(
                 text = text,
                 fontWeight = FontWeight.Bold,
@@ -131,11 +135,24 @@ object UX {
     }
 
     @Composable
-    fun setWallpaper(
-        resourcePath: String
-    ) {
+    fun setWallpaper(resourcePath: String) {
+        val wallpaper = remember(resourcePath) {
+            val stream = object {}.javaClass.getResourceAsStream(resourcePath)
+                ?: throw IllegalStateException(
+                    "Изображение $resourcePath не найдено"
+                )
+
+            val image: BufferedImage = stream.use {
+                ImageIO.read(it)
+            } ?: throw IllegalStateException(
+                "Не удалось загрузить изображение $resourcePath"
+            )
+
+            image.toComposeImageBitmap()
+        }
+
         Image(
-            painter = painterResource(resourcePath),
+            bitmap = wallpaper,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -149,120 +166,165 @@ object UX {
         onClick: () -> Unit
     ) {
         Button(
-            onClick = {
-                onClick()
-            },
+            onClick = onClick,
             colors = ButtonDefaults.buttonColors(
-                backgroundColor=Color.Transparent,
-                contentColor=textColor
+                containerColor = Color.Transparent,
+                contentColor = textColor
             ),
-            elevation = ButtonDefaults.elevation(
+            elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = 0.dp,
                 pressedElevation = 0.dp,
                 focusedElevation = 0.dp,
                 hoveredElevation = 0.dp,
                 disabledElevation = 0.dp
             )
-        ){
+        ) {
             Text(
                 text = text,
                 fontWeight = FontWeight.Bold
             )
         }
     }
+
     @Composable
     fun GoalCard(
         goal: Goal,
-        onClick: () -> Unit
+        onClick: () -> Unit,
+        onStateChange: (Int) -> Unit
     ) {
         val shape = RoundedCornerShape(20.dp)
-
-        val hoverInteraction = remember {
-            MutableInteractionSource()
-        }
-
-        val isHovered by hoverInteraction.collectIsHoveredAsState()
-
-        val elevation by animateDpAsState(
-            targetValue = if (isHovered) 6.dp else 2.dp,
-            animationSpec = tween(180)
-        )
-
-        val surfaceColor = MaterialTheme.colors.surface
-
-        val cardColor by animateColorAsState(
-            targetValue = if (isHovered) {
-                androidx.compose.ui.graphics.lerp(
-                    surfaceColor,
-                    MaterialTheme.colors.onSurface,
-                    0.07f
-                )
-            } else {
-                surfaceColor
-            },
-            animationSpec = tween(180)
-        )
 
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .hoverable(hoverInteraction),
+                .clickable(onClick = onClick),
             shape = shape,
-            elevation = elevation,
-            backgroundColor = cardColor
+            elevation = CardDefaults.cardElevation(
+                defaultElevation = 2.dp
+            ),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(shape)
-                    .clickable(
-                        interactionSource = remember {
-                            MutableInteractionSource()
-                        },
-                        indication = null,
-                        onClick = onClick
-                    )
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = goal.title,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = goal.title,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Spacer(Modifier.width(8.dp))
+
+                    GoalStateLabel(goal.state, onStateChange = onStateChange)
+                }
 
                 Text(
                     text = goal.description,
                     fontSize = 14.sp,
-                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Прогресс", fontSize = 13.sp)
+                    Text(
+                        text = "Прогресс",
+                        fontSize = 13.sp
+                    )
 
                     Text(
-                        "${(goal.progress * 100).toInt()}%",
+                        text = "${(goal.progress * 100).toInt()}%",
                         fontWeight = FontWeight.Bold
                     )
                 }
 
                 LinearProgressIndicator(
-                    progress = goal.progress,
+                    progress = { goal.progress.coerceIn(0f, 1f) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(7.dp),
                     color = Color(0xFF4285F4),
-                    backgroundColor = Color.LightGray
+                    trackColor = Color.LightGray
                 )
 
                 Text(
                     text = "Срок: ${goal.deadline}",
                     fontSize = 12.sp,
-                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
+            }
+        }
+    }
+
+    @Composable
+    fun GoalStateLabel(
+        state: Int,
+        onStateChange: (Int) -> Unit
+    ) {
+        var expanded by remember {
+            mutableStateOf(false)
+        }
+
+        val states = listOf(
+            GoalState.NOT_STARTED to "Не начата",
+            GoalState.IN_PROGRESS to "В процессе",
+            GoalState.PAUSED to "Приостановлена",
+            GoalState.COMPLETED to "Выполнена",
+            GoalState.CANCELLED to "Отменена"
+        )
+
+        val (label, color) = when (state) {
+            GoalState.NOT_STARTED -> "Не начата" to Color.Gray
+            GoalState.IN_PROGRESS -> "Активна" to Color(0xFF2196F3)
+            GoalState.PAUSED -> "Приостановлена" to Color(0xFFFF9800)
+            GoalState.COMPLETED -> "Завершена" to Color(0xFF4CAF50)
+            GoalState.CANCELLED -> "Отменена" to Color(0xFFF44336)
+            else -> "Неизвестно" to Color.Gray
+        }
+
+        Box {
+            Text(
+                text = label,
+                color = color,
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(color.copy(alpha = 0.12f))
+                    .clickable {
+                        expanded = true
+                    }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = {
+                    expanded = false
+                }
+            ) {
+                states.forEach { (value, name) ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(name)
+                        },
+                        onClick = {
+                            expanded = false
+                            onStateChange(value)
+                        }
+                    )
+                }
             }
         }
     }
@@ -270,17 +332,21 @@ object UX {
     fun LiquidGlassButton(
         text: String,
         icon: ImageVector,
-        onClick: () -> Unit
+        onClick: () -> Unit,
+        locked: Boolean=false
     ) {
         Button(
             onClick = onClick,
             modifier = Modifier.height(48.dp),
             shape = RoundedCornerShape(50.dp),
             colors = ButtonDefaults.buttonColors(
-                backgroundColor = Color(0xFF386AEB),
+                containerColor = when(locked){
+                    false -> Color(0xFF386AEB)
+                    else -> Color.LightGray
+                },
                 contentColor = Color.White
             ),
-            elevation = ButtonDefaults.elevation(
+            elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = 0.dp,
                 pressedElevation = 0.dp,
                 focusedElevation = 0.dp,

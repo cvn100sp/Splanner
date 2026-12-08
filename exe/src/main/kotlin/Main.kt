@@ -1,25 +1,84 @@
 package com.windows.splanner
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import java.io.File
 
-val sandboxDir = File(System.getProperty("user.home"), "com.windows.splanner")
-var currentActivity by mutableStateOf(0)
+var sandboxDir = File(
+    System.getProperty("user.home"),
+    "com.windows.splanner"
+)
+
+private object Routes {
+    const val STARTUP = "startup"
+    const val MAIN = "main"
+    const val REPORTS = "reports"
+    const val SETTINGS = "settings"
+}
 
 fun main() = application {
-    if(!sandboxDir.exists()){
-        sandboxDir.mkdirs()
-    }
+    sandboxDir.mkdirs()
+
     Window(
         onCloseRequest = ::exitApplication,
-        title = "Цель. Код будущего"
+        title = "Splanner"
     ) {
-        when(currentActivity){
-            0 -> StartupActivity()
-            1 -> MainActivity()
+        MaterialTheme {
+            val navController = rememberNavController()
+
+            AppNavHost(navController)
+        }
+    }
+}
+
+@Composable
+private fun AppNavHost(navController: NavHostController) {
+    NavHost(
+        navController = navController,
+        startDestination = Routes.STARTUP
+    ) {
+        composable(Routes.STARTUP) {
+            StartupScreen(
+                onContinue = {
+                    navController.navigate(Routes.MAIN) {
+                        popUpTo(Routes.STARTUP) {
+                            inclusive = true
+                        }
+                    }
+                },
+                onReports = {
+                    navController.navigate(Routes.REPORTS)
+                },
+                onSettings = {
+                    navController.navigate(Routes.SETTINGS)
+                }
+            )
+        }
+
+        composable(Routes.MAIN) {
+            MainScreen()
+        }
+
+        composable(Routes.REPORTS) {
+            ReportsScreen(
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Routes.SETTINGS) {
+            SettingsScreen(
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
         }
     }
 }

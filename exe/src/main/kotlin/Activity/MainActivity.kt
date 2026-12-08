@@ -1,201 +1,361 @@
 package com.windows.splanner
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material.Text
-import androidx.compose.material.TextField
-import androidx.compose.runtime.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import androidx.annotation.ColorInt
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.transformable
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Button
-import androidx.compose.material.ButtonDefaults
-import androidx.compose.material.ElevationOverlay
-import androidx.compose.material.Icon
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.useResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.ui.BiasAlignment
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.runtime.currentComposer
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.Key.Companion.R
-import androidx.compose.ui.modifier.ModifierLocalReadScope
-import androidx.compose.ui.modifier.modifierLocalOf
-import androidx.compose.ui.text.style.TextAlign
-import com.windows.resources.Res
-import com.windows.splanner.UX.GoalCard
-import org.jetbrains.skia.Surface
-import java.lang.classfile.attribute.ModuleRequireInfo
-import java.lang.module.ModuleFinder
-import kotlin.Int
-import kotlin.String
-import androidx.compose.foundation.lazy.items
-import java.lang.classfile.constantpool.IntegerEntry
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.Checkbox
-import androidx.compose.material.Divider
-import androidx.compose.material.LinearProgressIndicator
-import androidx.compose.material.OutlinedButton
-import androidx.compose.material.TextButton
-import androidx.compose.material.icons.filled.AddTask
 import androidx.compose.material.icons.filled.Addchart
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.FilterAlt
+import androidx.compose.material.icons.filled.Sort
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 private var currentTaskWindow: Goal? by mutableStateOf(null)
 private var currentSelection by mutableStateOf(1)
 private var currentTaskWindowMode by mutableStateOf(1)
+
+/*
+ * Desktop-замена Android Toast.
+ * Сообщения отображаются через Snackbar в MainScreen().
+ */
+private var appMessage: ((String) -> Unit)? = null
+
+fun showMessage(message: String) {
+    appMessage?.invoke(message) ?: println(message)
+}
+
 @Composable
-fun MainActivity() { //id=1
-    Row(
-        modifier = Modifier.fillMaxSize()
-    ){
-        Box(
-            modifier = Modifier.fillMaxHeight()
-                .width(UX.MenuDpVal)
-                .background(Color.LightGray),
-            contentAlignment = Alignment.TopStart
-        ) {
-            Column (
-                modifier = Modifier.fillMaxHeight(),
-                horizontalAlignment = Alignment.Start,
-                verticalArrangement = Arrangement.Top
-            ){
-                Text(
-                    text="Меню",
-                    fontSize = 24.sp,
-                    modifier = Modifier.width(UX.MenuDpVal)
-                        .padding(16.dp),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.padding(20.dp))
-                UX.SectionButton(
-                    "Активные цели",
-                    MaterialTheme.colors.primary,
-                    currentSelection == 1,
-                    {
-                        currentSelection=1
-                        currentTaskWindow = null
-                    }
-                )
-                Spacer(modifier = Modifier.padding(8.dp))
-                UX.SectionButton(
-                    "Архив",
-                    MaterialTheme.colors.primary,
-                    currentSelection == 2,
-                    {
-                        currentSelection=2
-                        currentTaskWindow = null
-                    }
-                )
-                Spacer(modifier = Modifier.padding(8.dp))
-                UX.SectionButton(
-                    "Корзина",
-                    MaterialTheme.colors.primary,
-                    currentSelection == 3,
-                    {
-                        currentSelection=3
-                        currentTaskWindow = null
-                    }
-                )
-            }
-        }
-        Box(
-            modifier = Modifier.fillMaxSize()
-                .weight(1f),
-            contentAlignment = Alignment.TopStart
-        ){
-            when{
-                currentSelection>=1 -> {
-                    Box(
-                        modifier = Modifier.height(UX.HeaderDpVal)
-                            .fillMaxWidth()
-                            .padding(6.dp),
-                        contentAlignment = Alignment.TopEnd
-                    ){
-                        var buttonName: String=""
-                        var buttonicon: ImageVector=Icons.Default.Archive
-                        var clickHandle:() -> Unit = {}
-                        when(currentSelection){
-                            1->{
-                                buttonName="Создать"
-                                buttonicon=Icons.Default.Addchart
-                                clickHandle={addTaskAcctivity()}
-                            }
-                            2->{
-                                buttonName="Восстановить все"
-                                buttonicon=Icons.Default.Archive
-                                clickHandle={
-                                    restoreAllArchivedGoals()
-                                }
-                            }
-                            3->{
-                                buttonName="Очистить корзину"
-                                buttonicon=Icons.Default.DeleteForever
-                                clickHandle={
-                                    emptyTrash()
-                                }
-                            }
-                        }
-                        UX.LiquidGlassButton(
-                            buttonName,
-                            buttonicon,
-                            clickHandle
-                        )
-                    }
-                    selection_tasks(currentSelection)
-                }
-                currentSelection == 0 -> selected_task_foreground_window(
-                    onBack = {
-                        currentSelection = currentTaskWindowMode
-                        currentTaskWindow = null
-                    }
-                )
+fun MainScreen() {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    SideEffect {
+        appMessage = { message ->
+            scope.launch {
+                snackbarHostState.showSnackbar(message)
             }
         }
     }
+
+    var sortMode by remember {
+        mutableStateOf(GoalSort.DEFAULT)
+    }
+
+    var statusFilter by remember {
+        mutableStateOf<Int?>(null)
+    }
+
+    var deadlineFilter by remember {
+        mutableStateOf(GoalDeadlineFilter.ALL)
+    }
+
+    var showEmptyTrashConfirmation by remember {
+        mutableStateOf(false)
+    }
+    val wallpaper = remember {
+        SettingsProvider.getProperty("wallpaper")
+    }
+
+    val wallpaperPath = when (wallpaper) {
+        2 -> "/drawable/theme_2.jpeg"
+        3 -> "/drawable/theme_3.jpeg"
+        4 -> "/drawable/theme_4.jpeg"
+        else -> "/drawable/theme_1.jpeg"
+    }
+
+    val wallpaperBitmap = remember(wallpaper) {
+        loadWallpaper(wallpaperPath)
+    }
+
+    Box(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Image(
+            bitmap = wallpaperBitmap,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Row(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            // Боковое меню
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(UX.MenuDpVal)
+                    .background(Color.Transparent),
+                contentAlignment = Alignment.TopStart
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxHeight(),
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.Top
+                ) {
+                    Text(
+                        text = "Меню",
+                        fontSize = 24.sp,
+                        modifier = Modifier
+                            .width(UX.MenuDpVal)
+                            .padding(16.dp),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.padding(20.dp))
+
+                    UX.SectionButton(
+                        "Активные цели",
+                        MaterialTheme.colorScheme.primary,
+                        currentSelection == 1
+                    ) {
+                        currentSelection = 1
+                        currentTaskWindow = null
+                    }
+
+                    Spacer(modifier = Modifier.padding(8.dp))
+
+                    UX.SectionButton(
+                        "Архив",
+                        MaterialTheme.colorScheme.primary,
+                        currentSelection == 2
+                    ) {
+                        currentSelection = 2
+                        currentTaskWindow = null
+                    }
+
+                    Spacer(modifier = Modifier.padding(8.dp))
+
+                    UX.SectionButton(
+                        "Корзина",
+                        MaterialTheme.colorScheme.primary,
+                        currentSelection == 3
+                    ) {
+                        currentSelection = 3
+                        currentTaskWindow = null
+                    }
+                }
+            }
+
+            // Основная область
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f),
+                contentAlignment = Alignment.TopStart
+            ) {
+                AnimatedContent(
+                    targetState = currentSelection == 0,
+                    transitionSpec = {
+                        if (targetState) {
+                            (
+                                    slideInHorizontally(
+                                        initialOffsetX = { it / 4 },
+                                        animationSpec = tween(350)
+                                    ) + fadeIn(
+                                        animationSpec = tween(350)
+                                    )
+                                    ) togetherWith (
+                                    fadeOut(
+                                        animationSpec = tween(200)
+                                    )
+                                    )
+                        } else {
+                            (
+                                    slideInHorizontally(
+                                        initialOffsetX = { -it / 4 },
+                                        animationSpec = tween(350)
+                                    ) + fadeIn(
+                                        animationSpec = tween(350)
+                                    )
+                                    ) togetherWith (
+                                    slideOutHorizontally(
+                                        targetOffsetX = { it / 4 },
+                                        animationSpec = tween(250)
+                                    ) + fadeOut(
+                                        animationSpec = tween(250)
+                                    )
+                                    )
+                        }
+                    },
+                    label = "GoalScreenAnimation"
+                ) { isGoalOpened ->
+
+                    if (isGoalOpened) {
+                        selected_task_foreground_window(
+                            onBack = {
+                                currentSelection = currentTaskWindowMode
+                                currentTaskWindow = null
+                            }
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            when (currentSelection) {
+                                1, 2, 3 -> {
+                                    selection_tasks(
+                                        mode = currentSelection,
+                                        sortMode = sortMode,
+                                        statusFilter = statusFilter,
+                                        deadlineFilter = deadlineFilter
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(UX.HeaderDpVal)
+                                    .padding(6.dp),
+                                horizontalArrangement = Arrangement.Start,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                SortDropdownMenu(
+                                    selectedSort = sortMode,
+                                    onSortSelected = { sortMode = it }
+                                )
+
+                                Spacer(Modifier.width(8.dp))
+
+                                FilterDropdownMenu(
+                                    selectedStatus = statusFilter,
+                                    selectedDeadline = deadlineFilter,
+                                    onStatusSelected = { statusFilter = it },
+                                    onDeadlineSelected = { deadlineFilter = it }
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .height(UX.HeaderDpVal)
+                                    .fillMaxWidth()
+                                    .padding(6.dp),
+                                contentAlignment = Alignment.TopEnd
+                            ) {
+                                var buttonName = ""
+                                var buttonIcon: ImageVector = Icons.Default.Archive
+                                var clickHandle: () -> Unit = {}
+
+                                when (currentSelection) {
+                                    1 -> {
+                                        buttonName = "Создать"
+                                        buttonIcon = Icons.Default.Addchart
+                                        clickHandle = { addTaskAcctivity() }
+                                    }
+
+                                    2 -> {
+                                        buttonName = "Восстановить все"
+                                        buttonIcon = Icons.Default.Archive
+                                        clickHandle = {
+                                            restoreAllArchivedGoals()
+                                        }
+                                    }
+
+                                    3 -> {
+                                        buttonName = "Очистить корзину"
+                                        buttonIcon = Icons.Default.DeleteForever
+                                        clickHandle = {
+                                            showEmptyTrashConfirmation = true
+                                        }
+                                    }
+                                }
+
+                                UX.LiquidGlassButton(
+                                    buttonName,
+                                    buttonIcon,
+                                    clickHandle
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Уведомления Desktop
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
+        )
+    }
+
+    EmptyTrashConfirmationDialog(
+        show = showEmptyTrashConfirmation,
+        onDismiss = {
+            showEmptyTrashConfirmation = false
+        },
+        onConfirm = {
+            emptyTrash()
+            showEmptyTrashConfirmation = false
+        }
+    )
+
     if (showAddGoalDialog) {
         AddGoalDialog(
             onDismiss = {
@@ -203,10 +363,17 @@ fun MainActivity() { //id=1
             }
         )
     }
-}
-@Composable
-fun selection_tasks(mode: Int) {
 
+    DeleteConfirmationDialog()
+}
+
+@Composable
+fun selection_tasks(
+    mode: Int,
+    sortMode: GoalSort,
+    statusFilter: Int?,
+    deadlineFilter: GoalDeadlineFilter
+) {
     var openedGoalId by remember(mode) {
         mutableStateOf<Int?>(null)
     }
@@ -220,23 +387,76 @@ fun selection_tasks(mode: Int) {
         }
     }
 
+    val filteredGoals = goals.filter { goal ->
+        val matchesStatus =
+            statusFilter == null || goal.state == statusFilter
+
+        val matchesDeadline = when (deadlineFilter) {
+            GoalDeadlineFilter.ALL -> true
+
+            GoalDeadlineFilter.OVERDUE ->
+                goal.deadline != null &&
+                        goal.deadline < LocalDate.now()
+
+            GoalDeadlineFilter.WITH_DEADLINE ->
+                goal.deadline != null
+
+            GoalDeadlineFilter.WITHOUT_DEADLINE ->
+                goal.deadline == null
+        }
+
+        matchesStatus && matchesDeadline
+    }
+
+    val sortedGoals = when (sortMode) {
+        GoalSort.DEFAULT -> filteredGoals
+
+        GoalSort.TITLE ->
+            filteredGoals.sortedBy {
+                it.title.lowercase()
+            }
+
+        GoalSort.DEADLINE_ASC ->
+            filteredGoals.sortedWith(
+                compareBy<Goal> { it.deadline == null }
+                    .thenBy { it.deadline }
+            )
+
+        GoalSort.DEADLINE_DESC ->
+            filteredGoals.sortedWith(
+                compareBy<Goal> { it.deadline == null }
+                    .thenByDescending { it.deadline }
+            )
+
+        GoalSort.PROGRESS ->
+            filteredGoals.sortedByDescending {
+                it.progress
+            }
+    }
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize()
-            .padding(top=UX.HeaderDpVal),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = UX.HeaderDpVal),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(
-            items = goals,
+            items = when (SettingsProvider.getProperty("show_completed")) {
+                0 -> sortedGoals.filterNot {
+                    it.state == GoalState.COMPLETED
+                }
+
+                else -> sortedGoals
+            },
             key = { goal -> goal.id }
         ) { goal ->
 
             SwipeGoalCard(
-                goal = goal,
+                goal,
+                openedGoalId == goal.id,
 
-                isRevealed = openedGoalId == goal.id,
-
-                onRevealChange = { opened ->
+                { opened ->
                     if (opened) {
                         openedGoalId = goal.id
                     } else if (openedGoalId == goal.id) {
@@ -244,38 +464,278 @@ fun selection_tasks(mode: Int) {
                     }
                 },
 
-                onClick = {
+                {
                     currentTaskWindow = goal
                     currentTaskWindowMode = mode
                     currentSelection = 0
                 },
 
-                onArchive = {
-                    when(mode){
+                {
+                    when (mode) {
                         1 -> {
                             archiveGoal(goal.id)
                             openedGoalId = null
                             goalsRefreshKey++
                         }
+
                         else -> {
-                            restoreGoal(goal.id,mode)
+                            restoreGoal(goal.id, mode)
                             openedGoalId = null
                             goalsRefreshKey++
                         }
                     }
                 },
 
-                onDelete = {
-                    when(mode){
-                        3 -> deleteGoal(goal.id, mode)
-                        else -> trashGoal(goal.id,mode)
+                {
+                    when (mode) {
+                        3 -> {
+                            deleteGoal(goal.id, mode)
+                        }
+
+                        else -> {
+                            trashGoal(goal.id, mode)
+                            showMessage("Перемещено в корзину")
+                            goalsRefreshKey++
+                        }
                     }
+
                     openedGoalId = null
+                },
+
+                {
+                    copyGoal(goal.id)
                     goalsRefreshKey++
                 },
-                when(mode){
+
+                when (mode) {
                     1 -> false
                     else -> true
+                },
+
+                onStateChange = { newState ->
+                    val updatedGoal = goal.copy(state = newState)
+
+                    saveGoal(updatedGoal, mode)
+
+                    goalsRefreshKey++
+                    openedGoalId = null
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun SortDropdownMenu(
+    selectedSort: GoalSort,
+    onSortSelected: (GoalSort) -> Unit
+) {
+    var expanded by remember {
+        mutableStateOf(false)
+    }
+
+    val sortOptions = listOf(
+        GoalSort.DEFAULT to "По умолчанию",
+        GoalSort.TITLE to "По названию (А — Я)",
+        GoalSort.DEADLINE_ASC to "Сначала ближайшие сроки",
+        GoalSort.DEADLINE_DESC to "Сначала дальние сроки",
+        GoalSort.PROGRESS to "По прогрессу"
+    )
+
+    Box {
+        val lockedSort by remember(currentSelection, goalsRefreshKey) {
+            mutableStateOf(
+                when (currentSelection) {
+                    1 -> GoalStorage.load()
+                    2 -> GoalArchiveStorage.load()
+                    else -> GoalTrashedStorage.load()
+                }.isEmpty()
+            )
+        }
+
+        UX.LiquidGlassButton(
+            "Сортировка",
+            Icons.Default.Sort,
+            {
+                if (!lockedSort) {
+                    expanded = true
+                } else {
+                    showMessage("Список пуст!")
+                }
+            },
+            lockedSort
+        )
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = {
+                expanded = false
+            }
+        ) {
+            sortOptions.forEach { (sort, name) ->
+                DropdownMenuItem(
+                    text = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(name)
+                            Spacer(Modifier.weight(1f))
+
+                            if (selectedSort == sort) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = "Выбрано"
+                                )
+                            }
+                        }
+                    },
+                    onClick = {
+                        onSortSelected(sort)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun FilterDropdownMenu(
+    selectedStatus: Int?,
+    selectedDeadline: GoalDeadlineFilter,
+    onStatusSelected: (Int?) -> Unit,
+    onDeadlineSelected: (GoalDeadlineFilter) -> Unit
+) {
+    var expanded by remember {
+        mutableStateOf(false)
+    }
+
+    val statusOptions = listOf(
+        null to "Любой статус",
+        GoalState.NOT_STARTED to "Не начата",
+        GoalState.IN_PROGRESS to "В процессе",
+        GoalState.PAUSED to "Приостановлена",
+        GoalState.COMPLETED to "Выполнена",
+        GoalState.CANCELLED to "Отменена"
+    )
+
+    val deadlineOptions = listOf(
+        GoalDeadlineFilter.ALL to "Любой срок",
+        GoalDeadlineFilter.OVERDUE to "Просроченные",
+        GoalDeadlineFilter.WITH_DEADLINE to "Со сроком",
+        GoalDeadlineFilter.WITHOUT_DEADLINE to "Без срока"
+    )
+
+    Box {
+        val lockedSort by remember(currentSelection, goalsRefreshKey) {
+            mutableStateOf(
+                when (currentSelection) {
+                    1 -> GoalStorage.load()
+                    2 -> GoalArchiveStorage.load()
+                    else -> GoalTrashedStorage.load()
+                }.isEmpty()
+            )
+        }
+
+        UX.LiquidGlassButton(
+            "Фильтр",
+            Icons.Default.FilterAlt,
+            {
+                if (!lockedSort) {
+                    expanded = true
+                } else {
+                    showMessage("Список пуст!")
+                }
+            },
+            lockedSort
+        )
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = {
+                expanded = false
+            }
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "Статус",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                onClick = {},
+                enabled = false
+            )
+
+            statusOptions.forEach { (status, name) ->
+                DropdownMenuItem(
+                    text = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(name)
+                            Spacer(Modifier.weight(1f))
+
+                            if (selectedStatus == status) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = "Выбрано"
+                                )
+                            }
+                        }
+                    },
+                    onClick = {
+                        onStatusSelected(status)
+                    }
+                )
+            }
+
+            HorizontalDivider()
+
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "Срок выполнения",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                onClick = {},
+                enabled = false
+            )
+
+            deadlineOptions.forEach { (filter, name) ->
+                DropdownMenuItem(
+                    text = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(name)
+                            Spacer(Modifier.weight(1f))
+
+                            if (selectedDeadline == filter) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = "Выбрано"
+                                )
+                            }
+                        }
+                    },
+                    onClick = {
+                        onDeadlineSelected(filter)
+                    }
+                )
+            }
+
+            HorizontalDivider()
+
+            DropdownMenuItem(
+                text = {
+                    Text("Сбросить фильтры")
+                },
+                onClick = {
+                    onStatusSelected(null)
+                    onDeadlineSelected(GoalDeadlineFilter.ALL)
+                    expanded = false
                 }
             )
         }
@@ -301,7 +761,6 @@ fun selected_task_foreground_window(
         mutableStateOf(false)
     }
 
-    // Обновление цели
     fun updateGoal(updated: Goal) {
         editedGoal = updated
 
@@ -313,14 +772,28 @@ fun selected_task_foreground_window(
 
     val goal = editedGoal
 
+    var stateExpanded by remember {
+        mutableStateOf(false)
+    }
+
+    val goalStates = listOf(
+        GoalState.NOT_STARTED to "Не начата",
+        GoalState.IN_PROGRESS to "В процессе",
+        GoalState.PAUSED to "Приостановлена",
+        GoalState.COMPLETED to "Выполнена",
+        GoalState.CANCELLED to "Отменена"
+    )
+
+    val stateName = goalStates
+        .find { it.first == goal.state }
+        ?.second ?: "Неизвестно"
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-
-        // Заголовок и кнопки
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -332,7 +805,9 @@ fun selected_task_foreground_window(
                     onValueChange = {
                         editedGoal = goal.copy(title = it)
                     },
-                    label = { Text("Название цели") },
+                    label = {
+                        Text("Название цели")
+                    },
                     modifier = Modifier.weight(1f),
                     singleLine = true
                 )
@@ -358,7 +833,7 @@ fun selected_task_foreground_window(
                         imageVector = Icons.Default.Cancel,
                         contentDescription = null
                     )
-                    Spacer(Modifier.padding(2.dp))
+                    Spacer(Modifier.width(2.dp))
                     Text("Отмена")
                 }
             } else {
@@ -371,7 +846,7 @@ fun selected_task_foreground_window(
                         imageVector = Icons.Default.EditNote,
                         contentDescription = null
                     )
-                    Spacer(Modifier.padding(2.dp))
+                    Spacer(Modifier.width(2.dp))
                     Text("Изменить")
                 }
             }
@@ -381,19 +856,20 @@ fun selected_task_foreground_window(
                     imageVector = Icons.Default.ArrowBackIosNew,
                     contentDescription = null
                 )
-                Spacer(Modifier.padding(2.dp))
+                Spacer(Modifier.width(2.dp))
                 Text("Назад")
             }
         }
 
-        // Описание
         if (isEditing) {
             OutlinedTextField(
                 value = goal.description,
                 onValueChange = {
                     editedGoal = goal.copy(description = it)
                 },
-                label = { Text("Описание") },
+                label = {
+                    Text("Описание")
+                },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3
             )
@@ -404,7 +880,60 @@ fun selected_task_foreground_window(
             )
         }
 
-        // Срок
+        Text(
+            text = "Статус",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Box {
+            Text(
+                text = stateName,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                    )
+                    .clickable {
+                        stateExpanded = true
+                    }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+
+            DropdownMenu(
+                expanded = stateExpanded,
+                onDismissRequest = {
+                    stateExpanded = false
+                }
+            ) {
+                goalStates.forEach { (value, name) ->
+                    val itemColor = when (value) {
+                        GoalState.NOT_STARTED -> Color.Gray
+                        GoalState.IN_PROGRESS -> Color(0xFF2196F3)
+                        GoalState.PAUSED -> Color(0xFFFF9800)
+                        GoalState.COMPLETED -> Color(0xFF4CAF50)
+                        GoalState.CANCELLED -> Color(0xFFF44336)
+                        else -> Color.Gray
+                    }
+
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = name,
+                                color = itemColor
+                            )
+                        },
+                        onClick = {
+                            updateGoal(editedGoal.copy(state = value))
+                            stateExpanded = false
+                            goalsRefreshKey++
+                        }
+                    )
+                }
+            }
+        }
+
         Text(
             text = "Срок выполнения",
             fontSize = 16.sp,
@@ -414,15 +943,31 @@ fun selected_task_foreground_window(
         GoalDatePicker(
             deadline = goal.deadline,
             onDateSelected = { date ->
-                updateGoal(
-                    goal.copy(deadline = date)
-                )
+                when {
+                    date < LocalDate.now() -> {
+                        showMessage("Нельзя выбрать дату в прошлом")
+                        false
+                    }
+
+                    goal.tasks.any {
+                        it.deadline != null && it.deadline > date
+                    } -> {
+                        showMessage(
+                            "Срок цели не может быть раньше срока одной из задач"
+                        )
+                        false
+                    }
+
+                    else -> {
+                        updateGoal(goal.copy(deadline = date))
+                        true
+                    }
+                }
             }
         )
 
-        Divider()
+        HorizontalDivider()
 
-        // Заголовок задач
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
@@ -435,104 +980,319 @@ fun selected_task_foreground_window(
 
             Text(
                 "${goal.tasks.count { it.completed }}/${goal.tasks.size}",
-                color = MaterialTheme.colors.primary
+                color = MaterialTheme.colorScheme.primary
             )
         }
 
-        // Прогресс
+        val animatedProgress by animateFloatAsState(
+            targetValue = goal.progress.coerceIn(0f, 1f),
+            animationSpec = tween(
+                durationMillis = 700,
+                easing = FastOutSlowInEasing
+            ),
+            label = "GoalProgressAnimation"
+        )
+
         LinearProgressIndicator(
-            progress = goal.progress,
+            progress = { animatedProgress },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(8.dp)
         )
 
-        // Список задач
         LazyColumn(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(
                 items = goal.tasks,
                 key = { it.id }
             ) { task ->
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            width = 2.dp,
+                            color = getTaskBorderColor(task),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            getTaskBorderColor(task).copy(alpha = 0.06f)
+                        )
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = task.completed,
+                            onCheckedChange = { checked ->
+                                val taskIndex = goal.tasks.indexOfFirst {
+                                    it.id == task.id
+                                }
 
-                    Checkbox(
-                        checked = task.completed,
-                        onCheckedChange = { checked ->
+                                // Нельзя выполнить задачу,
+                                // пока предыдущая не завершена.
+                                if (
+                                    checked &&
+                                    taskIndex > 0 &&
+                                    !goal.tasks[taskIndex - 1].completed
+                                ) {
+                                    showMessage(
+                                        "Сначала выполните предыдущую задачу"
+                                    )
+                                    return@Checkbox
+                                }
 
-                            updateGoal(
-                                goal.copy(
-                                    tasks = goal.tasks.map {
-                                        if (it.id == task.id) {
-                                            it.copy(completed = checked)
-                                        } else {
-                                            it
-                                        }
+                                // Нельзя отменить задачу,
+                                // если уже выполнена следующая.
+                                if (
+                                    !checked &&
+                                    taskIndex < goal.tasks.size - 1 &&
+                                    goal.tasks[taskIndex + 1].completed
+                                ) {
+                                    showMessage(
+                                        "Нельзя снять отметку с промежуточной задачи"
+                                    )
+                                    return@Checkbox
+                                }
+
+                                val updatedTasks = goal.tasks.map {
+                                    if (it.id == task.id) {
+                                        it.copy(completed = checked)
+                                    } else {
+                                        it
                                     }
+                                }
+
+                                val allCompleted =
+                                    updatedTasks.isNotEmpty() &&
+                                            updatedTasks.all { it.completed }
+
+                                val newState = when {
+                                    SettingsProvider.getProperty("auto_complete") == 0 ->
+                                        goal.state
+
+                                    allCompleted &&
+                                            goal.state != GoalState.CANCELLED ->
+                                        GoalState.COMPLETED
+
+                                    !checked &&
+                                            goal.state == GoalState.COMPLETED ->
+                                        GoalState.IN_PROGRESS
+
+                                    else -> goal.state
+                                }
+
+                                val updatedGoal = goal.copy(
+                                    tasks = updatedTasks,
+                                    state = newState
                                 )
+
+                                updateGoal(updatedGoal)
+
+                                // Поздравление только при первом завершении.
+                                if (
+                                    allCompleted &&
+                                    goal.state != GoalState.COMPLETED &&
+                                    newState == GoalState.COMPLETED
+                                ) {
+                                    showMessage(
+                                        "Цель достигнута. Отличная работа!"
+                                    )
+                                }
+
+                                goalsRefreshKey++
+                            }
+                        )
+
+                        if (isEditing) {
+                            OutlinedTextField(
+                                value = task.title,
+                                onValueChange = { newTitle ->
+                                    editedGoal = editedGoal.copy(
+                                        tasks = editedGoal.tasks.map {
+                                            if (it.id == task.id) {
+                                                it.copy(title = newTitle)
+                                            } else {
+                                                it
+                                            }
+                                        }
+                                    )
+                                },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                label = {
+                                    Text("Задача")
+                                }
+                            )
+
+                            TextButton(
+                                onClick = {
+                                    editedGoal = editedGoal.copy(
+                                        tasks = editedGoal.tasks.filterNot {
+                                            it.id == task.id
+                                        }
+                                    )
+                                }
+                            ) {
+                                Text("✕")
+                            }
+                        } else {
+                            Text(
+                                text = task.title,
+                                modifier = Modifier.weight(1f),
+                                fontSize = 15.sp,
+                                textDecoration = if (task.completed) {
+                                    TextDecoration.LineThrough
+                                } else {
+                                    TextDecoration.None
+                                },
+                                color = if (task.completed) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
                             )
                         }
-                    )
+                    }
 
+                    // Описание задачи
                     if (isEditing) {
                         OutlinedTextField(
-                            value = task.title,
-                            onValueChange = { newTitle ->
-
-                                editedGoal = goal.copy(
-                                    tasks = goal.tasks.map {
+                            value = task.description,
+                            onValueChange = { newDescription ->
+                                editedGoal = editedGoal.copy(
+                                    tasks = editedGoal.tasks.map {
                                         if (it.id == task.id) {
-                                            it.copy(title = newTitle)
+                                            it.copy(description = newDescription)
                                         } else {
                                             it
                                         }
                                     }
                                 )
                             },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 56.dp),
+                            label = {
+                                Text("Описание задачи")
+                            },
+                            minLines = 2,
+                            maxLines = 5
                         )
+                    } else if (task.description.isNotBlank()) {
+                        Text(
+                            text = task.description,
+                            modifier = Modifier.padding(start = 56.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
-                        TextButton(
-                            onClick = {
-                                editedGoal = goal.copy(
-                                    tasks = goal.tasks.filterNot {
-                                        it.id == task.id
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 56.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Срок задачи:",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    if (isEditing) {
+                        GoalDatePicker(
+                            deadline = task.deadline,
+                            onDateSelected = { date ->
+                                val taskIndex = editedGoal.tasks.indexOfFirst {
+                                    it.id == task.id
+                                }
+
+                                val previousDeadline = editedGoal.tasks
+                                    .getOrNull(taskIndex - 1)
+                                    ?.deadline
+
+                                val nextDeadline = editedGoal.tasks
+                                    .getOrNull(taskIndex + 1)
+                                    ?.deadline
+
+                                when {
+                                    date < LocalDate.now() -> {
+                                        showMessage(
+                                            "Нельзя выбрать дату в прошлом"
+                                        )
+                                        false
                                     }
-                                )
+
+                                    editedGoal.deadline != null &&
+                                            date > editedGoal.deadline -> {
+                                        showMessage(
+                                            "Срок задачи не может превышать срок цели"
+                                        )
+                                        false
+                                    }
+
+                                    previousDeadline != null &&
+                                            date <= previousDeadline -> {
+                                        showMessage(
+                                            "Дата задачи должна быть позже предыдущей"
+                                        )
+                                        false
+                                    }
+
+                                    nextDeadline != null &&
+                                            date >= nextDeadline -> {
+                                        showMessage(
+                                            "Дата задачи должна быть раньше следующей"
+                                        )
+                                        false
+                                    }
+
+                                    else -> {
+                                        editedGoal = editedGoal.copy(
+                                            tasks = editedGoal.tasks.map {
+                                                if (it.id == task.id) {
+                                                    it.copy(deadline = date)
+                                                } else {
+                                                    it
+                                                }
+                                            }
+                                        )
+                                        true
+                                    }
+                                }
                             }
-                        ) {
-                            Text("✕")
-                        }
+                        )
                     } else {
                         Text(
-                            text = task.title,
-                            modifier = Modifier.weight(1f),
-                            fontSize = 15.sp
+                            text = task.deadline?.toString() ?: "Не установлен",
+                            modifier = Modifier.padding(start = 56.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
         }
 
-        // Добавление задачи
         if (isEditing) {
             OutlinedButton(
                 onClick = {
                     val nextId =
                         (goal.tasks.maxOfOrNull { it.id } ?: 0) + 1
 
-                    editedGoal = goal.copy(
-                        tasks = goal.tasks + GoalTask(
+                    editedGoal = editedGoal.copy(
+                        tasks = editedGoal.tasks + GoalTask(
                             id = nextId,
                             title = "",
-                            completed = false
+                            description = "",
+                            completed = false,
+                            deadline = null
                         )
                     )
                 },
@@ -541,8 +1301,7 @@ fun selected_task_foreground_window(
                 Text("+ Добавить задачу")
             }
 
-            // Сохранение
-            Button(
+            androidx.compose.material3.Button(
                 onClick = {
                     currentTaskWindow = editedGoal
 
@@ -564,4 +1323,103 @@ fun selected_task_foreground_window(
 
 fun addTaskAcctivity() {
     showAddGoalDialog = true
+}
+
+@Composable
+fun DeleteConfirmationDialog() {
+    val deleteAction: () -> Unit = {
+        deleteGoalConfirmed(pendingDeleteGoalId, 3)
+        showDeleteConfirmation = false
+        pendingDeleteGoalId = -1
+    }
+
+    if (showDeleteConfirmation) {
+        if (SettingsProvider.getProperty("confirm_delete") == 1) {
+            AlertDialog(
+                onDismissRequest = {
+                    showDeleteConfirmation = false
+                },
+                title = {
+                    Text("Удаление цели")
+                },
+                text = {
+                    Text(
+                        "Удалить цель без возможности восстановления?"
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            deleteAction()
+                        }
+                    ) {
+                        Text("Удалить")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            showDeleteConfirmation = false
+                            pendingDeleteGoalId = -1
+                        }
+                    ) {
+                        Text("Отмена")
+                    }
+                }
+            )
+        } else {
+            deleteAction()
+        }
+    }
+}
+
+@Composable
+fun EmptyTrashConfirmationDialog(
+    show: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    if (show) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = {
+                Text("Очистка корзины")
+            },
+            text = {
+                Text(
+                    "Удалить все цели из корзины без возможности восстановления?"
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirm) {
+                    Text("Очистить")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text("Отмена")
+                }
+            }
+        )
+    }
+}
+
+fun getTaskBorderColor(task: GoalTask): Color {
+    if (task.completed || task.deadline == null) {
+        return Color.Transparent
+    }
+
+    val daysLeft = ChronoUnit.DAYS.between(
+        LocalDate.now(),
+        task.deadline
+    )
+
+    val cyanINT = SettingsProvider.getProperty("cyan_int")
+
+    return when {
+        daysLeft < 0 -> Color.Red
+        cyanINT == null -> Color.Transparent
+        daysLeft <= cyanINT -> Color.Cyan
+        else -> Color.Transparent
+    }
 }
