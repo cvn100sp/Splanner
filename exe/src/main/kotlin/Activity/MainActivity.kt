@@ -89,7 +89,7 @@ fun showMessage(message: String) {
 }
 
 @Composable
-fun MainScreen() {
+fun MainScreen(onBack: ()-> Unit) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -156,6 +156,13 @@ fun MainScreen() {
                     horizontalAlignment = Alignment.Start,
                     verticalArrangement = Arrangement.Top
                 ) {
+                    UX.transparentButtonWithImage(
+                        "Назад",
+                        Color.Black,
+                        Icons.Default.ArrowBackIosNew
+                    ){
+                        onBack()
+                    }
                     Text(
                         text = "Меню",
                         fontSize = 24.sp,

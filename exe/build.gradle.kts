@@ -28,7 +28,7 @@ compose.desktop {
             targetFormats(TargetFormat.Exe)
 
             packageName = "Splanner"
-            packageVersion = "1.6.4"
+            packageVersion = "1.6.5"
 
             includeAllModules = true
 

@@ -8,6 +8,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.windows.splanner.notifySend.post_all
 import java.io.File
 
 var sandboxDir = File(
@@ -44,13 +45,10 @@ private fun AppNavHost(navController: NavHostController) {
         startDestination = Routes.STARTUP
     ) {
         composable(Routes.STARTUP) {
+            post_all()
             StartupScreen(
                 onContinue = {
-                    navController.navigate(Routes.MAIN) {
-                        popUpTo(Routes.STARTUP) {
-                            inclusive = true
-                        }
-                    }
+                    navController.navigate(Routes.MAIN)
                 },
                 onReports = {
                     navController.navigate(Routes.REPORTS)
@@ -62,7 +60,11 @@ private fun AppNavHost(navController: NavHostController) {
         }
 
         composable(Routes.MAIN) {
-            MainScreen()
+            MainScreen(
+                onBack={
+                    navController.popBackStack()
+                }
+            )
         }
 
         composable(Routes.REPORTS) {
