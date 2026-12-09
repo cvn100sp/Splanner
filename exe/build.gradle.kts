@@ -36,6 +36,7 @@ compose.desktop {
                 menuGroup = "Splanner"
                 shortcut = true
                 perUserInstall = true
+                iconFile.set(project.file("src/main/resources/mipmap/ic_launcher.ico"))
             }
         }
     }
