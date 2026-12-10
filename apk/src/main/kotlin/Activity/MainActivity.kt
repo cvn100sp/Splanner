@@ -796,95 +796,105 @@ fun selected_task_foreground_window(
                 fontSize = 15.sp
             )
         }
-        Text(
-            text = "Статус",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        Box {
-            Text(
-                text = stateName,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                    )
-                    .clickable {
-                        stateExpanded = true
-                    }
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            )
-
-            DropdownMenu(
-                expanded = stateExpanded,
-                onDismissRequest = { stateExpanded = false }
-            ) {
-                goalStates.forEach { (value, name) ->
-
-                    val itemColor = when (value) {
-                        GoalState.NOT_STARTED -> Color.Gray
-                        GoalState.IN_PROGRESS -> Color(0xFF2196F3)
-                        GoalState.PAUSED -> Color(0xFFFF9800)
-                        GoalState.COMPLETED -> Color(0xFF4CAF50)
-                        GoalState.CANCELLED -> Color(0xFFF44336)
-                        else -> Color.Gray
-                    }
-
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = name,
-                                color = itemColor
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start
+        ) {
+            Column {
+                Text(
+                    text = "Статус",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Box {
+                    Text(
+                        text = stateName,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                             )
-                        },
-                        onClick = {
-                            updateGoal(editedGoal.copy(state = value))
-                            stateExpanded = false
-                            goalsRefreshKey++
-                        }
+                            .clickable {
+                                stateExpanded = true
+                            }
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
                     )
+
+                    DropdownMenu(
+                        expanded = stateExpanded,
+                        onDismissRequest = { stateExpanded = false }
+                    ) {
+                        goalStates.forEach { (value, name) ->
+
+                            val itemColor = when (value) {
+                                GoalState.NOT_STARTED -> Color.Gray
+                                GoalState.IN_PROGRESS -> Color(0xFF2196F3)
+                                GoalState.PAUSED -> Color(0xFFFF9800)
+                                GoalState.COMPLETED -> Color(0xFF4CAF50)
+                                GoalState.CANCELLED -> Color(0xFFF44336)
+                                else -> Color.Gray
+                            }
+
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = name,
+                                        color = itemColor
+                                    )
+                                },
+                                onClick = {
+                                    updateGoal(editedGoal.copy(state = value))
+                                    stateExpanded = false
+                                    goalsRefreshKey++
+                                }
+                            )
+                        }
+                    }
                 }
             }
+            Spacer(Modifier.weight(1f))
 
+            Column {
+                Text(
+                    text = "Срок выполнения",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                GoalDatePicker(
+                    deadline = goal.deadline,
+                    onDateSelected = { date ->
+                        when {
+                            date < LocalDate.now() -> {
+                                Toast.makeText(
+                                    context,
+                                    "Нельзя выбрать дату в прошлом",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                false
+                            }
+
+                            goal.tasks.any {
+                                it.deadline != null && it.deadline > date
+                            } -> {
+                                Toast.makeText(
+                                    context,
+                                    "Срок цели не может быть раньше срока одной из задач",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                false
+                            }
+
+                            else -> {
+                                updateGoal(goal.copy(deadline = date))
+                                true
+                            }
+                        }
+                    }
+                )
+            }
         }
-        Text(
-            text = "Срок выполнения",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-
-        GoalDatePicker(
-            deadline = goal.deadline,
-            onDateSelected = { date ->
-                when {
-                    date < LocalDate.now() -> {
-                        Toast.makeText(
-                            context,
-                            "Нельзя выбрать дату в прошлом",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        false
-                    }
-
-                    goal.tasks.any {
-                        it.deadline != null && it.deadline > date
-                    } -> {
-                        Toast.makeText(
-                            context,
-                            "Срок цели не может быть раньше срока одной из задач",
-                            Toast.LENGTH_LONG
-                        ).show()
-                        false
-                    }
-
-                    else -> {
-                        updateGoal(goal.copy(deadline = date))
-                        true
-                    }
-                }
-            }
-        )
         HorizontalDivider()
 
         Row(
