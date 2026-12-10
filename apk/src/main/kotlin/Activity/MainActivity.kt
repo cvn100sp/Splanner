@@ -118,6 +118,13 @@ class MainActivity: ComponentActivity() { // id=1
                         horizontalAlignment = Alignment.Start,
                         verticalArrangement = Arrangement.Top
                     ) {
+                        UX.transparentButtonWithImage(
+                            "Назад",
+                            Color.Black,
+                            Icons.Default.ArrowBackIosNew
+                        ){
+                            finish()
+                        }
                         Text(
                             text = "Меню",
                             fontSize = 24.sp,
