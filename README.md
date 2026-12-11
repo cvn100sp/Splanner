@@ -47,8 +47,8 @@ Splanner предназначен для организации целей и к
 
 | Платформа | Модуль | Формат распространения | Версия в конфигурации      |
 |---|---|---|----------------------------|
-| Android | `:apk` | APK | `1.6.6` (versionCode `24`) |
-| Windows Desktop | `:exe` | EXE | `1.6.6`                    |
+| Android | `:apk` | APK | `1.6.5` (versionCode `23`) |
+| Windows Desktop | `:exe` | EXE | `1.6.5`                    |
 
 Версии Android и Windows задаются независимо.
 
