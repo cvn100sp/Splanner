@@ -1088,22 +1088,26 @@ fun selected_task_foreground_window(
                                 val allCompleted =
                                     updatedTasks.isNotEmpty() &&
                                             updatedTasks.all { it.completed }
-
+                                val anyCompleted=
+                                    updatedTasks.any {it.completed}
                                 val newState = when {
-                                    SettingsProvider.getProperty("auto_complete") == 0 ->
-                                        goal.state
+                                    goal.state == GoalState.CANCELLED ->
+                                        GoalState.CANCELLED
 
                                     allCompleted &&
-                                            goal.state != GoalState.CANCELLED ->
+                                            SettingsProvider.getProperty("auto_complete") != 0 ->
                                         GoalState.COMPLETED
 
-                                    !checked &&
-                                            goal.state == GoalState.COMPLETED ->
+                                    !anyCompleted &&
+                                            goal.state != GoalState.NOT_STARTED ->
+                                        GoalState.NOT_STARTED
+
+                                    anyCompleted &&
+                                            goal.state == GoalState.NOT_STARTED ->
                                         GoalState.IN_PROGRESS
 
                                     else -> goal.state
                                 }
-
                                 val updatedGoal = goal.copy(
                                     tasks = updatedTasks,
                                     state = newState

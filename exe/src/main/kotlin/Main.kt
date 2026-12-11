@@ -28,7 +28,7 @@ fun main() = application {
 
     Window(
         onCloseRequest = ::exitApplication,
-        title = "Splanner"
+        title = "Цель. Код будущего"
     ) {
         MaterialTheme {
             val navController = rememberNavController()
