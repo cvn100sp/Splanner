@@ -25,18 +25,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Addchart
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteForever
@@ -108,6 +109,10 @@ fun MainScreen(onBack: ()-> Unit) {
 
     var sortMode by remember {
         mutableStateOf(GoalSort.DEFAULT)
+    }
+
+    var isAscending by remember {
+        mutableStateOf(false)
     }
 
     var statusFilter by remember {
@@ -272,6 +277,7 @@ fun MainScreen(onBack: ()-> Unit) {
                                     selection_tasks(
                                         mode = currentSelection,
                                         sortMode = sortMode,
+                                        isAscending = isAscending,
                                         statusFilter = statusFilter,
                                         deadlineFilter = deadlineFilter
                                     )
@@ -288,7 +294,11 @@ fun MainScreen(onBack: ()-> Unit) {
                             ) {
                                 SortDropdownMenu(
                                     selectedSort = sortMode,
-                                    onSortSelected = { sortMode = it }
+                                    isAscending = isAscending,
+                                    onSortSelected = { sort, ascending ->
+                                        sortMode = sort
+                                        isAscending = ascending
+                                    }
                                 )
 
                                 Spacer(Modifier.width(8.dp))
@@ -383,6 +393,7 @@ fun MainScreen(onBack: ()-> Unit) {
 fun selection_tasks(
     mode: Int,
     sortMode: GoalSort,
+    isAscending: Boolean,
     statusFilter: Int?,
     deadlineFilter: GoalDeadlineFilter
 ) {
@@ -420,7 +431,7 @@ fun selection_tasks(
         matchesStatus && matchesDeadline
     }
 
-    val sortedGoals = when (sortMode) {
+    var sortedGoals = when (sortMode) {
         GoalSort.DEFAULT -> filteredGoals
 
         GoalSort.TITLE ->
@@ -444,6 +455,9 @@ fun selection_tasks(
             filteredGoals.sortedByDescending {
                 it.progress
             }
+    }
+    if(sortMode!= GoalSort.DEFAULT && !isAscending){
+        sortedGoals=sortedGoals.reversed()
     }
 
     LazyColumn(
@@ -540,7 +554,8 @@ fun selection_tasks(
 @Composable
 fun SortDropdownMenu(
     selectedSort: GoalSort,
-    onSortSelected: (GoalSort) -> Unit
+    isAscending: Boolean,
+    onSortSelected: (GoalSort, Boolean) -> Unit
 ) {
     var expanded by remember {
         mutableStateOf(false)
@@ -548,9 +563,8 @@ fun SortDropdownMenu(
 
     val sortOptions = listOf(
         GoalSort.DEFAULT to "По умолчанию",
-        GoalSort.TITLE to "По названию (А — Я)",
-        GoalSort.DEADLINE_ASC to "Сначала ближайшие сроки",
-        GoalSort.DEADLINE_DESC to "Сначала дальние сроки",
+        GoalSort.TITLE to "По названию",
+        GoalSort.DEADLINE_ASC to "По сроку выполнения",
         GoalSort.PROGRESS to "По прогрессу"
     )
 
@@ -585,6 +599,8 @@ fun SortDropdownMenu(
             }
         ) {
             sortOptions.forEach { (sort, name) ->
+                val isSelected = selectedSort == sort
+
                 DropdownMenuItem(
                     text = {
                         Row(
@@ -593,16 +609,31 @@ fun SortDropdownMenu(
                             Text(name)
                             Spacer(Modifier.weight(1f))
 
-                            if (selectedSort == sort) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    contentDescription = "Выбрано"
-                                )
+                            if (isSelected) {
+                                // Для сортировки по умолчанию направление можно не показывать
+                                if (sort != GoalSort.DEFAULT) {
+                                    Icon(
+                                        imageVector = if (isAscending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                                        contentDescription = if (isAscending) "По возрастанию" else "По убыванию",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = "Выбрано"
+                                    )
+                                }
                             }
                         }
                     },
                     onClick = {
-                        onSortSelected(sort)
+                        if (isSelected && sort != GoalSort.DEFAULT) {
+                            // Повторный клик меняет направление на обратное
+                            onSortSelected(sort, !isAscending)
+                        } else {
+                            // Выбор нового пункта ставит направление по возрастанию
+                            onSortSelected(sort, true)
+                        }
                         expanded = false
                     }
                 )
@@ -610,6 +641,7 @@ fun SortDropdownMenu(
         }
     }
 }
+
 
 @Composable
 fun FilterDropdownMenu(
@@ -1026,8 +1058,10 @@ fun selected_task_foreground_window(
         ) {
             val scrollState= rememberLazyListState()
             LazyColumn(
-                modifier=Modifier.fillMaxSize(),
-                state=scrollState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(end = 12.dp),
+                state = scrollState,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(
@@ -1310,10 +1344,10 @@ fun selected_task_foreground_window(
                 }
             }
             VerticalScrollbar(
-                    adapter = rememberScrollbarAdapter(scrollState),
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
+                adapter = rememberScrollbarAdapter(scrollState),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
             )
         }
 
