@@ -10,6 +10,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,7 +28,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Addchart
 import androidx.compose.material.icons.filled.Archive
@@ -1016,289 +1021,300 @@ fun selected_task_foreground_window(
                 .fillMaxWidth()
                 .height(8.dp)
         )
-
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        Box(
+            modifier = Modifier.weight(1f)
         ) {
-            items(
-                items = goal.tasks,
-                key = { it.id }
-            ) { task ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(
-                            width = 2.dp,
-                            color = getTaskBorderColor(task),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            getTaskBorderColor(task).copy(alpha = 0.06f)
-                        )
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+            val scrollState= rememberLazyListState()
+            LazyColumn(
+                modifier=Modifier.fillMaxSize(),
+                state=scrollState,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(
+                    items = goal.tasks,
+                    key = { it.id }
+                ) { task ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(
+                                width = 2.dp,
+                                color = getTaskBorderColor(task),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                getTaskBorderColor(task).copy(alpha = 0.06f)
+                            )
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Checkbox(
-                            checked = task.completed,
-                            onCheckedChange = { checked ->
-                                val taskIndex = goal.tasks.indexOfFirst {
-                                    it.id == task.id
-                                }
-
-                                // Нельзя выполнить задачу,
-                                // пока предыдущая не завершена.
-                                if (
-                                    checked &&
-                                    taskIndex > 0 &&
-                                    !goal.tasks[taskIndex - 1].completed
-                                ) {
-                                    showMessage(
-                                        "Сначала выполните предыдущую задачу"
-                                    )
-                                    return@Checkbox
-                                }
-
-                                // Нельзя отменить задачу,
-                                // если уже выполнена следующая.
-                                if (
-                                    !checked &&
-                                    taskIndex < goal.tasks.size - 1 &&
-                                    goal.tasks[taskIndex + 1].completed
-                                ) {
-                                    showMessage(
-                                        "Нельзя снять отметку с промежуточной задачи"
-                                    )
-                                    return@Checkbox
-                                }
-
-                                val updatedTasks = goal.tasks.map {
-                                    if (it.id == task.id) {
-                                        it.copy(completed = checked)
-                                    } else {
-                                        it
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = task.completed,
+                                onCheckedChange = { checked ->
+                                    val taskIndex = goal.tasks.indexOfFirst {
+                                        it.id == task.id
                                     }
+
+                                    // Нельзя выполнить задачу,
+                                    // пока предыдущая не завершена.
+                                    if (
+                                        checked &&
+                                        taskIndex > 0 &&
+                                        !goal.tasks[taskIndex - 1].completed
+                                    ) {
+                                        showMessage(
+                                            "Сначала выполните предыдущую задачу"
+                                        )
+                                        return@Checkbox
+                                    }
+
+                                    // Нельзя отменить задачу,
+                                    // если уже выполнена следующая.
+                                    if (
+                                        !checked &&
+                                        taskIndex < goal.tasks.size - 1 &&
+                                        goal.tasks[taskIndex + 1].completed
+                                    ) {
+                                        showMessage(
+                                            "Нельзя снять отметку с промежуточной задачи"
+                                        )
+                                        return@Checkbox
+                                    }
+
+                                    val updatedTasks = goal.tasks.map {
+                                        if (it.id == task.id) {
+                                            it.copy(completed = checked)
+                                        } else {
+                                            it
+                                        }
+                                    }
+
+                                    val allCompleted =
+                                        updatedTasks.isNotEmpty() &&
+                                                updatedTasks.all { it.completed }
+                                    val anyCompleted=
+                                        updatedTasks.any {it.completed}
+                                    val newState = when {
+                                        goal.state == GoalState.CANCELLED ->
+                                            GoalState.CANCELLED
+
+                                        allCompleted &&
+                                                SettingsProvider.getProperty("auto_complete") != 0 ->
+                                            GoalState.COMPLETED
+
+                                        !anyCompleted &&
+                                                goal.state != GoalState.NOT_STARTED ->
+                                            GoalState.NOT_STARTED
+
+                                        anyCompleted &&
+                                                goal.state == GoalState.NOT_STARTED ->
+                                            GoalState.IN_PROGRESS
+
+                                        else -> goal.state
+                                    }
+                                    val updatedGoal = goal.copy(
+                                        tasks = updatedTasks,
+                                        state = newState
+                                    )
+
+                                    updateGoal(updatedGoal)
+
+                                    // Поздравление только при первом завершении.
+                                    if (
+                                        allCompleted &&
+                                        goal.state != GoalState.COMPLETED &&
+                                        newState == GoalState.COMPLETED
+                                    ) {
+                                        showMessage(
+                                            "Цель достигнута. Отличная работа!"
+                                        )
+                                    }
+
+                                    goalsRefreshKey++
                                 }
+                            )
 
-                                val allCompleted =
-                                    updatedTasks.isNotEmpty() &&
-                                            updatedTasks.all { it.completed }
-                                val anyCompleted=
-                                    updatedTasks.any {it.completed}
-                                val newState = when {
-                                    goal.state == GoalState.CANCELLED ->
-                                        GoalState.CANCELLED
-
-                                    allCompleted &&
-                                            SettingsProvider.getProperty("auto_complete") != 0 ->
-                                        GoalState.COMPLETED
-
-                                    !anyCompleted &&
-                                            goal.state != GoalState.NOT_STARTED ->
-                                        GoalState.NOT_STARTED
-
-                                    anyCompleted &&
-                                            goal.state == GoalState.NOT_STARTED ->
-                                        GoalState.IN_PROGRESS
-
-                                    else -> goal.state
-                                }
-                                val updatedGoal = goal.copy(
-                                    tasks = updatedTasks,
-                                    state = newState
+                            if (isEditing) {
+                                OutlinedTextField(
+                                    value = task.title,
+                                    onValueChange = { newTitle ->
+                                        editedGoal = editedGoal.copy(
+                                            tasks = editedGoal.tasks.map {
+                                                if (it.id == task.id) {
+                                                    it.copy(title = newTitle)
+                                                } else {
+                                                    it
+                                                }
+                                            }
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    singleLine = true,
+                                    label = {
+                                        Text("Задача")
+                                    }
                                 )
 
-                                updateGoal(updatedGoal)
-
-                                // Поздравление только при первом завершении.
-                                if (
-                                    allCompleted &&
-                                    goal.state != GoalState.COMPLETED &&
-                                    newState == GoalState.COMPLETED
+                                TextButton(
+                                    onClick = {
+                                        editedGoal = editedGoal.copy(
+                                            tasks = editedGoal.tasks.filterNot {
+                                                it.id == task.id
+                                            }
+                                        )
+                                    }
                                 ) {
-                                    showMessage(
-                                        "Цель достигнута. Отличная работа!"
-                                    )
+                                    Text("✕")
                                 }
-
-                                goalsRefreshKey++
+                            } else {
+                                Text(
+                                    text = task.title,
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 15.sp,
+                                    textDecoration = if (task.completed) {
+                                        TextDecoration.LineThrough
+                                    } else {
+                                        TextDecoration.None
+                                    },
+                                    color = if (task.completed) {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
                             }
-                        )
+                        }
 
+                        // Описание задачи
                         if (isEditing) {
                             OutlinedTextField(
-                                value = task.title,
-                                onValueChange = { newTitle ->
+                                value = task.description,
+                                onValueChange = { newDescription ->
                                     editedGoal = editedGoal.copy(
                                         tasks = editedGoal.tasks.map {
                                             if (it.id == task.id) {
-                                                it.copy(title = newTitle)
+                                                it.copy(description = newDescription)
                                             } else {
                                                 it
                                             }
                                         }
                                     )
                                 },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 56.dp),
                                 label = {
-                                    Text("Задача")
-                                }
-                            )
-
-                            TextButton(
-                                onClick = {
-                                    editedGoal = editedGoal.copy(
-                                        tasks = editedGoal.tasks.filterNot {
-                                            it.id == task.id
-                                        }
-                                    )
-                                }
-                            ) {
-                                Text("✕")
-                            }
-                        } else {
-                            Text(
-                                text = task.title,
-                                modifier = Modifier.weight(1f),
-                                fontSize = 15.sp,
-                                textDecoration = if (task.completed) {
-                                    TextDecoration.LineThrough
-                                } else {
-                                    TextDecoration.None
+                                    Text("Описание задачи")
                                 },
-                                color = if (task.completed) {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                }
+                                minLines = 2,
+                                maxLines = 5
+                            )
+                        } else if (task.description.isNotBlank()) {
+                            Text(
+                                text = task.description,
+                                modifier = Modifier.padding(start = 56.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                    }
 
-                    // Описание задачи
-                    if (isEditing) {
-                        OutlinedTextField(
-                            value = task.description,
-                            onValueChange = { newDescription ->
-                                editedGoal = editedGoal.copy(
-                                    tasks = editedGoal.tasks.map {
-                                        if (it.id == task.id) {
-                                            it.copy(description = newDescription)
-                                        } else {
-                                            it
-                                        }
-                                    }
-                                )
-                            },
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(start = 56.dp),
-                            label = {
-                                Text("Описание задачи")
-                            },
-                            minLines = 2,
-                            maxLines = 5
-                        )
-                    } else if (task.description.isNotBlank()) {
-                        Text(
-                            text = task.description,
-                            modifier = Modifier.padding(start = 56.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Срок задачи:",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 56.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Срок задачи:",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-
-                    if (isEditing) {
-                        GoalDatePicker(
-                            deadline = task.deadline,
-                            onDateSelected = { date ->
-                                val taskIndex = editedGoal.tasks.indexOfFirst {
-                                    it.id == task.id
-                                }
-
-                                val previousDeadline = editedGoal.tasks
-                                    .getOrNull(taskIndex - 1)
-                                    ?.deadline
-
-                                val nextDeadline = editedGoal.tasks
-                                    .getOrNull(taskIndex + 1)
-                                    ?.deadline
-
-                                when {
-                                    date < LocalDate.now() -> {
-                                        showMessage(
-                                            "Нельзя выбрать дату в прошлом"
-                                        )
-                                        false
+                        if (isEditing) {
+                            GoalDatePicker(
+                                deadline = task.deadline,
+                                onDateSelected = { date ->
+                                    val taskIndex = editedGoal.tasks.indexOfFirst {
+                                        it.id == task.id
                                     }
 
-                                    editedGoal.deadline != null &&
-                                            date > editedGoal.deadline -> {
-                                        showMessage(
-                                            "Срок задачи не может превышать срок цели"
-                                        )
-                                        false
-                                    }
+                                    val previousDeadline = editedGoal.tasks
+                                        .getOrNull(taskIndex - 1)
+                                        ?.deadline
 
-                                    previousDeadline != null &&
-                                            date <= previousDeadline -> {
-                                        showMessage(
-                                            "Дата задачи должна быть позже предыдущей"
-                                        )
-                                        false
-                                    }
+                                    val nextDeadline = editedGoal.tasks
+                                        .getOrNull(taskIndex + 1)
+                                        ?.deadline
 
-                                    nextDeadline != null &&
-                                            date >= nextDeadline -> {
-                                        showMessage(
-                                            "Дата задачи должна быть раньше следующей"
-                                        )
-                                        false
-                                    }
+                                    when {
+                                        date < LocalDate.now() -> {
+                                            showMessage(
+                                                "Нельзя выбрать дату в прошлом"
+                                            )
+                                            false
+                                        }
 
-                                    else -> {
-                                        editedGoal = editedGoal.copy(
-                                            tasks = editedGoal.tasks.map {
-                                                if (it.id == task.id) {
-                                                    it.copy(deadline = date)
-                                                } else {
-                                                    it
+                                        editedGoal.deadline != null &&
+                                                date > editedGoal.deadline -> {
+                                            showMessage(
+                                                "Срок задачи не может превышать срок цели"
+                                            )
+                                            false
+                                        }
+
+                                        previousDeadline != null &&
+                                                date <= previousDeadline -> {
+                                            showMessage(
+                                                "Дата задачи должна быть позже предыдущей"
+                                            )
+                                            false
+                                        }
+
+                                        nextDeadline != null &&
+                                                date >= nextDeadline -> {
+                                            showMessage(
+                                                "Дата задачи должна быть раньше следующей"
+                                            )
+                                            false
+                                        }
+
+                                        else -> {
+                                            editedGoal = editedGoal.copy(
+                                                tasks = editedGoal.tasks.map {
+                                                    if (it.id == task.id) {
+                                                        it.copy(deadline = date)
+                                                    } else {
+                                                        it
+                                                    }
                                                 }
-                                            }
-                                        )
-                                        true
+                                            )
+                                            true
+                                        }
                                     }
                                 }
-                            }
-                        )
-                    } else {
-                        Text(
-                            text = task.deadline?.toString() ?: "Не установлен",
-                            modifier = Modifier.padding(start = 56.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                            )
+                        } else {
+                            Text(
+                                text = task.deadline?.toString() ?: "Не установлен",
+                                modifier = Modifier.padding(start = 56.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
+            VerticalScrollbar(
+                    adapter = rememberScrollbarAdapter(scrollState),
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+            )
         }
 
         if (isEditing) {
