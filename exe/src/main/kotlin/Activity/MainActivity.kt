@@ -456,7 +456,7 @@ fun selection_tasks(
                 it.progress
             }
     }
-    if(sortMode!= GoalSort.DEFAULT && !isAscending){
+    if(sortMode!= GoalSort.DEFAULT && isAscending){
         sortedGoals=sortedGoals.reversed()
     }
 
