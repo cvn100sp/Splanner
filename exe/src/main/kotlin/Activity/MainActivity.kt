@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Addchart
 import androidx.compose.material.icons.filled.Archive
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FilterAlt
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -69,6 +71,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -113,6 +116,9 @@ fun MainScreen(onBack: ()-> Unit) {
 
     var isAscending by remember {
         mutableStateOf(false)
+    }
+    var searchQuery by remember {
+        mutableStateOf("")
     }
 
     var statusFilter by remember {
@@ -279,7 +285,8 @@ fun MainScreen(onBack: ()-> Unit) {
                                         sortMode = sortMode,
                                         isAscending = isAscending,
                                         statusFilter = statusFilter,
-                                        deadlineFilter = deadlineFilter
+                                        deadlineFilter = deadlineFilter,
+                                        searchQuery = searchQuery
                                     )
                                 }
                             }
@@ -288,7 +295,8 @@ fun MainScreen(onBack: ()-> Unit) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(UX.HeaderDpVal)
-                                    .padding(6.dp),
+                                    .padding(6.dp)
+                                    .padding(end = 180.dp),
                                 horizontalArrangement = Arrangement.Start,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -308,6 +316,49 @@ fun MainScreen(onBack: ()-> Unit) {
                                     selectedDeadline = deadlineFilter,
                                     onStatusSelected = { statusFilter = it },
                                     onDeadlineSelected = { deadlineFilter = it }
+                                )
+
+                                Spacer(Modifier.width(12.dp))
+
+                                BasicTextField(
+                                    value = searchQuery,
+                                    onValueChange = { searchQuery = it },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .border(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.outline,
+                                            RoundedCornerShape(8.dp)
+                                        )
+                                        .padding(horizontal = 8.dp),
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    ),
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                    decorationBox = { innerTextField ->
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Search,
+                                                contentDescription = "Поиск"
+                                            )
+
+                                            Spacer(Modifier.width(8.dp))
+
+                                            Box(Modifier.weight(1f)) {
+                                                if (searchQuery.isEmpty()) {
+                                                    Text(
+                                                        "Поиск...",
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                innerTextField()
+                                            }
+                                        }
+                                    }
                                 )
                             }
 
@@ -395,7 +446,8 @@ fun selection_tasks(
     sortMode: GoalSort,
     isAscending: Boolean,
     statusFilter: Int?,
-    deadlineFilter: GoalDeadlineFilter
+    deadlineFilter: GoalDeadlineFilter,
+    searchQuery: String
 ) {
     var openedGoalId by remember(mode) {
         mutableStateOf<Int?>(null)
@@ -410,7 +462,19 @@ fun selection_tasks(
         }
     }
 
-    val filteredGoals = goals.filter { goal ->
+    val searchedGoals = goals.filter { goal ->
+        val query = searchQuery.trim()
+
+        query.isEmpty() ||
+                goal.title.contains(query, ignoreCase = true) ||
+                goal.description.contains(query, ignoreCase = true) ||
+                goal.tasks.any { task ->
+                    task.title.contains(query, ignoreCase = true) ||
+                            task.description.contains(query, ignoreCase = true)
+                }
+    }
+
+    val filteredGoals = searchedGoals.filter { goal ->
         val matchesStatus =
             statusFilter == null || goal.state == statusFilter
 
