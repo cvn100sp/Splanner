@@ -604,7 +604,9 @@ fun selection_tasks(
 
                 onStateChange = { newState ->
                     val updatedGoal = goal.copy(state = newState)
-
+                    if(newState == GoalState.COMPLETED && !goal.tasks.all { it.completed }){
+                        showMessage("Не все задачи выполнены!")
+                    }
                     saveGoal(updatedGoal, mode)
 
                     goalsRefreshKey++
@@ -1038,6 +1040,9 @@ fun selected_task_foreground_window(
                                 },
                                 onClick = {
                                     updateGoal(editedGoal.copy(state = value))
+                                    if(value == GoalState.COMPLETED && !goal.tasks.all { it.completed }){
+                                        showMessage("Не все задачи выполнены!")
+                                    }
                                     stateExpanded = false
                                     goalsRefreshKey++
                                 }
