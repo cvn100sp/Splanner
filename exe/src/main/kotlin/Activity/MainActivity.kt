@@ -918,10 +918,21 @@ fun selected_task_foreground_window(
     var editedGoal by remember(initialGoal.id) {
         mutableStateOf(initialGoal)
     }
+    var originalGoal by remember(initialGoal.id) {
+        mutableStateOf(initialGoal)
+    }
 
     var isEditing by remember(initialGoal.id) {
         mutableStateOf(false)
     }
+    var showExitDialog by remember(initialGoal.id) {
+        mutableStateOf(false)
+    }
+    var exitAfterDialog by remember {
+        mutableStateOf(false)
+    }
+
+    val hasChanges = editedGoal != originalGoal
 
     fun updateGoal(updated: Goal) {
         editedGoal = updated
@@ -987,8 +998,15 @@ fun selected_task_foreground_window(
             if (isEditing) {
                 TextButton(
                     onClick = {
-                        editedGoal = currentTaskWindow ?: initialGoal
-                        isEditing = false
+                        if (hasChanges) {
+                            // Диалог открыт кнопкой «Отмена»:
+                            // после отказа от изменений остаёмся в цели.
+                            exitAfterDialog = false
+                            showExitDialog = true
+                        } else {
+                            editedGoal = originalGoal
+                            isEditing = false
+                        }
                     }
                 ) {
                     Icon(
@@ -1001,6 +1019,8 @@ fun selected_task_foreground_window(
             } else {
                 TextButton(
                     onClick = {
+                        originalGoal = currentTaskWindow ?: initialGoal
+                        editedGoal = originalGoal
                         isEditing = true
                     }
                 ) {
@@ -1013,7 +1033,18 @@ fun selected_task_foreground_window(
                 }
             }
 
-            TextButton(onClick = onBack) {
+            TextButton(
+                onClick = {
+                    if (isEditing && hasChanges) {
+                        // Диалог открыт кнопкой «Назад»:
+                        // после сохранения или отказа закрываем цель.
+                        exitAfterDialog = true
+                        showExitDialog = true
+                    } else {
+                        onBack()
+                    }
+                }
+            ) {
                 Icon(
                     imageVector = Icons.Default.ArrowBackIosNew,
                     contentDescription = null
@@ -1270,6 +1301,49 @@ fun selected_task_foreground_window(
                         }
                     )
                 }
+            }
+            if (showExitDialog) {
+                ExitEditingDialog(
+                    exitAfterDialog = exitAfterDialog,
+                    onSave = {
+                        // Сохраняем изменения независимо от того,
+                        // какой кнопкой был открыт диалог.
+                        currentTaskWindow = editedGoal
+                        saveGoal(editedGoal, currentTaskWindowMode)
+                        goalsRefreshKey++
+
+                        originalGoal = editedGoal
+                        isEditing = false
+                        showExitDialog = false
+
+                        val shouldExit = exitAfterDialog
+                        exitAfterDialog = false
+
+                        // При диалоге из «Назад» закрываем цель.
+                        // При диалоге из «Отмена» остаёмся в цели.
+                        if (shouldExit) {
+                            onBack()
+                        }
+                    },
+                    onDiscard = {
+                        editedGoal = originalGoal
+                        isEditing = false
+                        showExitDialog = false
+
+                        val shouldExit = exitAfterDialog
+                        exitAfterDialog = false
+
+                        // Отказ от изменений закрывает цель только тогда,
+                        // когда диалог был вызван кнопкой «Назад».
+                        if (shouldExit) {
+                            onBack()
+                        }
+                    },
+                    onContinueEditing = {
+                        showExitDialog = false
+                        exitAfterDialog = false
+                    }
+                )
             }
         }
 
@@ -1825,7 +1899,9 @@ fun selected_task_foreground_window(
                     )
 
                     goalsRefreshKey++
+                    originalGoal = editedGoal
                     isEditing = false
+                    exitAfterDialog = false
                 },
                 enabled = goal.title.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
@@ -2014,4 +2090,42 @@ fun ClockTimePicker(
             }
         }
     }
+}
+@Composable
+fun ExitEditingDialog(
+    exitAfterDialog: Boolean,
+    onSave: () -> Unit,
+    onDiscard: () -> Unit,
+    onContinueEditing: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onContinueEditing,
+        title = {
+            Text("Несохранённые изменения")
+        },
+        text = {
+            Text(
+                if (exitAfterDialog) {
+                    "Вы изменили цель. Сохранить изменения перед выходом?"
+                } else {
+                    "Вы изменили цель. Сохранить изменения перед отменой редактирования?"
+                }
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onSave) {
+                Text("Сохранить")
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onDiscard) {
+                    Text("Не сохранять")
+                }
+                TextButton(onClick = onContinueEditing) {
+                    Text("Продолжить")
+                }
+            }
+        }
+    )
 }
