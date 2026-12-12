@@ -58,6 +58,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.LocalDate
 import javax.imageio.ImageIO
 
 private data class ReportGoal(
@@ -93,8 +94,29 @@ fun ReportsScreen(
         mutableStateOf(false)
     }
 
-    val goals = remember {
-        GoalStorage.load()
+    var goals = GoalStorage.load()
+    val today = LocalDate.now()
+
+    goals = when (selectedPeriod) {
+        "Последние 7 дней" -> goals.filter {
+            it.deadline != null &&
+                    !it.deadline.isBefore(today.minusDays(6)) &&
+                    !it.deadline.isAfter(today)
+        }
+
+        "Последние 30 дней" -> goals.filter {
+            it.deadline != null &&
+                    !it.deadline.isBefore(today.minusDays(29)) &&
+                    !it.deadline.isAfter(today)
+        }
+
+        "Последние 90 дней" -> goals.filter {
+            it.deadline != null &&
+                    !it.deadline.isBefore(today.minusDays(89)) &&
+                    !it.deadline.isAfter(today)
+        }
+
+        else -> goals
     }
 
     val stats = remember(goals) {
