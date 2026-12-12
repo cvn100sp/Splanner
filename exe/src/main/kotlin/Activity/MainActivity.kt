@@ -1,3 +1,4 @@
+
 package com.windows.splanner
 
 import androidx.compose.animation.AnimatedContent
@@ -81,24 +82,37 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.ui.window.Dialog
 
 private var currentTaskWindow: Goal? by mutableStateOf(null)
 private var currentSelection by mutableStateOf(1)
 private var currentTaskWindowMode by mutableStateOf(1)
 
-/*
- * Desktop-замена Android Toast.
- * Сообщения отображаются через Snackbar в MainScreen().
- */
 private var appMessage: ((String) -> Unit)? = null
+
+private val timeFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("HH:mm")
+
+private fun getDeadlineDateTime(
+    date: LocalDate?,
+    time: LocalTime?
+): LocalDateTime? {
+    return date?.atTime(time ?: LocalTime.of(12, 0))
+}
 
 fun showMessage(message: String) {
     appMessage?.invoke(message) ?: println(message)
 }
 
 @Composable
-fun MainScreen(onBack: ()-> Unit) {
+fun MainScreen(onBack: () -> Unit) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -117,6 +131,7 @@ fun MainScreen(onBack: ()-> Unit) {
     var isAscending by remember {
         mutableStateOf(false)
     }
+
     var searchQuery by remember {
         mutableStateOf("")
     }
@@ -132,6 +147,7 @@ fun MainScreen(onBack: ()-> Unit) {
     var showEmptyTrashConfirmation by remember {
         mutableStateOf(false)
     }
+
     val wallpaper = remember {
         SettingsProvider.getProperty("wallpaper")
     }
@@ -156,6 +172,7 @@ fun MainScreen(onBack: ()-> Unit) {
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
+
         Row(
             modifier = Modifier.fillMaxSize()
         ) {
@@ -176,9 +193,10 @@ fun MainScreen(onBack: ()-> Unit) {
                         "Назад",
                         Color.Black,
                         Icons.Default.ArrowBackIosNew
-                    ){
+                    ) {
                         onBack()
                     }
+
                     Text(
                         text = "Меню",
                         fontSize = 24.sp,
@@ -314,15 +332,21 @@ fun MainScreen(onBack: ()-> Unit) {
                                 FilterDropdownMenu(
                                     selectedStatus = statusFilter,
                                     selectedDeadline = deadlineFilter,
-                                    onStatusSelected = { statusFilter = it },
-                                    onDeadlineSelected = { deadlineFilter = it }
+                                    onStatusSelected = {
+                                        statusFilter = it
+                                    },
+                                    onDeadlineSelected = {
+                                        deadlineFilter = it
+                                    }
                                 )
 
                                 Spacer(Modifier.width(12.dp))
 
                                 BasicTextField(
                                     value = searchQuery,
-                                    onValueChange = { searchQuery = it },
+                                    onValueChange = {
+                                        searchQuery = it
+                                    },
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
@@ -336,7 +360,9 @@ fun MainScreen(onBack: ()-> Unit) {
                                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                                         color = MaterialTheme.colorScheme.onSurface
                                     ),
-                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                    cursorBrush = SolidColor(
+                                        MaterialTheme.colorScheme.primary
+                                    ),
                                     decorationBox = { innerTextField ->
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically
@@ -355,6 +381,7 @@ fun MainScreen(onBack: ()-> Unit) {
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
                                                 }
+
                                                 innerTextField()
                                             }
                                         }
@@ -370,14 +397,17 @@ fun MainScreen(onBack: ()-> Unit) {
                                 contentAlignment = Alignment.TopEnd
                             ) {
                                 var buttonName = ""
-                                var buttonIcon: ImageVector = Icons.Default.Archive
+                                var buttonIcon: ImageVector =
+                                    Icons.Default.Archive
                                 var clickHandle: () -> Unit = {}
 
                                 when (currentSelection) {
                                     1 -> {
                                         buttonName = "Создать"
                                         buttonIcon = Icons.Default.Addchart
-                                        clickHandle = { addTaskAcctivity() }
+                                        clickHandle = {
+                                            addTaskAcctivity()
+                                        }
                                     }
 
                                     2 -> {
@@ -409,7 +439,6 @@ fun MainScreen(onBack: ()-> Unit) {
             }
         }
 
-        // Уведомления Desktop
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
@@ -426,6 +455,7 @@ fun MainScreen(onBack: ()-> Unit) {
         onConfirm = {
             emptyTrash()
             showEmptyTrashConfirmation = false
+            goalsRefreshKey++
         }
     )
 
@@ -481,9 +511,13 @@ fun selection_tasks(
         val matchesDeadline = when (deadlineFilter) {
             GoalDeadlineFilter.ALL -> true
 
-            GoalDeadlineFilter.OVERDUE ->
-                goal.deadline != null &&
-                        goal.deadline < LocalDate.now()
+            GoalDeadlineFilter.OVERDUE -> {
+                isOverdue(
+                    goal.deadline,
+                    goal.deadlineTime,
+                    LocalDateTime.now()
+                )
+            }
 
             GoalDeadlineFilter.WITH_DEADLINE ->
                 goal.deadline != null
@@ -520,8 +554,19 @@ fun selection_tasks(
                 it.progress
             }
     }
-    if(sortMode!= GoalSort.DEFAULT && isAscending){
-        sortedGoals=sortedGoals.reversed()
+
+    if (sortMode != GoalSort.DEFAULT && isAscending) {
+        sortedGoals = sortedGoals.reversed()
+    }
+
+    val visibleGoals = when (
+        SettingsProvider.getProperty("show_completed")
+    ) {
+        0 -> sortedGoals.filterNot {
+            it.state == GoalState.COMPLETED
+        }
+
+        else -> sortedGoals
     }
 
     LazyColumn(
@@ -532,13 +577,7 @@ fun selection_tasks(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(
-            items = when (SettingsProvider.getProperty("show_completed")) {
-                0 -> sortedGoals.filterNot {
-                    it.state == GoalState.COMPLETED
-                }
-
-                else -> sortedGoals
-            },
+            items = visibleGoals,
             key = { goal -> goal.id }
         ) { goal ->
 
@@ -597,16 +636,18 @@ fun selection_tasks(
                     goalsRefreshKey++
                 },
 
-                when (mode) {
-                    1 -> false
-                    else -> true
-                },
+                mode != 1,
 
                 onStateChange = { newState ->
                     val updatedGoal = goal.copy(state = newState)
-                    if(newState == GoalState.COMPLETED && !goal.tasks.all { it.completed }){
+
+                    if (
+                        newState == GoalState.COMPLETED &&
+                        !goal.tasks.all { it.completed }
+                    ) {
                         showMessage("Не все задачи выполнены!")
                     }
+
                     saveGoal(updatedGoal, mode)
 
                     goalsRefreshKey++
@@ -676,11 +717,18 @@ fun SortDropdownMenu(
                             Spacer(Modifier.weight(1f))
 
                             if (isSelected) {
-                                // Для сортировки по умолчанию направление можно не показывать
                                 if (sort != GoalSort.DEFAULT) {
                                     Icon(
-                                        imageVector = if (isAscending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
-                                        contentDescription = if (isAscending) "По возрастанию" else "По убыванию",
+                                        imageVector = if (isAscending) {
+                                            Icons.Default.ArrowUpward
+                                        } else {
+                                            Icons.Default.ArrowDownward
+                                        },
+                                        contentDescription = if (isAscending) {
+                                            "По возрастанию"
+                                        } else {
+                                            "По убыванию"
+                                        },
                                         modifier = Modifier.size(18.dp)
                                     )
                                 } else {
@@ -693,13 +741,15 @@ fun SortDropdownMenu(
                         }
                     },
                     onClick = {
-                        if (isSelected && sort != GoalSort.DEFAULT) {
-                            // Повторный клик меняет направление на обратное
+                        if (
+                            isSelected &&
+                            sort != GoalSort.DEFAULT
+                        ) {
                             onSortSelected(sort, !isAscending)
                         } else {
-                            // Выбор нового пункта ставит направление по возрастанию
                             onSortSelected(sort, true)
                         }
+
                         expanded = false
                     }
                 )
@@ -707,7 +757,6 @@ fun SortDropdownMenu(
         }
     }
 }
-
 
 @Composable
 fun FilterDropdownMenu(
@@ -989,17 +1038,20 @@ fun selected_task_foreground_window(
                 fontSize = 15.sp
             )
         }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Start
-        ){
+        ) {
             Column {
                 Text(
                     text = "Статус",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold
                 )
+
                 Spacer(Modifier.padding(5.dp))
+
                 Box {
                     Text(
                         text = stateName,
@@ -1007,12 +1059,17 @@ fun selected_task_foreground_window(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                MaterialTheme.colorScheme.primary.copy(
+                                    alpha = 0.12f
+                                )
                             )
                             .clickable {
                                 stateExpanded = true
                             }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .padding(
+                                horizontal = 12.dp,
+                                vertical = 6.dp
+                            )
                     )
 
                     DropdownMenu(
@@ -1039,10 +1096,19 @@ fun selected_task_foreground_window(
                                     )
                                 },
                                 onClick = {
-                                    updateGoal(editedGoal.copy(state = value))
-                                    if(value == GoalState.COMPLETED && !goal.tasks.all { it.completed }){
-                                        showMessage("Не все задачи выполнены!")
+                                    updateGoal(
+                                        editedGoal.copy(state = value)
+                                    )
+
+                                    if (
+                                        value == GoalState.COMPLETED &&
+                                        !goal.tasks.all { it.completed }
+                                    ) {
+                                        showMessage(
+                                            "Не все задачи выполнены!"
+                                        )
                                     }
+
                                     stateExpanded = false
                                     goalsRefreshKey++
                                 }
@@ -1051,6 +1117,7 @@ fun selected_task_foreground_window(
                     }
                 }
             }
+
             Spacer(Modifier.weight(1f))
 
             Column {
@@ -1063,14 +1130,27 @@ fun selected_task_foreground_window(
                 GoalDatePicker(
                     deadline = goal.deadline,
                     onDateSelected = { date ->
+                        val time = goal.deadlineTime
+                            ?: LocalTime.of(12, 0)
+
+                        val dateTime = date.atTime(time)
+
                         when {
-                            date < LocalDate.now() -> {
-                                showMessage("Нельзя выбрать дату в прошлом")
+                            dateTime < LocalDateTime.now() -> {
+                                showMessage(
+                                    "Нельзя выбрать дату и время в прошлом"
+                                )
                                 false
                             }
 
-                            goal.tasks.any {
-                                it.deadline != null && it.deadline > date
+                            goal.tasks.any { task ->
+                                val taskDeadline = getDeadlineDateTime(
+                                    task.deadline,
+                                    task.deadlineTime
+                                )
+
+                                taskDeadline != null &&
+                                        dateTime < taskDeadline
                             } -> {
                                 showMessage(
                                     "Срок цели не может быть раньше срока одной из задач"
@@ -1079,15 +1159,86 @@ fun selected_task_foreground_window(
                             }
 
                             else -> {
-                                updateGoal(goal.copy(deadline = date))
+                                updateGoal(
+                                    goal.copy(
+                                        deadline = date,
+                                        deadlineTime = time
+                                    )
+                                )
                                 true
                             }
                         }
                     }
                 )
+
+                var showGoalTimePicker by remember(goal.id) {
+                    mutableStateOf(false)
+                }
+
+                val goalTime = goal.deadlineTime ?: LocalTime.of(12, 0)
+
+                OutlinedButton(
+                    onClick = {
+                        if (goal.deadline != null) {
+                            showGoalTimePicker = true
+                        }
+                    },
+                    enabled = goal.deadline != null
+                ) {
+                    Text(
+                        "Время: ${goalTime.format(timeFormatter)}"
+                    )
+                }
+
+                if (showGoalTimePicker) {
+                    ClockTimePicker(
+                        initialTime = goalTime,
+                        onDismiss = {
+                            showGoalTimePicker = false
+                        },
+                        onConfirm = { selectedTime ->
+                            val date = goal.deadline
+
+                            if (date != null) {
+                                val dateTime = date.atTime(selectedTime)
+
+                                when {
+                                    dateTime < LocalDateTime.now() -> {
+                                        showMessage(
+                                            "Нельзя выбрать время в прошлом"
+                                        )
+                                    }
+
+                                    goal.tasks.any { task ->
+                                        val taskDeadline = getDeadlineDateTime(
+                                            task.deadline,
+                                            task.deadlineTime
+                                        )
+
+                                        taskDeadline != null &&
+                                                dateTime < taskDeadline
+                                    } -> {
+                                        showMessage(
+                                            "Срок цели не может быть раньше срока задачи"
+                                        )
+                                    }
+
+                                    else -> {
+                                        updateGoal(
+                                            goal.copy(
+                                                deadlineTime = selectedTime
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+
+                            showGoalTimePicker = false
+                        }
+                    )
+                }
             }
         }
-
 
         HorizontalDivider()
 
@@ -1122,10 +1273,12 @@ fun selected_task_foreground_window(
                 .fillMaxWidth()
                 .height(8.dp)
         )
+
         Box(
             modifier = Modifier.weight(1f)
         ) {
-            val scrollState= rememberLazyListState()
+            val scrollState = rememberLazyListState()
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1137,6 +1290,7 @@ fun selected_task_foreground_window(
                     items = goal.tasks,
                     key = { it.id }
                 ) { task ->
+
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1159,9 +1313,10 @@ fun selected_task_foreground_window(
                             Checkbox(
                                 checked = task.completed,
                                 onCheckedChange = { checked ->
-                                    val taskIndex = goal.tasks.indexOfFirst {
-                                        it.id == task.id
-                                    }
+                                    val taskIndex =
+                                        goal.tasks.indexOfFirst {
+                                            it.id == task.id
+                                        }
 
                                     // Нельзя выполнить задачу,
                                     // пока предыдущая не завершена.
@@ -1200,14 +1355,18 @@ fun selected_task_foreground_window(
                                     val allCompleted =
                                         updatedTasks.isNotEmpty() &&
                                                 updatedTasks.all { it.completed }
-                                    val anyCompleted=
-                                        updatedTasks.any {it.completed}
+
+                                    val anyCompleted =
+                                        updatedTasks.any { it.completed }
+
                                     val newState = when {
                                         goal.state == GoalState.CANCELLED ->
                                             GoalState.CANCELLED
 
                                         allCompleted &&
-                                                SettingsProvider.getProperty("auto_complete") != 0 ->
+                                                SettingsProvider.getProperty(
+                                                    "auto_complete"
+                                                ) != 0 ->
                                             GoalState.COMPLETED
 
                                         !anyCompleted &&
@@ -1220,6 +1379,7 @@ fun selected_task_foreground_window(
 
                                         else -> goal.state
                                     }
+
                                     val updatedGoal = goal.copy(
                                         tasks = updatedTasks,
                                         state = newState
@@ -1227,7 +1387,6 @@ fun selected_task_foreground_window(
 
                                     updateGoal(updatedGoal)
 
-                                    // Поздравление только при первом завершении.
                                     if (
                                         allCompleted &&
                                         goal.state != GoalState.COMPLETED &&
@@ -1301,7 +1460,9 @@ fun selected_task_foreground_window(
                                     editedGoal = editedGoal.copy(
                                         tasks = editedGoal.tasks.map {
                                             if (it.id == task.id) {
-                                                it.copy(description = newDescription)
+                                                it.copy(
+                                                    description = newDescription
+                                                )
                                             } else {
                                                 it
                                             }
@@ -1339,71 +1500,220 @@ fun selected_task_foreground_window(
                         }
 
                         if (isEditing) {
-                            GoalDatePicker(
-                                deadline = task.deadline,
-                                onDateSelected = { date ->
-                                    val taskIndex = editedGoal.tasks.indexOfFirst {
-                                        it.id == task.id
+                            Column {
+                                GoalDatePicker(
+                                    deadline = task.deadline,
+                                    onDateSelected = { date ->
+                                        val taskIndex =
+                                            editedGoal.tasks.indexOfFirst {
+                                                it.id == task.id
+                                            }
+
+                                        val time = task.deadlineTime
+                                            ?: LocalTime.of(12, 0)
+
+                                        val dateTime = date.atTime(time)
+
+                                        val previousDeadline =
+                                            editedGoal.tasks
+                                                .getOrNull(taskIndex - 1)
+                                                ?.let {
+                                                    getDeadlineDateTime(
+                                                        it.deadline,
+                                                        it.deadlineTime
+                                                    )
+                                                }
+
+                                        val nextDeadline =
+                                            editedGoal.tasks
+                                                .getOrNull(taskIndex + 1)
+                                                ?.let {
+                                                    getDeadlineDateTime(
+                                                        it.deadline,
+                                                        it.deadlineTime
+                                                    )
+                                                }
+
+                                        val goalDeadline =
+                                            getDeadlineDateTime(
+                                                editedGoal.deadline,
+                                                editedGoal.deadlineTime
+                                            )
+
+                                        when {
+                                            dateTime < LocalDateTime.now() -> {
+                                                showMessage(
+                                                    "Нельзя выбрать дату и время в прошлом"
+                                                )
+                                                false
+                                            }
+
+                                            goalDeadline != null &&
+                                                    dateTime > goalDeadline -> {
+                                                showMessage(
+                                                    "Срок задачи не может превышать срок цели"
+                                                )
+                                                false
+                                            }
+
+                                            previousDeadline != null &&
+                                                    dateTime <= previousDeadline -> {
+                                                showMessage(
+                                                    "Срок задачи должен быть позже предыдущей"
+                                                )
+                                                false
+                                            }
+
+                                            nextDeadline != null &&
+                                                    dateTime >= nextDeadline -> {
+                                                showMessage(
+                                                    "Срок задачи должен быть раньше следующей"
+                                                )
+                                                false
+                                            }
+
+                                            else -> {
+                                                editedGoal = editedGoal.copy(
+                                                    tasks = editedGoal.tasks.map {
+                                                        if (it.id == task.id) {
+                                                            it.copy(
+                                                                deadline = date,
+                                                                deadlineTime = time
+                                                            )
+                                                        } else {
+                                                            it
+                                                        }
+                                                    }
+                                                )
+                                                true
+                                            }
+                                        }
                                     }
+                                )
 
-                                    val previousDeadline = editedGoal.tasks
-                                        .getOrNull(taskIndex - 1)
-                                        ?.deadline
+                                var showTaskTimePicker by remember(task.id) {
+                                    mutableStateOf(false)
+                                }
 
-                                    val nextDeadline = editedGoal.tasks
-                                        .getOrNull(taskIndex + 1)
-                                        ?.deadline
+                                val currentTask = editedGoal.tasks.find {
+                                    it.id == task.id
+                                }
 
-                                    when {
-                                        date < LocalDate.now() -> {
-                                            showMessage(
-                                                "Нельзя выбрать дату в прошлом"
-                                            )
-                                            false
+                                val taskTime = currentTask?.deadlineTime
+                                    ?: LocalTime.of(12, 0)
+
+                                OutlinedButton(
+                                    onClick = {
+                                        if (currentTask?.deadline != null) {
+                                            showTaskTimePicker = true
                                         }
+                                    },
+                                    enabled = currentTask?.deadline != null
+                                ) {
+                                    Text(
+                                        "Время: ${taskTime.format(timeFormatter)}"
+                                    )
+                                }
 
-                                        editedGoal.deadline != null &&
-                                                date > editedGoal.deadline -> {
-                                            showMessage(
-                                                "Срок задачи не может превышать срок цели"
-                                            )
-                                            false
-                                        }
+                                if (showTaskTimePicker) {
+                                    ClockTimePicker(
+                                        initialTime = taskTime,
+                                        onDismiss = {
+                                            showTaskTimePicker = false
+                                        },
+                                        onConfirm = { selectedTime ->
+                                            val currentDeadline = editedGoal.tasks.find {
+                                                it.id == task.id
+                                            }?.deadline
 
-                                        previousDeadline != null &&
-                                                date <= previousDeadline -> {
-                                            showMessage(
-                                                "Дата задачи должна быть позже предыдущей"
-                                            )
-                                            false
-                                        }
+                                            if (currentDeadline != null) {
+                                                val dateTime = currentDeadline.atTime(selectedTime)
 
-                                        nextDeadline != null &&
-                                                date >= nextDeadline -> {
-                                            showMessage(
-                                                "Дата задачи должна быть раньше следующей"
-                                            )
-                                            false
-                                        }
+                                                val taskIndex = editedGoal.tasks.indexOfFirst {
+                                                    it.id == task.id
+                                                }
 
-                                        else -> {
-                                            editedGoal = editedGoal.copy(
-                                                tasks = editedGoal.tasks.map {
-                                                    if (it.id == task.id) {
-                                                        it.copy(deadline = date)
-                                                    } else {
-                                                        it
+                                                val previousDeadline = editedGoal.tasks
+                                                    .getOrNull(taskIndex - 1)
+                                                    ?.let {
+                                                        getDeadlineDateTime(
+                                                            it.deadline,
+                                                            it.deadlineTime
+                                                        )
+                                                    }
+
+                                                val nextDeadline = editedGoal.tasks
+                                                    .getOrNull(taskIndex + 1)
+                                                    ?.let {
+                                                        getDeadlineDateTime(
+                                                            it.deadline,
+                                                            it.deadlineTime
+                                                        )
+                                                    }
+
+                                                val goalDeadline = getDeadlineDateTime(
+                                                    editedGoal.deadline,
+                                                    editedGoal.deadlineTime
+                                                )
+
+                                                when {
+                                                    dateTime < LocalDateTime.now() -> {
+                                                        showMessage(
+                                                            "Нельзя выбрать время в прошлом"
+                                                        )
+                                                    }
+
+                                                    goalDeadline != null &&
+                                                            dateTime > goalDeadline -> {
+                                                        showMessage(
+                                                            "Срок задачи не может превышать срок цели"
+                                                        )
+                                                    }
+
+                                                    previousDeadline != null &&
+                                                            dateTime <= previousDeadline -> {
+                                                        showMessage(
+                                                            "Срок задачи должен быть позже предыдущей"
+                                                        )
+                                                    }
+
+                                                    nextDeadline != null &&
+                                                            dateTime >= nextDeadline -> {
+                                                        showMessage(
+                                                            "Срок задачи должен быть раньше следующей"
+                                                        )
+                                                    }
+
+                                                    else -> {
+                                                        editedGoal = editedGoal.copy(
+                                                            tasks = editedGoal.tasks.map {
+                                                                if (it.id == task.id) {
+                                                                    it.copy(
+                                                                        deadlineTime = selectedTime
+                                                                    )
+                                                                } else {
+                                                                    it
+                                                                }
+                                                            }
+                                                        )
                                                     }
                                                 }
-                                            )
-                                            true
+                                            }
+
+                                            showTaskTimePicker = false
                                         }
-                                    }
+                                    )
                                 }
-                            )
+                            }
                         } else {
                             Text(
-                                text = task.deadline?.toString() ?: "Не установлен",
+                                text = task.deadline?.let { date ->
+                                    "$date ${
+                                        task.deadlineTime?.format(
+                                            timeFormatter
+                                        ) ?: "12:00"
+                                    }"
+                                } ?: "Не установлен",
                                 modifier = Modifier.padding(start = 56.dp),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1412,6 +1722,7 @@ fun selected_task_foreground_window(
                     }
                 }
             }
+
             VerticalScrollbar(
                 adapter = rememberScrollbarAdapter(scrollState),
                 modifier = Modifier
@@ -1432,7 +1743,8 @@ fun selected_task_foreground_window(
                             title = "",
                             description = "",
                             completed = false,
-                            deadline = null
+                            deadline = null,
+                            deadlineTime = null
                         )
                     )
                 },
@@ -1450,6 +1762,7 @@ fun selected_task_foreground_window(
                         currentTaskWindowMode
                     )
 
+                    goalsRefreshKey++
                     isEditing = false
                 },
                 enabled = goal.title.isNotBlank(),
@@ -1471,6 +1784,7 @@ fun DeleteConfirmationDialog() {
         deleteGoalConfirmed(pendingDeleteGoalId, 3)
         showDeleteConfirmation = false
         pendingDeleteGoalId = -1
+        goalsRefreshKey++
     }
 
     if (showDeleteConfirmation) {
@@ -1549,6 +1863,11 @@ fun getTaskBorderColor(task: GoalTask): Color {
         return Color.Transparent
     }
 
+    val deadlineDateTime = getDeadlineDateTime(
+        task.deadline,
+        task.deadlineTime
+    ) ?: return Color.Transparent
+
     val daysLeft = ChronoUnit.DAYS.between(
         LocalDate.now(),
         task.deadline
@@ -1557,9 +1876,80 @@ fun getTaskBorderColor(task: GoalTask): Color {
     val cyanINT = SettingsProvider.getProperty("cyan_int")
 
     return when {
-        daysLeft < 0 -> Color.Red
-        cyanINT == null -> Color.Transparent
-        daysLeft <= cyanINT -> Color.Cyan
-        else -> Color.Transparent
+        deadlineDateTime < LocalDateTime.now() ->
+            Color.Red
+
+        cyanINT == null ->
+            Color.Transparent
+
+        daysLeft <= cyanINT ->
+            Color.Cyan
+
+        else ->
+            Color.Transparent
+    }
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ClockTimePicker(
+    initialTime: LocalTime,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalTime) -> Unit
+) {
+    val timePickerState = rememberTimePickerState(
+        initialHour = initialTime.hour,
+        initialMinute = initialTime.minute,
+        is24Hour = true
+    )
+
+    Dialog(
+        onDismissRequest = onDismiss
+    ) {
+        androidx.compose.material3.Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Выберите время",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+
+                TimePicker(
+                    state = timePickerState
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(
+                        onClick = onDismiss
+                    ) {
+                        Text("Отмена")
+                    }
+
+                    TextButton(
+                        onClick = {
+                            onConfirm(
+                                LocalTime.of(
+                                    timePickerState.hour,
+                                    timePickerState.minute
+                                )
+                            )
+                        }
+                    ) {
+                        Text("Подтвердить")
+                    }
+                }
+            }
+        }
     }
 }

@@ -1,3 +1,4 @@
+
 package com.windows.splanner
 
 import androidx.compose.animation.core.Animatable
@@ -49,7 +50,7 @@ fun SwipeGoalCard(
     onClick: () -> Unit,
     onArchive: () -> Unit,
     onDelete: () -> Unit,
-    onCopy: ()-> Unit,
+    onCopy: () -> Unit,
     isArchived: Boolean = false,
     onStateChange: (Int) -> Unit
 ) {
@@ -60,23 +61,27 @@ fun SwipeGoalCard(
         actionWidth.toPx()
     }
 
-    val offsetX = remember(goal.id, actionWidthPx) {
+    val scope = rememberCoroutineScope()
+
+    val offsetX = remember(goal.id) {
         Animatable(
             if (isRevealed) -actionWidthPx else 0f
         )
     }
 
-    val scope = rememberCoroutineScope()
-
     var dragOffset by remember(goal.id) {
         mutableStateOf(0f)
+    }
+
+    var isDragging by remember(goal.id) {
+        mutableStateOf(false)
     }
 
     val latestRevealed by rememberUpdatedState(isRevealed)
     val latestRevealChange by rememberUpdatedState(onRevealChange)
 
-    // Синхронизация с состоянием остальных карточек
-    LaunchedEffect(isRevealed) {
+    // Синхронизация положения карточки с внешним состоянием.
+    LaunchedEffect(isRevealed, actionWidthPx) {
         offsetX.animateTo(
             targetValue = if (isRevealed) {
                 -actionWidthPx
@@ -94,8 +99,8 @@ fun SwipeGoalCard(
             .pointerInput(goal.id, actionWidthPx) {
 
                 detectHorizontalDragGestures(
-
                     onDragStart = {
+                        isDragging = true
                         dragOffset = offsetX.value
 
                         scope.launch {
@@ -108,7 +113,10 @@ fun SwipeGoalCard(
 
                         dragOffset = (
                                 dragOffset + dragAmount
-                                ).coerceIn(-actionWidthPx, 0f)
+                                ).coerceIn(
+                                -actionWidthPx,
+                                0f
+                            )
 
                         scope.launch {
                             offsetX.snapTo(dragOffset)
@@ -116,32 +124,28 @@ fun SwipeGoalCard(
                     },
 
                     onDragEnd = {
+                        isDragging = false
+
                         val shouldOpen =
                             dragOffset < -actionWidthPx / 3
 
-                        val target = if (shouldOpen) {
-                            -actionWidthPx
-                        } else {
-                            0f
-                        }
+                        latestRevealChange(shouldOpen)
 
-                        if (shouldOpen != latestRevealed) {
-                            // Состояние изменится, LaunchedEffect
-                            // выполнит анимацию от текущей позиции.
-                            latestRevealChange(shouldOpen)
-                        } else {
-                            // Состояние не изменилось:
-                            // самостоятельно доводим до края.
-                            scope.launch {
-                                offsetX.animateTo(
-                                    targetValue = target,
-                                    animationSpec = tween(220)
-                                )
-                            }
+                        scope.launch {
+                            offsetX.animateTo(
+                                targetValue = if (shouldOpen) {
+                                    -actionWidthPx
+                                } else {
+                                    0f
+                                },
+                                animationSpec = tween(220)
+                            )
                         }
                     },
 
                     onDragCancel = {
+                        isDragging = false
+
                         scope.launch {
                             offsetX.animateTo(
                                 targetValue = if (latestRevealed) {
@@ -162,15 +166,13 @@ fun SwipeGoalCard(
             modifier = Modifier.matchParentSize(),
             horizontalArrangement = Arrangement.End
         ) {
+
+            // Копирование
             Column(
                 modifier = Modifier
                     .width(actionWidth / 3)
                     .fillMaxHeight()
-                    .clip(
-                        RoundedCornerShape(
-                            21.dp
-                        )
-                    )
+                    .clip(RoundedCornerShape(21.dp))
                     .background(Color.Yellow)
                     .clickable {
                         onCopy()
@@ -180,25 +182,22 @@ fun SwipeGoalCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.ContentCopy,
-                    contentDescription = null,
+                    contentDescription = "Копировать",
                     tint = Color.Black
                 )
 
                 Text(
-                    "Копировать",
+                    text = "Копировать",
                     color = Color.Black
                 )
             }
 
+            // Архивирование / восстановление
             Column(
                 modifier = Modifier
                     .width(actionWidth / 3)
                     .fillMaxHeight()
-                    .clip(
-                        RoundedCornerShape(
-                            21.dp
-                        )
-                    )
+                    .clip(RoundedCornerShape(21.dp))
                     .background(Color.Green)
                     .clickable {
                         onArchive()
@@ -207,32 +206,35 @@ fun SwipeGoalCard(
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector =  when(isArchived){
-                        false -> Icons.Default.Archive
-                        else -> Icons.Default.Restore
+                    imageVector = if (isArchived) {
+                        Icons.Default.Restore
+                    } else {
+                        Icons.Default.Archive
                     },
-                    contentDescription = null,
+                    contentDescription = if (isArchived) {
+                        "Восстановить"
+                    } else {
+                        "Архивировать"
+                    },
                     tint = Color.Black
                 )
 
                 Text(
-                    when(isArchived){
-                        false -> "Архивировать"
-                        else -> "Восстановить"
+                    text = if (isArchived) {
+                        "Восстановить"
+                    } else {
+                        "Архивировать"
                     },
                     color = Color.Black
                 )
             }
 
+            // Удаление
             Column(
                 modifier = Modifier
                     .width(actionWidth / 3)
                     .fillMaxHeight()
-                    .clip(
-                        RoundedCornerShape(
-                            21.dp
-                        )
-                    )
+                    .clip(RoundedCornerShape(21.dp))
                     .background(Color(0xFFE53935))
                     .clickable {
                         onDelete()
@@ -241,33 +243,42 @@ fun SwipeGoalCard(
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    Icons.Default.Delete,
+                    imageVector = Icons.Default.Delete,
                     contentDescription = "Удалить",
                     tint = Color.Black
                 )
 
                 Text(
-                    "Удалить",
+                    text = "Удалить",
                     color = Color.Black
                 )
             }
         }
 
-        // Карточка
+        // Основная карточка
         Box(
             modifier = Modifier
                 .offset {
                     IntOffset(
-                        offsetX.value.roundToInt(),
-                        0
+                        x = offsetX.value.roundToInt(),
+                        y = 0
                     )
                 }
                 .fillMaxWidth()
+                .clickable(
+                    enabled = !isDragging && offsetX.value == 0f
+                ) {
+                    onClick()
+                }
         ) {
             UX.GoalCard(
                 goal = goal,
-                onClick = onClick,
-                onStateChange=onStateChange
+                onClick = {
+                    if (!isDragging && offsetX.value == 0f) {
+                        onClick()
+                    }
+                },
+                onStateChange = onStateChange
             )
         }
     }

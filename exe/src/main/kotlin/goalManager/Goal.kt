@@ -4,11 +4,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 var goalsRefreshKey by mutableIntStateOf(0)
 var showAddGoalDialog by mutableStateOf(false)
+
 @Serializable
 data class Goal(
     val id: Int,
@@ -17,14 +26,18 @@ data class Goal(
 
     @Serializable(with = LocalDateSerializer::class)
     val deadline: LocalDate? = null,
-    val state: Int = GoalState.NOT_STARTED,
 
+    @Serializable(with = LocalTimeSerializer::class)
+    val deadlineTime: LocalTime? = null,
+
+    val state: Int = GoalState.NOT_STARTED,
     val tasks: List<GoalTask> = emptyList()
 ) {
     val progress: Float
         get() = if (tasks.isEmpty()) 0f
         else tasks.count { it.completed }.toFloat() / tasks.size
 }
+
 object GoalState {
     const val NOT_STARTED = 0
     const val IN_PROGRESS = 1
@@ -40,6 +53,7 @@ enum class GoalSort {
     DEADLINE_DESC,
     PROGRESS
 }
+
 enum class GoalDeadlineFilter {
     ALL,
     OVERDUE,
@@ -53,9 +67,34 @@ data class GoalTask(
     val title: String,
     val description: String = "",
     val completed: Boolean = false,
+
     @Serializable(with = LocalDateSerializer::class)
-    val deadline: LocalDate? = null
+    val deadline: LocalDate? = null,
+
+    @Serializable(with = LocalTimeSerializer::class)
+    val deadlineTime: LocalTime? = null
 )
+
+@Serializable
+object LocalTimeSerializer : KSerializer<LocalTime> {
+
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor(
+            "LocalTime",
+            PrimitiveKind.STRING
+        )
+
+    override fun serialize(
+        encoder: Encoder,
+        value: LocalTime
+    ) {
+        encoder.encodeString(value.toString())
+    }
+
+    override fun deserialize(decoder: Decoder): LocalTime {
+        return LocalTime.parse(decoder.decodeString())
+    }
+}
 
 data class GoalStatistics(
     val totalGoals: Int,
@@ -72,8 +111,26 @@ data class GoalStatistics(
     val overdueTasks: Int
 )
 
+fun isOverdue(
+    deadline: LocalDate?,
+    deadlineTime: LocalTime?,
+    now: LocalDateTime
+): Boolean {
+    if (deadline == null) return false
+
+    return when {
+        deadline < now.toLocalDate() -> true
+
+        deadline == now.toLocalDate() &&
+                deadlineTime != null ->
+            deadline.atTime(deadlineTime) < now
+
+        else -> false
+    }
+}
+
 fun calculateStatistics(goals: List<Goal>): GoalStatistics {
-    val today = LocalDate.now()
+    val now = LocalDateTime.now()
     val tasks = goals.flatMap { it.tasks }
 
     return GoalStatistics(
@@ -100,18 +157,24 @@ fun calculateStatistics(goals: List<Goal>): GoalStatistics {
         completedTasks = tasks.count { it.completed },
         pendingTasks = tasks.count { !it.completed },
 
-        overdueGoals = goals.count {
-            it.deadline != null &&
-                    it.deadline < today &&
-                    it.state != GoalState.COMPLETED &&
-                    it.state != GoalState.CANCELLED
+        overdueGoals = goals.count { goal ->
+            isOverdue(
+                goal.deadline,
+                goal.deadlineTime,
+                now
+            ) &&
+                    goal.state != GoalState.COMPLETED &&
+                    goal.state != GoalState.CANCELLED
         },
 
         overdueTasks = goals.sumOf { goal ->
             goal.tasks.count { task ->
-                task.deadline != null &&
-                        task.deadline < today &&
-                        !task.completed
+                !task.completed &&
+                        isOverdue(
+                            task.deadline,
+                            task.deadlineTime,
+                            now
+                        )
             }
         }
     )

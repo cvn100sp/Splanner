@@ -260,7 +260,17 @@ object UX {
                 )
 
                 Text(
-                    text = "Срок: ${goal.deadline}",
+                    text = "Срок: ${
+                        when(goal.deadline){
+                            null -> "Дата не задана"
+                            else -> goal.deadline
+                        }
+                    } | ${
+                        when(goal.deadlineTime){
+                            null -> "Время не задано"
+                            else -> goal.deadlineTime
+                        }
+                    }",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
