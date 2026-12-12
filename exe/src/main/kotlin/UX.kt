@@ -1,6 +1,7 @@
 
 package com.windows.splanner
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
@@ -49,6 +50,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.awt.image.BufferedImage
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import javax.imageio.ImageIO
 
 object UX {
@@ -200,12 +204,18 @@ object UX {
         onStateChange: (Int) -> Unit
     ) {
         val shape = RoundedCornerShape(20.dp)
-
+        val isOverdue = getDeadlineDateTime(goal.deadline, goal.deadlineTime)
+            ?.isBefore(LocalDateTime.now()) == true
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick),
             shape = shape,
+            border = if (isOverdue) {
+                BorderStroke(7.dp, Color.Red)
+            } else {
+                null
+            },
             elevation = CardDefaults.cardElevation(
                 defaultElevation = 2.dp
             ),
@@ -306,7 +316,12 @@ object UX {
             }
         }
     }
-
+    private fun getDeadlineDateTime(
+        date: LocalDate?,
+        time: LocalTime?
+    ): LocalDateTime? {
+        return date?.atTime(time ?: LocalTime.of(12, 0))
+    }
     @Composable
     fun GoalStateLabel(
         state: Int,
