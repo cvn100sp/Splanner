@@ -25,15 +25,18 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Addchart
 import androidx.compose.material.icons.filled.Archive
@@ -1022,21 +1025,51 @@ fun selected_task_foreground_window(
 
         if (isEditing) {
             OutlinedTextField(
-                value = goal.description,
-                onValueChange = {
-                    editedGoal = goal.copy(description = it)
+                value = editedGoal.description,
+                onValueChange = { newDescription ->
+                    editedGoal = editedGoal.copy(
+                        description = newDescription
+                    )
                 },
                 label = {
                     Text("Описание")
                 },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(100.dp),
+                minLines = 1,
+                maxLines = 4
             )
         } else {
-            Text(
-                text = goal.description,
-                fontSize = 15.sp
-            )
+            val descriptionScrollState = rememberScrollState()
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(UX.DescriptionHeightIn),
+                verticalAlignment = Alignment.Top
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .verticalScroll(descriptionScrollState)
+                        .padding(end = 8.dp)
+                ) {
+                    Text(
+                        text = goal.description,
+                        modifier = Modifier.fillMaxWidth(),
+                        fontSize = 15.sp
+                    )
+                }
+
+                VerticalScrollbar(
+                    adapter = rememberScrollbarAdapter(descriptionScrollState),
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(8.dp)
+                )
+            }
         }
 
         Row(
@@ -1454,37 +1487,66 @@ fun selected_task_foreground_window(
 
                         // Описание задачи
                         if (isEditing) {
-                            OutlinedTextField(
-                                value = task.description,
-                                onValueChange = { newDescription ->
-                                    editedGoal = editedGoal.copy(
-                                        tasks = editedGoal.tasks.map {
-                                            if (it.id == task.id) {
-                                                it.copy(
-                                                    description = newDescription
-                                                )
-                                            } else {
-                                                it
-                                            }
-                                        }
-                                    )
-                                },
+                            val taskDescriptionScrollState = rememberScrollState()
+
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = 56.dp),
-                                label = {
-                                    Text("Описание задачи")
-                                },
-                                minLines = 2,
-                                maxLines = 5
-                            )
+                                    .padding(start = 56.dp)
+                                    .heightIn(max = 140.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = task.description,
+                                    onValueChange = { newDescription ->
+                                        editedGoal = editedGoal.copy(
+                                            tasks = editedGoal.tasks.map {
+                                                if (it.id == task.id) {
+                                                    it.copy(description = newDescription)
+                                                } else {
+                                                    it
+                                                }
+                                            }
+                                        )
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(140.dp),
+                                    label = {
+                                        Text("Описание задачи")
+                                    },
+                                    minLines = 2,
+                                    maxLines = 5
+                                )
+                            }
                         } else if (task.description.isNotBlank()) {
-                            Text(
-                                text = task.description,
-                                modifier = Modifier.padding(start = 56.dp),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            val taskDescriptionScrollState = rememberScrollState()
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 56.dp)
+                                    .heightIn(max = 100.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .verticalScroll(taskDescriptionScrollState)
+                                        .padding(end = 8.dp)
+                                ) {
+                                    Text(
+                                        text = task.description,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+
+                                VerticalScrollbar(
+                                    adapter = rememberScrollbarAdapter(taskDescriptionScrollState),
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .width(8.dp)
+                                )
+                            }
                         }
 
                         Row(
