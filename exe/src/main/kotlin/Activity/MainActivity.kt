@@ -316,8 +316,7 @@ fun MainScreen(onBack: () -> Unit) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(UX.HeaderDpVal)
-                                    .padding(6.dp)
-                                    .padding(end = 180.dp),
+                                    .padding(6.dp),
                                 horizontalArrangement = Arrangement.Start,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -390,15 +389,7 @@ fun MainScreen(onBack: () -> Unit) {
                                         }
                                     }
                                 )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .height(UX.HeaderDpVal)
-                                    .fillMaxWidth()
-                                    .padding(6.dp),
-                                contentAlignment = Alignment.TopEnd
-                            ) {
+                                Spacer(modifier=Modifier.padding(8.dp))
                                 var buttonName = ""
                                 var buttonIcon: ImageVector =
                                     Icons.Default.Archive
