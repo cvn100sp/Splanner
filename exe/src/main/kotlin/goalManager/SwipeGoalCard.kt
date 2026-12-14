@@ -175,6 +175,7 @@ fun SwipeGoalCard(
                     .clip(RoundedCornerShape(21.dp))
                     .background(Color.Yellow)
                     .clickable {
+                        showMessage("Задача скопирована")
                         onCopy()
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
