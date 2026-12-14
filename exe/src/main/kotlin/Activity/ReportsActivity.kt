@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.PendingActions
+import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -157,6 +158,15 @@ fun ReportsScreen(
 
     val wallpaperBitmap = remember(wallpaper) {
         loadWallpaper(wallpaperPath)
+    }
+    var expanded by remember {
+        mutableStateOf(false)
+    }
+    var isAscending by remember {
+        mutableStateOf(false)
+    }
+    var sortMode by remember {
+        mutableStateOf(GoalSort.DEFAULT)
     }
 
     Box(
@@ -386,14 +396,59 @@ fun ReportsScreen(
                 }
 
                 item {
-                    Text(
-                        "Прогресс по целям",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.Start,
+                        modifier=Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Прогресс по целям",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+
+                        SortDropdownMenu(
+                            selectedSort = sortMode,
+                            isAscending = isAscending,
+                            onSortSelected = { sort, ascending ->
+                                sortMode = sort
+                                isAscending = ascending
+                            }
+                        )
+                    }
                 }
 
-                items(goals) { goal ->
+                var sortedGoals = when (sortMode) {
+                    GoalSort.DEFAULT -> goals
+
+                    GoalSort.TITLE ->
+                        goals.sortedBy {
+                            it.title.lowercase()
+                        }
+
+                    GoalSort.DEADLINE_ASC ->
+                        goals.sortedWith(
+                            compareBy<Goal> { it.deadline == null }
+                                .thenBy { it.deadline }
+                        )
+
+                    GoalSort.DEADLINE_DESC ->
+                        goals.sortedWith(
+                            compareBy<Goal> { it.deadline == null }
+                                .thenByDescending { it.deadline }
+                        )
+
+                    GoalSort.PROGRESS ->
+                        goals.sortedByDescending {
+                            it.progress
+                        }
+                }
+                if (sortMode != GoalSort.DEFAULT && isAscending) {
+                    sortedGoals = sortedGoals.reversed()
+                }
+
+                items(sortedGoals) { goal ->
                     GoalReportItem(
                         ReportGoal(
                             title = goal.title,
