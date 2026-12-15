@@ -24,16 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.windows.splanner.GoalArchiveStorage
-import com.windows.splanner.GoalDeadlineFilter
-import com.windows.splanner.GoalSort
-import com.windows.splanner.GoalState
-import com.windows.splanner.GoalStorage
-import com.windows.splanner.GoalTrashedStorage
-import com.windows.splanner.UX
-import com.windows.splanner.currentSelection
-import com.windows.splanner.goalsRefreshKey
-import com.windows.splanner.showMessage
 
 
 @Composable
