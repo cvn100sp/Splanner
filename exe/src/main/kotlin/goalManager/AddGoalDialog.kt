@@ -13,6 +13,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,6 +27,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+private fun deadlineDateTime(
+    date: LocalDate?,
+    time: LocalTime?
+): LocalDateTime? = date?.atTime(time ?: LocalTime.NOON)
+
+private fun defaultTimeForDate(
+    date: LocalDate,
+    preferredTime: LocalTime?
+): LocalTime {
+    val now = LocalDateTime.now()
+    val time = preferredTime ?: LocalTime.NOON
+
+    return if (
+        date == now.toLocalDate() &&
+        !date.atTime(time).isAfter(now)
+    ) {
+        now.plusMinutes(1).withSecond(0).withNano(0).toLocalTime()
+    } else {
+        time
+    }
+}
 
 @Composable
 fun AddGoalDialog(
@@ -34,6 +59,7 @@ fun AddGoalDialog(
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var deadline by remember { mutableStateOf<LocalDate?>(null) }
+    var deadlineTime by remember { mutableStateOf<LocalTime?>(null) }
 
     val tasks = remember {
         mutableStateListOf<GoalTask>()
@@ -42,6 +68,8 @@ fun AddGoalDialog(
     var newTask by remember { mutableStateOf("") }
     var newTaskDescription by remember { mutableStateOf("") }
     var newTaskDeadline by remember { mutableStateOf<LocalDate?>(null) }
+    var newTaskDeadlineTime by remember { mutableStateOf<LocalTime?>(null) }
+    var showNewTaskTimePicker by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -80,14 +108,20 @@ fun AddGoalDialog(
                 GoalDatePicker(
                     deadline = deadline,
                     onDateSelected = { date ->
+                        val selectedDeadlineTime =
+                            defaultTimeForDate(date, deadlineTime)
+                        val selectedDeadline =
+                            date.atTime(selectedDeadlineTime)
+
                         when {
-                            date.isBefore(LocalDate.now()) -> {
-                                showMessage("Нельзя выбрать дату в прошлом")
+                            selectedDeadline.isBefore(LocalDateTime.now()) -> {
+                                showMessage("Нельзя выбрать дату и время в прошлом")
                                 false
                             }
 
                             tasks.any {
-                                it.deadline?.isAfter(date) == true
+                                deadlineDateTime(it.deadline, it.deadlineTime)
+                                    ?.isAfter(selectedDeadline) == true
                             } -> {
                                 showMessage(
                                     "Срок цели не может быть раньше срока задачи"
@@ -97,11 +131,55 @@ fun AddGoalDialog(
 
                             else -> {
                                 deadline = date
+                                deadlineTime = selectedDeadlineTime
                                 true
                             }
                         }
                     }
                 )
+
+                var showGoalTimePicker by remember(deadline) {
+                    mutableStateOf(false)
+                }
+
+                OutlinedButton(
+                    onClick = { showGoalTimePicker = true },
+                    enabled = deadline != null
+                ) {
+                    Text(
+                        "Время: ${(deadlineTime ?: LocalTime.NOON)}"
+                    )
+                }
+
+                if (showGoalTimePicker) {
+                    ClockTimePicker(
+                        initialTime = deadlineTime ?: LocalTime.NOON,
+                        onDismiss = { showGoalTimePicker = false },
+                        onConfirm = { selectedTime ->
+                            val selectedDeadline =
+                                deadline?.atTime(selectedTime)
+
+                            when {
+                                selectedDeadline != null &&
+                                        selectedDeadline.isBefore(LocalDateTime.now()) -> {
+                                    showMessage("Нельзя выбрать дату и время в прошлом")
+                                }
+
+                                selectedDeadline != null && tasks.any {
+                                    deadlineDateTime(it.deadline, it.deadlineTime)
+                                        ?.isAfter(selectedDeadline) == true
+                                } -> {
+                                    showMessage(
+                                        "Срок цели не может быть раньше срока задачи"
+                                    )
+                                }
+
+                                else -> deadlineTime = selectedTime
+                            }
+                            showGoalTimePicker = false
+                        }
+                    )
+                }
 
                 HorizontalDivider()
 
@@ -156,22 +234,31 @@ fun AddGoalDialog(
                         GoalDatePicker(
                             deadline = task.deadline,
                             onDateSelected = { date ->
-                                val previousDeadline =
-                                    tasks.getOrNull(index - 1)?.deadline
-
-                                val nextDeadline =
-                                    tasks.getOrNull(index + 1)?.deadline
+                                val selectedTime =
+                                    defaultTimeForDate(date, task.deadlineTime)
+                                val selectedDeadline =
+                                    date.atTime(selectedTime)
+                                val previousDeadline = tasks.getOrNull(index - 1)
+                                    ?.let {
+                                        deadlineDateTime(it.deadline, it.deadlineTime)
+                                    }
+                                val nextDeadline = tasks.getOrNull(index + 1)
+                                    ?.let {
+                                        deadlineDateTime(it.deadline, it.deadlineTime)
+                                    }
+                                val goalDeadline =
+                                    deadlineDateTime(deadline, deadlineTime)
 
                                 when {
-                                    date.isBefore(LocalDate.now()) -> {
+                                    selectedDeadline.isBefore(LocalDateTime.now()) -> {
                                         showMessage(
-                                            "Нельзя выбрать дату в прошлом"
+                                            "Нельзя выбрать дату и время в прошлом"
                                         )
                                         false
                                     }
 
-                                    deadline != null &&
-                                            date.isAfter(deadline) -> {
+                                    goalDeadline != null &&
+                                            selectedDeadline.isAfter(goalDeadline) -> {
                                         showMessage(
                                             "Срок задачи не может превышать срок цели"
                                         )
@@ -179,7 +266,7 @@ fun AddGoalDialog(
                                     }
 
                                     previousDeadline != null &&
-                                            !date.isAfter(previousDeadline) -> {
+                                            !selectedDeadline.isAfter(previousDeadline) -> {
                                         showMessage(
                                             "Срок задачи должен быть позже предыдущей задачи"
                                         )
@@ -187,7 +274,7 @@ fun AddGoalDialog(
                                     }
 
                                     nextDeadline != null &&
-                                            !date.isBefore(nextDeadline) -> {
+                                            !selectedDeadline.isBefore(nextDeadline) -> {
                                         showMessage(
                                             "Срок задачи должен быть раньше следующей задачи"
                                         )
@@ -196,12 +283,90 @@ fun AddGoalDialog(
 
                                     else -> {
                                         tasks[index] =
-                                            tasks[index].copy(deadline = date)
+                                            tasks[index].copy(
+                                                deadline = date,
+                                                deadlineTime = selectedTime
+                                            )
                                         true
                                     }
                                 }
                             }
                         )
+
+                        var showTaskTimePicker by remember(task.id) {
+                            mutableStateOf(false)
+                        }
+
+                        OutlinedButton(
+                            onClick = { showTaskTimePicker = true },
+                            enabled = task.deadline != null
+                        ) {
+                            Text("Время: ${task.deadlineTime ?: LocalTime.NOON}")
+                        }
+
+                        if (showTaskTimePicker) {
+                            ClockTimePicker(
+                                initialTime = task.deadlineTime ?: LocalTime.NOON,
+                                onDismiss = { showTaskTimePicker = false },
+                                onConfirm = { selectedTime ->
+                                    val selectedDeadline =
+                                        task.deadline?.atTime(selectedTime)
+                                    val previousDeadline =
+                                        tasks.getOrNull(index - 1)?.let {
+                                            deadlineDateTime(
+                                                it.deadline,
+                                                it.deadlineTime
+                                            )
+                                        }
+                                    val nextDeadline =
+                                        tasks.getOrNull(index + 1)?.let {
+                                            deadlineDateTime(
+                                                it.deadline,
+                                                it.deadlineTime
+                                            )
+                                        }
+                                    val goalDeadline =
+                                        deadlineDateTime(deadline, deadlineTime)
+
+                                    when {
+                                        selectedDeadline != null &&
+                                                selectedDeadline.isBefore(LocalDateTime.now()) -> {
+                                            showMessage(
+                                                "Нельзя выбрать дату и время в прошлом"
+                                            )
+                                        }
+
+                                        selectedDeadline != null &&
+                                                goalDeadline != null &&
+                                                selectedDeadline.isAfter(goalDeadline) -> {
+                                            showMessage(
+                                                "Срок задачи не может превышать срок цели"
+                                            )
+                                        }
+
+                                        selectedDeadline != null &&
+                                                previousDeadline != null &&
+                                                !selectedDeadline.isAfter(previousDeadline) -> {
+                                            showMessage(
+                                                "Срок задачи должен быть позже предыдущей задачи"
+                                            )
+                                        }
+
+                                        selectedDeadline != null &&
+                                                nextDeadline != null &&
+                                                !selectedDeadline.isBefore(nextDeadline) -> {
+                                            showMessage(
+                                                "Срок задачи должен быть раньше следующей задачи"
+                                            )
+                                        }
+
+                                        else -> tasks[index] =
+                                            task.copy(deadlineTime = selectedTime)
+                                    }
+                                    showTaskTimePicker = false
+                                }
+                            )
+                        }
                     }
                 }
 
@@ -237,19 +402,26 @@ fun AddGoalDialog(
                 GoalDatePicker(
                     deadline = newTaskDeadline,
                     onDateSelected = { date ->
-                        val previousDeadline =
-                            tasks.lastOrNull()?.deadline
+                        val selectedTime =
+                            defaultTimeForDate(date, newTaskDeadlineTime)
+                        val selectedDeadline =
+                            date.atTime(selectedTime)
+                        val previousDeadline = tasks.lastOrNull()?.let {
+                            deadlineDateTime(it.deadline, it.deadlineTime)
+                        }
+                        val goalDeadline =
+                            deadlineDateTime(deadline, deadlineTime)
 
                         when {
-                            date.isBefore(LocalDate.now()) -> {
+                            selectedDeadline.isBefore(LocalDateTime.now()) -> {
                                 showMessage(
-                                    "Нельзя выбрать дату в прошлом"
+                                    "Нельзя выбрать дату и время в прошлом"
                                 )
                                 false
                             }
 
-                            deadline != null &&
-                                    date.isAfter(deadline) -> {
+                            goalDeadline != null &&
+                                    selectedDeadline.isAfter(goalDeadline) -> {
                                 showMessage(
                                     "Срок задачи не может превышать срок цели"
                                 )
@@ -257,7 +429,7 @@ fun AddGoalDialog(
                             }
 
                             previousDeadline != null &&
-                                    !date.isAfter(previousDeadline) -> {
+                                    !selectedDeadline.isAfter(previousDeadline) -> {
                                 showMessage(
                                     "Срок новой задачи должен быть позже предыдущей"
                                 )
@@ -266,11 +438,65 @@ fun AddGoalDialog(
 
                             else -> {
                                 newTaskDeadline = date
+                                newTaskDeadlineTime = selectedTime
                                 true
                             }
                         }
                     }
                 )
+
+                OutlinedButton(
+                    onClick = { showNewTaskTimePicker = true },
+                    enabled = newTaskDeadline != null
+                ) {
+                    Text(
+                        "Время: ${newTaskDeadlineTime ?: LocalTime.NOON}"
+                    )
+                }
+
+                if (showNewTaskTimePicker) {
+                    ClockTimePicker(
+                        initialTime = newTaskDeadlineTime ?: LocalTime.NOON,
+                        onDismiss = { showNewTaskTimePicker = false },
+                        onConfirm = { selectedTime ->
+                            val selectedDeadline =
+                                newTaskDeadline?.atTime(selectedTime)
+                            val previousDeadline = tasks.lastOrNull()?.let {
+                                deadlineDateTime(it.deadline, it.deadlineTime)
+                            }
+                            val goalDeadline =
+                                deadlineDateTime(deadline, deadlineTime)
+
+                            when {
+                                selectedDeadline != null &&
+                                        selectedDeadline.isBefore(LocalDateTime.now()) -> {
+                                    showMessage(
+                                        "Нельзя выбрать дату и время в прошлом"
+                                    )
+                                }
+
+                                selectedDeadline != null &&
+                                        goalDeadline != null &&
+                                        selectedDeadline.isAfter(goalDeadline) -> {
+                                    showMessage(
+                                        "Срок задачи не может превышать срок цели"
+                                    )
+                                }
+
+                                selectedDeadline != null &&
+                                        previousDeadline != null &&
+                                        !selectedDeadline.isAfter(previousDeadline) -> {
+                                    showMessage(
+                                        "Срок новой задачи должен быть позже предыдущей"
+                                    )
+                                }
+
+                                else -> newTaskDeadlineTime = selectedTime
+                            }
+                            showNewTaskTimePicker = false
+                        }
+                    )
+                }
 
                 TextButton(
                     onClick = {
@@ -281,12 +507,14 @@ fun AddGoalDialog(
                                     title = newTask.trim(),
                                     description = newTaskDescription.trim(),
                                     completed = false,
-                                    deadline = newTaskDeadline
+                                    deadline = newTaskDeadline,
+                                    deadlineTime = newTaskDeadlineTime
                                 )
                             )
 
                             newTask = ""
                             newTaskDeadline = null
+                            newTaskDeadlineTime = null
                             newTaskDescription = ""
                         }
                     },
@@ -313,6 +541,7 @@ fun AddGoalDialog(
                         title = title.trim(),
                         description = description.trim(),
                         deadline = deadline,
+                        deadlineTime = deadlineTime,
                         tasks = tasks.toList()
                     )
 

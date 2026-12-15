@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import javax.imageio.ImageIO
+import kotlin.math.roundToInt
 
 private data class ReportGoal(
     val title: String,
@@ -592,7 +593,7 @@ private fun GoalReportItem(goal: ReportGoal) {
                 )
 
                 Text(
-                    "${(goal.progress * 100).toInt()}%",
+                    "${(goal.progress * 100).roundToInt()}%",
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
