@@ -89,6 +89,11 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.IconButton
 
 private var currentTaskWindow: Goal? by mutableStateOf(null)
 var currentSelection by mutableStateOf(1)
@@ -461,6 +466,7 @@ fun MainScreen(onBack: () -> Unit) {
     DeleteConfirmationDialog()
 }
 
+
 @Composable
 fun selection_tasks(
     mode: Int,
@@ -483,7 +489,27 @@ fun selection_tasks(
         }
     }
 
-    val searchedGoals = goals.filter { goal ->
+    // Локальный порядок активных целей.
+    var reorderedGoals by remember(mode, goalsRefreshKey) {
+        mutableStateOf(goals)
+    }
+
+    val hasHiddenCompletedGoals =
+        SettingsProvider.getProperty("show_completed") == 0 &&
+                goals.any { it.state == GoalState.COMPLETED }
+
+    // Ручная сортировка доступна только без фильтров.
+    val canReorder =
+        mode == 1 &&
+                sortMode == GoalSort.DEFAULT &&
+                searchQuery.isBlank() &&
+                statusFilter == null &&
+                deadlineFilter == GoalDeadlineFilter.ALL &&
+                !hasHiddenCompletedGoals
+
+    val sourceGoals = if (canReorder) reorderedGoals else goals
+
+    val searchedGoals = sourceGoals.filter { goal ->
         val query = searchQuery.trim()
 
         query.isEmpty() ||
@@ -572,81 +598,150 @@ fun selection_tasks(
             key = { goal -> goal.id }
         ) { goal ->
 
-            SwipeGoalCard(
-                goal,
-                openedGoalId == goal.id,
+            val currentIndex = reorderedGoals.indexOfFirst {
+                it.id == goal.id
+            }
 
-                { opened ->
-                    if (opened) {
-                        openedGoalId = goal.id
-                    } else if (openedGoalId == goal.id) {
-                        openedGoalId = null
-                    }
-                },
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem(
+                        placementSpec = spring(
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    SwipeGoalCard(
+                        goal,
+                        openedGoalId == goal.id,
 
-                {
-                    currentTaskWindow = goal
-                    currentTaskWindowMode = mode
-                    currentSelection = 0
-                },
+                        { opened ->
+                            if (opened) {
+                                openedGoalId = goal.id
+                            } else if (openedGoalId == goal.id) {
+                                openedGoalId = null
+                            }
+                        },
 
-                {
-                    when (mode) {
-                        1 -> {
-                            archiveGoal(goal.id)
+                        {
+                            currentTaskWindow = goal
+                            currentTaskWindowMode = mode
+                            currentSelection = 0
+                        },
+
+                        {
+                            when (mode) {
+                                1 -> {
+                                    archiveGoal(goal.id)
+                                    openedGoalId = null
+                                    goalsRefreshKey++
+                                }
+
+                                else -> {
+                                    restoreGoal(goal.id, mode)
+                                    openedGoalId = null
+                                    goalsRefreshKey++
+                                }
+                            }
+                        },
+
+                        {
+                            when (mode) {
+                                3 -> {
+                                    deleteGoal(goal.id, mode)
+                                }
+
+                                else -> {
+                                    trashGoal(goal.id, mode)
+                                    goalsRefreshKey++
+                                }
+                            }
+
                             openedGoalId = null
+                        },
+
+                        {
+                            copyGoal(goal.id)
                             goalsRefreshKey++
+                        },
+
+                        mode != 1,
+
+                        onStateChange = { newState ->
+                            if (
+                                newState == GoalState.COMPLETED &&
+                                (goal.tasks.isEmpty() ||
+                                        goal.tasks.any { !it.completed })
+                            ) {
+                                showMessage("Не все задачи выполнены!")
+                            } else {
+                                val updatedGoal = goal.copy(
+                                    state = newState
+                                )
+
+                                saveGoal(updatedGoal, mode)
+
+                                goalsRefreshKey++
+                                openedGoalId = null
+                            }
                         }
+                    )
+                }
 
-                        else -> {
-                            restoreGoal(goal.id, mode)
-                            openedGoalId = null
-                            goalsRefreshKey++
-                        }
-                    }
-                },
-
-                {
-                    when (mode) {
-                        3 -> {
-                            deleteGoal(goal.id, mode)
-                        }
-
-                        else -> {
-                            trashGoal(goal.id, mode)
-                            goalsRefreshKey++
-                        }
-                    }
-
-                    openedGoalId = null
-                },
-
-                {
-                    copyGoal(goal.id)
-                    goalsRefreshKey++
-                },
-
-                mode != 1,
-
-                onStateChange = { newState ->
-                    if (
-                        newState == GoalState.COMPLETED &&
-                        (goal.tasks.isEmpty() || goal.tasks.any { !it.completed })
+                if (canReorder) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        showMessage("Не все задачи выполнены!")
-                    } else {
-                        val updatedGoal = goal.copy(state = newState)
+                        IconButton(
+                            enabled = currentIndex > 0,
+                            onClick = {
+                                if (currentIndex > 0) {
+                                    val updated = reorderedGoals.toMutableList()
+                                    val moved = updated.removeAt(currentIndex)
 
-                        saveGoal(updatedGoal, mode)
+                                    updated.add(currentIndex - 1, moved)
 
-                        goalsRefreshKey++
-                        openedGoalId = null
+                                    reorderedGoals = updated
+                                    GoalStorage.save(updated)
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowUp,
+                                contentDescription = "Переместить вверх"
+                            )
+                        }
+
+                        IconButton(
+                            enabled = currentIndex < reorderedGoals.lastIndex,
+                            onClick = {
+                                if (currentIndex < reorderedGoals.lastIndex) {
+                                    val updated = reorderedGoals.toMutableList()
+                                    val moved = updated.removeAt(currentIndex)
+
+                                    updated.add(currentIndex + 1, moved)
+
+                                    reorderedGoals = updated
+                                    GoalStorage.save(updated)
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = "Переместить вниз"
+                            )
+                        }
                     }
                 }
-            )
+            }
         }
     }
 }
+
 
 @Composable
 fun selected_task_foreground_window(
