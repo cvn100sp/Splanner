@@ -627,19 +627,19 @@ fun selection_tasks(
                 mode != 1,
 
                 onStateChange = { newState ->
-                    val updatedGoal = goal.copy(state = newState)
-
                     if (
                         newState == GoalState.COMPLETED &&
-                        !goal.tasks.all { it.completed }
+                        (goal.tasks.isEmpty() || goal.tasks.any { !it.completed })
                     ) {
                         showMessage("Не все задачи выполнены!")
+                    } else {
+                        val updatedGoal = goal.copy(state = newState)
+
+                        saveGoal(updatedGoal, mode)
+
+                        goalsRefreshKey++
+                        openedGoalId = null
                     }
-
-                    saveGoal(updatedGoal, mode)
-
-                    goalsRefreshKey++
-                    openedGoalId = null
                 }
             )
         }
@@ -902,21 +902,20 @@ fun selected_task_foreground_window(
                                     )
                                 },
                                 onClick = {
-                                    updateGoal(
-                                        editedGoal.copy(state = value)
-                                    )
-
                                     if (
                                         value == GoalState.COMPLETED &&
-                                        !goal.tasks.all { it.completed }
+                                        (goal.tasks.isEmpty() || goal.tasks.any { !it.completed })
                                     ) {
-                                        showMessage(
-                                            "Не все задачи выполнены!"
+                                        showMessage("Не все задачи выполнены!")
+                                    } else {
+                                        updateGoal(
+                                            editedGoal.copy(state = value)
                                         )
+
+                                        goalsRefreshKey++
                                     }
 
                                     stateExpanded = false
-                                    goalsRefreshKey++
                                 }
                             )
                         }
