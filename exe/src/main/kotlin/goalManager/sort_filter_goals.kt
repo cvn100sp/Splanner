@@ -40,7 +40,8 @@ import com.windows.splanner.showMessage
 fun SortDropdownMenu(
     selectedSort: GoalSort,
     isAscending: Boolean,
-    onSortSelected: (GoalSort, Boolean) -> Unit
+    onSortSelected: (GoalSort, Boolean) -> Unit,
+    isEmpty: Boolean? = null
 ) {
     var expanded by remember {
         mutableStateOf(false)
@@ -54,7 +55,7 @@ fun SortDropdownMenu(
     )
 
     Box {
-        val lockedSort by remember(currentSelection, goalsRefreshKey) {
+        val currentListEmpty by remember(currentSelection, goalsRefreshKey) {
             mutableStateOf(
                 when (currentSelection) {
                     1 -> GoalStorage.load()
@@ -63,6 +64,7 @@ fun SortDropdownMenu(
                 }.isEmpty()
             )
         }
+        val lockedSort = isEmpty ?: currentListEmpty
 
         UX.LiquidGlassButton(
             "Сортировка",
