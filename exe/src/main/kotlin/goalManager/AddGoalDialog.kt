@@ -550,6 +550,7 @@ fun AddGoalDialog(
                     )
 
                     goalsRefreshKey++
+                    showMessage("Задача создана")
                     onDismiss()
                 },
                 enabled = title.isNotBlank()

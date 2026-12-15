@@ -202,6 +202,7 @@ fun SwipeGoalCard(
                     .background(Color.Green)
                     .clickable {
                         onArchive()
+                        showMessage(if(!isArchived) "Задача архивирована" else "Задача восстановлена")
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -238,6 +239,7 @@ fun SwipeGoalCard(
                     .clip(RoundedCornerShape(21.dp))
                     .background(Color(0xFFE53935))
                     .clickable {
+                        showMessage(if(currentSelection!=3) "Перемещено в корзину" else "Удалено навсегда")
                         onDelete()
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,

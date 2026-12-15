@@ -408,6 +408,7 @@ fun MainScreen(onBack: () -> Unit) {
                                         buttonName = "Восстановить все"
                                         buttonIcon = Icons.Default.Archive
                                         clickHandle = {
+                                            showMessage("Восстановлены все задачи")
                                             restoreAllArchivedGoals()
                                         }
                                     }
@@ -617,7 +618,6 @@ fun selection_tasks(
 
                         else -> {
                             trashGoal(goal.id, mode)
-                            showMessage("Перемещено в корзину")
                             goalsRefreshKey++
                         }
                     }
