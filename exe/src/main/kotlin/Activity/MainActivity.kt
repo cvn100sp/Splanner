@@ -506,7 +506,7 @@ fun selection_tasks(
 
     // Ручная сортировка доступна только без фильтров.
     val canReorder =
-        mode == 1 &&
+        mode != 3 &&
                 sortMode == GoalSort.DEFAULT &&
                 searchQuery.isBlank() &&
                 statusFilter == null &&
@@ -620,7 +620,7 @@ fun selection_tasks(
                                     var previousValue = 0f
 
                                     scrollAnimation.animateDecay(
-                                        initialVelocity = delta * 5000f,
+                                        initialVelocity = delta * 3000f,
                                         animationSpec = exponentialDecay()
                                     ) {
                                         val difference = value - previousValue

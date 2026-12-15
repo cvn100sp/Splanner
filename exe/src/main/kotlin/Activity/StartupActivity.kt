@@ -166,7 +166,7 @@ fun StartupScreen(
                             contentColor = Color.Black
                         )
                     ) {
-                        Text(text = "Далее")
+                        Text(text = "Начать работу")
                     }
                 }
             }
