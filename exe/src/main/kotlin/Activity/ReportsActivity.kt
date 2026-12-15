@@ -3,9 +3,7 @@ package com.windows.splanner
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,23 +15,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.PendingActions
-import androidx.compose.material.icons.filled.Sort
-import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -51,27 +40,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
 import javax.imageio.ImageIO
 import kotlin.math.roundToInt
 
-private data class ReportGoal(
-    val title: String,
-    val completedTasks: Int,
-    val totalTasks: Int
-) {
-    val progress: Float
-        get() = if (totalTasks == 0) 0f
-        else completedTasks.toFloat() / totalTasks
-}
+private val reportDateFormatter =
+    DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ru", "RU"))
+
+private val reportTimeFormatter =
+    DateTimeFormatter.ofPattern("HH:mm")
 
 fun loadWallpaper(path: String): ImageBitmap {
     val stream = object {}.javaClass.getResourceAsStream(path)
@@ -96,33 +84,45 @@ fun ReportsScreen(
         mutableStateOf(false)
     }
 
-    var goals = GoalStorage.load()
+    var selectedGoalId by remember {
+        mutableStateOf<Int?>(null)
+    }
+
+    var goalMenuExpanded by remember {
+        mutableStateOf(false)
+    }
+
+    val activeGoals = remember(goalsRefreshKey) {
+        GoalStorage.load().filter {
+            it.state == GoalState.IN_PROGRESS
+        }
+    }
     val today = LocalDate.now()
 
-    goals = when (selectedPeriod) {
-        "Последние 7 дней" -> goals.filter {
+    val periodGoals = when (selectedPeriod) {
+        "Последние 7 дней" -> activeGoals.filter {
             it.deadline != null &&
                     !it.deadline.isBefore(today.minusDays(6)) &&
                     !it.deadline.isAfter(today)
         }
 
-        "Последние 30 дней" -> goals.filter {
+        "Последние 30 дней" -> activeGoals.filter {
             it.deadline != null &&
                     !it.deadline.isBefore(today.minusDays(29)) &&
                     !it.deadline.isAfter(today)
         }
 
-        "Последние 90 дней" -> goals.filter {
+        "Последние 90 дней" -> activeGoals.filter {
             it.deadline != null &&
                     !it.deadline.isBefore(today.minusDays(89)) &&
                     !it.deadline.isAfter(today)
         }
 
-        else -> goals
+        else -> activeGoals
     }
 
-    val stats = remember(goals) {
-        calculateStatistics(goals)
+    val goals = periodGoals.filter {
+        selectedGoalId == null || it.id == selectedGoalId
     }
 
     val totalTasks = goals.sumOf {
@@ -137,15 +137,6 @@ fun ReportsScreen(
         if (totalTasks == 0) 0f
         else completedTasks.toFloat() / totalTasks
 
-    val archivedGoals = remember {
-        GoalArchiveStorage.load()
-    }
-
-    val totalGoals = goals.size + archivedGoals.size
-    val completedGoals = stats.completedGoals
-    val activeGoals = stats.activeGoals
-    val archivedGoalsCount = archivedGoals.size
-
     val wallpaper = remember {
         SettingsProvider.getProperty("wallpaper")
     }
@@ -159,9 +150,6 @@ fun ReportsScreen(
 
     val wallpaperBitmap = remember(wallpaper) {
         loadWallpaper(wallpaperPath)
-    }
-    var expanded by remember {
-        mutableStateOf(false)
     }
     var isAscending by remember {
         mutableStateOf(false)
@@ -255,155 +243,80 @@ fun ReportsScreen(
                 }
 
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        ReportStatCard(
-                            title = "Всего целей",
-                            value = totalGoals.toString(),
-                            icon = Icons.Default.Flag,
-                            modifier = Modifier.weight(1f)
-                        )
+                    Box {
+                        OutlinedButton(
+                            onClick = {
+                                goalMenuExpanded = true
+                            }
+                        ) {
+                            Text(
+                                activeGoals.firstOrNull {
+                                    it.id == selectedGoalId
+                                }?.title ?: "Все активные цели"
+                            )
+                        }
 
-                        ReportStatCard(
-                            title = "Завершено",
-                            value = completedGoals.toString(),
-                            icon = Icons.Default.CheckCircle,
-                            modifier = Modifier.weight(1f)
-                        )
+                        DropdownMenu(
+                            expanded = goalMenuExpanded,
+                            onDismissRequest = {
+                                goalMenuExpanded = false
+                            }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Все активные цели") },
+                                onClick = {
+                                    selectedGoalId = null
+                                    goalMenuExpanded = false
+                                }
+                            )
+
+                            activeGoals.forEach { goal ->
+                                DropdownMenuItem(
+                                    text = { Text(goal.title) },
+                                    onClick = {
+                                        selectedGoalId = goal.id
+                                        goalMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
 
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        ReportStatCard(
-                            title = "Активные",
-                            value = activeGoals.toString(),
-                            icon = Icons.Default.PendingActions,
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        ReportStatCard(
-                            title = "В архиве",
-                            value = archivedGoalsCount.toString(),
-                            icon = Icons.Default.TaskAlt,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-
-                item {
-                    ReportCard(title = "Общий прогресс") {
+                    ReportCard(title = "Общий прогресс активных целей") {
                         val animatedProgress by animateFloatAsState(
                             targetValue = overallProgress,
                             animationSpec = tween(900),
                             label = "overallProgress"
                         )
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier.size(112.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(
-                                    progress = { animatedProgress },
-                                    modifier = Modifier.fillMaxSize(),
-                                    strokeWidth = 10.dp,
-                                    strokeCap = StrokeCap.Round
-                                )
-
-                                Text(
-                                    "${(overallProgress * 100).toInt()}%",
-                                    fontSize = 23.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-
-                            Spacer(Modifier.width(20.dp))
-
-                            Column {
-                                Text(
-                                    "Выполнение задач",
-                                    fontWeight = FontWeight.SemiBold
-                                )
-
-                                Spacer(Modifier.height(6.dp))
-
-                                Text(
-                                    "$completedTasks из $totalTasks задач выполнено",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 13.sp
-                                )
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    ReportCard(title = "Распределение целей") {
-                        val statuses = listOf(
-                            Triple("Завершено", stats.completedGoals, Color(0xFF4CAF50)),
-                            Triple("Активные", stats.activeGoals, Color(0xFF2196F3)),
-                            Triple("Приостановлены", stats.pausedGoals, Color(0xFFFF9800)),
-                            Triple("Отменены", stats.cancelledGoals, Color(0xFF9E9E9E))
+                        LinearProgressIndicator(
+                            progress = { animatedProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(10.dp),
+                            strokeCap = StrokeCap.Round
                         )
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            StatusPieChart(
-                                values = statuses.map {
-                                    it.second.toFloat()
-                                },
-                                colors = statuses.map {
-                                    it.third
-                                },
-                                modifier = Modifier.size(120.dp)
-                            )
+                        Spacer(Modifier.height(8.dp))
 
-                            Spacer(Modifier.width(20.dp))
-
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                statuses.forEach { (name, value, color) ->
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Box(
-                                            Modifier
-                                                .size(10.dp)
-                                                .clip(CircleShape)
-                                                .background(color)
-                                        )
-
-                                        Spacer(Modifier.width(8.dp))
-
-                                        Text(
-                                            "$name: $value",
-                                            fontSize = 13.sp
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        Text(
+                            "${(overallProgress * 100).roundToInt()}% — " +
+                                    "$completedTasks из $totalTasks задач выполнено",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
 
                 item {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Start,
-                        modifier=Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Прогресс по целям",
+                            "Динамика достижения целей",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -415,7 +328,8 @@ fun ReportsScreen(
                             onSortSelected = { sort, ascending ->
                                 sortMode = sort
                                 isAscending = ascending
-                            }
+                            },
+                            isEmpty = goals.isEmpty()
                         )
                     }
                 }
@@ -437,70 +351,22 @@ fun ReportsScreen(
                     GoalSort.DEADLINE_DESC ->
                         goals.sortedWith(
                             compareBy<Goal> { it.deadline == null }
-                                .thenByDescending { it.deadline }
+                                .thenBy { it.deadline }
                         )
 
                     GoalSort.PROGRESS ->
-                        goals.sortedByDescending {
+                        goals.sortedBy {
                             it.progress
                         }
                 }
-                if (sortMode != GoalSort.DEFAULT && isAscending) {
+                if (sortMode != GoalSort.DEFAULT && !isAscending) {
                     sortedGoals = sortedGoals.reversed()
                 }
 
                 items(sortedGoals) { goal ->
-                    GoalReportItem(
-                        ReportGoal(
-                            title = goal.title,
-                            completedTasks = goal.tasks.count {
-                                it.completed
-                            },
-                            totalTasks = goal.tasks.size
-                        )
-                    )
+                    GoalReportItem(goal)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ReportStatCard(
-    title: String,
-    value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            Text(
-                value,
-                fontSize = 27.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                title,
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }
@@ -534,39 +400,9 @@ private fun ReportCard(
 }
 
 @Composable
-private fun StatusPieChart(
-    values: List<Float>,
-    colors: List<Color>,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier = modifier) {
-        val total = values.sum()
-
-        if (total <= 0f) return@Canvas
-
-        var startAngle = -90f
-
-        values.forEachIndexed { index, value ->
-            val sweepAngle = value / total * 360f
-
-            drawArc(
-                color = colors[index],
-                startAngle = startAngle,
-                sweepAngle = sweepAngle,
-                useCenter = false,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(
-                    width = 22.dp.toPx(),
-                    cap = StrokeCap.Butt
-                )
-            )
-
-            startAngle += sweepAngle
-        }
-    }
-}
-
-@Composable
-private fun GoalReportItem(goal: ReportGoal) {
+private fun GoalReportItem(goal: Goal) {
+    val completedTasks = goal.tasks.count { it.completed }
+    val currentTaskIndex = goal.tasks.indexOfFirst { !it.completed }
     val animatedProgress by animateFloatAsState(
         targetValue = goal.progress,
         animationSpec = tween(800),
@@ -587,7 +423,7 @@ private fun GoalReportItem(goal: ReportGoal) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    goal.title,
+                    text = goal.title,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
                 )
@@ -599,6 +435,17 @@ private fun GoalReportItem(goal: ReportGoal) {
                 )
             }
 
+            goal.deadline?.let { deadline ->
+                Text(
+                    "Срок цели: ${deadline.format(reportDateFormatter)}" +
+                            (goal.deadlineTime?.let {
+                                " ${it.format(reportTimeFormatter)}"
+                            } ?: ""),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
             Spacer(Modifier.height(12.dp))
 
             LinearProgressIndicator(
@@ -606,17 +453,82 @@ private fun GoalReportItem(goal: ReportGoal) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(7.dp)
-                    .clip(CircleShape),
+                    .clip(RoundedCornerShape(50)),
                 strokeCap = StrokeCap.Round
             )
 
             Spacer(Modifier.height(8.dp))
 
             Text(
-                "${goal.completedTasks} из ${goal.totalTasks} задач",
+                "$completedTasks из ${goal.tasks.size} задач выполнено",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 12.dp)
+            )
+
+            if (goal.tasks.isEmpty()) {
+                Text(
+                    "Для цели пока не добавлены этапы",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    goal.tasks.forEachIndexed { index, task ->
+                        val isCurrent = index == currentTaskIndex
+                        val taskColor = if (task.completed) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                "${index + 1}. ${task.title}",
+                                fontWeight = if (isCurrent) {
+                                    FontWeight.Bold
+                                } else {
+                                    FontWeight.Normal
+                                },
+                                textDecoration = if (task.completed) {
+                                    TextDecoration.LineThrough
+                                } else {
+                                    TextDecoration.None
+                                },
+                                color = taskColor
+                            )
+
+                            if (task.description.isNotBlank()) {
+                                Text(
+                                    task.description,
+                                    fontSize = 12.sp,
+                                    color = taskColor
+                                )
+                            }
+
+                            val taskDeadline = task.deadline?.format(
+                                reportDateFormatter
+                            )?.let { date ->
+                                date + (task.deadlineTime?.let {
+                                    " ${it.format(reportTimeFormatter)}"
+                                } ?: "")
+                            } ?: "Не задан"
+
+                            Text(
+                                "Срок: $taskDeadline",
+                                fontSize = 12.sp,
+                                color = taskColor
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
