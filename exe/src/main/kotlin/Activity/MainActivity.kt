@@ -41,6 +41,8 @@ import androidx.compose.material.icons.filled.Addchart
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Search
@@ -1269,17 +1271,54 @@ fun selected_task_foreground_window(
                                         Text("Задача")
                                     }
                                 )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    // Копирование задачи
+                                    TextButton(
+                                        onClick = {
+                                            val nextId =
+                                                (editedGoal.tasks.maxOfOrNull { it.id } ?: 0) + 1
 
-                                TextButton(
-                                    onClick = {
-                                        editedGoal = editedGoal.copy(
-                                            tasks = editedGoal.tasks.filterNot {
+                                            val taskIndex = editedGoal.tasks.indexOfFirst {
                                                 it.id == task.id
                                             }
+
+                                            val copiedTask = task.copy(
+                                                id = nextId,
+                                                completed = false
+                                            )
+
+                                            val updatedTasks = editedGoal.tasks.toMutableList().apply {
+                                                add(taskIndex + 1, copiedTask)
+                                            }
+
+                                            editedGoal = editedGoal.copy(
+                                                tasks = updatedTasks
+                                            )
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.ContentCopy,
+                                            contentDescription = null
                                         )
                                     }
-                                ) {
-                                    Text("✕")
+
+                                    // Удаление задачи
+                                    TextButton(
+                                        onClick = {
+                                            editedGoal = editedGoal.copy(
+                                                tasks = editedGoal.tasks.filterNot {
+                                                    it.id == task.id
+                                                }
+                                            )
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = null
+                                        )
+                                    }
                                 }
                             } else {
                                 Text(

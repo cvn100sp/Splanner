@@ -54,7 +54,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     var autoComplete by remember {
         mutableStateOf(
-            SettingsProvider.getProperty("auto_complete") == 1
+            SettingsProvider.getProperty("auto_complete") != 0
         )
     }
 
