@@ -751,7 +751,10 @@ fun selection_tasks(
                                     updated.add(currentIndex - 1, moved)
 
                                     reorderedGoals = updated
-                                    GoalStorage.save(updated)
+                                    when (mode) {
+                                        1 -> GoalStorage.save(updated)
+                                        2 -> GoalArchiveStorage.save(updated)
+                                    }
                                 }
                             }
                         ) {
@@ -771,7 +774,10 @@ fun selection_tasks(
                                     updated.add(currentIndex + 1, moved)
 
                                     reorderedGoals = updated
-                                    GoalStorage.save(updated)
+                                    when (mode) {
+                                        1 -> GoalStorage.save(updated)
+                                        2 -> GoalArchiveStorage.save(updated)
+                                    }
                                 }
                             }
                         ) {
