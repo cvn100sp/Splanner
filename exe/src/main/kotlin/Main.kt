@@ -41,8 +41,10 @@ fun main() = application {
     ) {
         MaterialTheme {
             val navController = rememberNavController()
-            hwnd=remember(window){
-                Pointer.nativeValue(Native.getWindowPointer(window))
+            hwnd = remember(window) {
+                val handle = Pointer.nativeValue(Native.getWindowPointer(window))
+                println("Compose HWND = 0x${handle.toString(16)}")
+                handle
             }
             AppNavHost(navController)
         }

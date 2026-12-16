@@ -1,6 +1,6 @@
+
 package com.windows.splanner
 
-import androidx.compose.ui.awt.ComposeWindow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -10,11 +10,17 @@ object WindowsHelloManager {
         System.loadLibrary("windowshello")
     }
 
-    private external fun authenticate(hwnd: Long): Int // winHello.cpp
+    private external fun authenticate(hwnd: Long): Int
 
     suspend fun isTouchIDsuccess(hwnd: Long): Boolean {
         return withContext(Dispatchers.IO) {
-            authenticate(hwnd) == 0
+            println("Windows Hello: HWND = 0x${hwnd.toString(16)}")
+
+            val result = authenticate(hwnd)
+
+            println("Windows Hello: result = $result")
+
+            result == 0
         }
     }
 }
