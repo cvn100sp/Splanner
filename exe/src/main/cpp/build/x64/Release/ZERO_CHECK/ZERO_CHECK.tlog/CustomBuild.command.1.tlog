@@ -1,0 +1,10 @@
+^C:\USERS\PP\DOWNLOADS\SPLANNER\EXE\SRC\MAIN\CPP\BUILD\CMAKEFILES\130522D6E2299769ABA4C437B2FA055C\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/PP/Downloads/Splanner/exe/src/main/cpp -BC:/Users/PP/Downloads/Splanner/exe/src/main/cpp/build --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/Users/PP/Downloads/Splanner/exe/src/main/cpp/build/windowshello.sln
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
