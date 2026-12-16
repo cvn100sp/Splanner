@@ -18,6 +18,7 @@ dependencies {
     implementation("com.github.PreetJagani:Notification4J:v1.0.4")
     implementation("org.jetbrains.androidx.navigation:navigation-compose:2.9.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    implementation("net.java.dev.jna:jna:5.19.1")
 }
 
 compose.desktop {

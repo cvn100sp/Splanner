@@ -2,12 +2,20 @@ package com.windows.splanner
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.sun.jna.Native
+import com.sun.jna.Pointer
 import com.windows.splanner.notifySend.post_all
 import java.io.File
 
@@ -21,8 +29,9 @@ private object Routes {
     const val MAIN = "main"
     const val REPORTS = "reports"
     const val SETTINGS = "settings"
+    const val TRUSTEDFOLDER = "trustedstored"
 }
-
+private var hwnd: Long =0L
 fun main() = application {
     sandboxDir.mkdirs()
 
@@ -32,7 +41,9 @@ fun main() = application {
     ) {
         MaterialTheme {
             val navController = rememberNavController()
-
+            hwnd=remember(window){
+                Pointer.nativeValue(Native.getWindowPointer(window))
+            }
             AppNavHost(navController)
         }
     }
@@ -63,6 +74,9 @@ private fun AppNavHost(navController: NavHostController) {
             MainScreen(
                 onBack={
                     navController.popBackStack()
+                },
+                onSecureIntent={
+                    navController.navigate(Routes.TRUSTEDFOLDER)
                 }
             )
         }
@@ -81,6 +95,33 @@ private fun AppNavHost(navController: NavHostController) {
                     navController.popBackStack()
                 }
             )
+        }
+        composable(Routes.TRUSTEDFOLDER){
+            var authenticated by remember {
+                mutableStateOf(false)
+            }
+
+            var authenticationFinished by remember {
+                mutableStateOf(false)
+            }
+
+            LaunchedEffect(Unit) {
+                authenticated = WindowsHelloManager.isTouchIDsuccess(hwnd = hwnd)
+                authenticationFinished = true
+            }
+            when {
+                authenticated -> {
+                    TrustedFolderScreen(
+                        onBack = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                authenticationFinished -> {
+                    navController.popBackStack()
+                }
+            }
         }
     }
 }
