@@ -31,7 +31,7 @@ Java_com_windows_splanner_WindowsHelloManager_authenticate(
                 IUserConsentVerifierInterop
         >();
 
-        hstring message = L"Touch ID или код-пароль";
+        hstring message = L"Touch ID or passcode";
 
         // Request.
         auto operation = capture<

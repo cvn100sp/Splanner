@@ -8,6 +8,83 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+
+val cppDir = layout.projectDirectory.dir("src/main/cpp").asFile
+val cppBuildDir = File(cppDir, "build")
+val windowsHelloDll = File(cppBuildDir, "Release/windowshello.dll")
+
+val isWindows = System.getProperty("os.name")
+    .startsWith("Windows", ignoreCase = true)
+
+// Конфигурация CMake
+val configureWindowsHello by tasks.registering(Exec::class) {
+    onlyIf { isWindows }
+
+    workingDir(cppDir)
+
+    commandLine(
+        "cmake",
+        "-S", ".",
+        "-B", "build",
+        "-A", "x64"
+    )
+
+    inputs.files(fileTree(cppDir) {
+        exclude("build/**")
+    })
+
+    outputs.file(File(cppBuildDir, "CMakeCache.txt"))
+}
+
+// Компиляция C++
+val buildWindowsHello by tasks.registering(Exec::class) {
+    onlyIf { isWindows }
+
+    dependsOn(configureWindowsHello)
+    workingDir(cppDir)
+
+    commandLine(
+        "cmake",
+        "--build", "build",
+        "--config", "Release"
+    )
+
+    inputs.files(fileTree(cppDir) {
+        exclude("build/**")
+    })
+
+    outputs.file(windowsHelloDll)
+}
+
+// DLL Resources
+val generatedNativeResources =
+    layout.buildDirectory.dir("generated/nativeResources")
+
+sourceSets {
+    main {
+        resources.srcDir(generatedNativeResources)
+    }
+}
+
+val copyWindowsHello by tasks.registering(Copy::class) {
+    dependsOn(buildWindowsHello)
+
+    from(windowsHelloDll)
+
+    into(
+        generatedNativeResources.map {
+            it.dir("native/windows-x64")
+        }
+    )
+}
+
+// autotests
+tasks.named("processResources") {
+    if (isWindows) {
+        dependsOn(copyWindowsHello)
+    }
+}
+
 dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.components.resources)
