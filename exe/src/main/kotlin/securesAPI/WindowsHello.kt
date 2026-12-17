@@ -30,15 +30,9 @@ object WindowsHelloManager {
 
     private external fun authenticate(hwnd: Long): Int
 
-    suspend fun isTouchIDsuccess(hwnd: Long): Boolean {
+    suspend fun isTouchIDsuccess(hwnd: Long): Int {
         return withContext(Dispatchers.IO) {
-            println("Windows Hello: HWND = 0x${hwnd.toString(16)}")
-
-            val result = authenticate(hwnd)
-
-            println("Windows Hello: result = $result")
-
-            result == 0
+            authenticate(hwnd)
         }
     }
 }
