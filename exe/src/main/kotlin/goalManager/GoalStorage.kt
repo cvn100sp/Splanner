@@ -22,16 +22,19 @@ object GoalTrashedStorage {
 }
 
 fun saveGoal(goal: Goal, mode: Int) {
-    val storage = when (mode) {
-        1 -> GoalStorage
-        2 -> GoalArchiveStorage
-        3 -> GoalTrashedStorage
-        else -> return
-    }
+    when (mode) {
+        1 -> GoalStorage.save(
+            GoalStorage.load().map { if (it.id == goal.id) goal else it }
+        )
 
-    storage.save(
-        storage.load().map { if (it.id == goal.id) goal else it }
-    )
+        2 -> GoalArchiveStorage.save(
+            GoalArchiveStorage.load().map { if (it.id == goal.id) goal else it }
+        )
+
+        3 -> GoalTrashedStorage.save(
+            GoalTrashedStorage.load().map { if (it.id == goal.id) goal else it }
+        )
+    }
 }
 
 fun archiveGoal(id: Int) {
