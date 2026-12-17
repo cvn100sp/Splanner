@@ -57,6 +57,29 @@ object GoalsDatabase {
                         )
                         """.trimIndent()
                     )
+                    // Безопасное обновление существующей базы без удаления пользовательских данных.
+                    val goalColumns = statement.executeQuery("PRAGMA table_info(goals)").use { rs ->
+                        buildSet {
+                            while (rs.next()) add(rs.getString("name"))
+                        }
+                    }
+                    if ("position" !in goalColumns) {
+                        statement.executeUpdate(
+                            "ALTER TABLE goals ADD COLUMN position INTEGER NOT NULL DEFAULT 0"
+                        )
+                        statement.executeUpdate(
+                            """
+                            UPDATE goals
+                            SET position = (
+                                SELECT COUNT(*) - 1
+                                FROM goals AS previous
+                                WHERE previous.storage_type = goals.storage_type
+                                  AND previous.rowid <= goals.rowid
+                            )
+                            """.trimIndent()
+                        )
+                    }
+
                     statement.executeUpdate(
                         """
                         CREATE TABLE IF NOT EXISTS tasks (
@@ -74,10 +97,32 @@ object GoalsDatabase {
                         )
                         """.trimIndent()
                     )
+
+                    val taskColumns = statement.executeQuery("PRAGMA table_info(tasks)").use { rs ->
+                        buildSet {
+                            while (rs.next()) add(rs.getString("name"))
+                        }
+                    }
+                    if ("position" !in taskColumns) {
+                        statement.executeUpdate(
+                            "ALTER TABLE tasks ADD COLUMN position INTEGER NOT NULL DEFAULT 0"
+                        )
+                        statement.executeUpdate(
+                            """
+                            UPDATE tasks
+                            SET position = (
+                                SELECT COUNT(*) - 1
+                                FROM tasks AS previous
+                                WHERE previous.goal_id = tasks.goal_id
+                                  AND previous.rowid <= tasks.rowid
+                            )
+                            """.trimIndent()
+                        )
+                    }
                 }
 
                 db.createStatement().use {
-                    it.execute("PRAGMA user_version = 1")
+                    it.execute("PRAGMA user_version = 2")
                 }
             }
 
