@@ -46,9 +46,6 @@ Java_com_windows_splanner_WindowsHelloManager_authenticate(
         auto result = operation.get();
         return static_cast<jint>(result);
     }
-    catch (const winrt::hresult_error&) {
-        return -1;
-    }
     catch (...) {
         return -1;
     }
