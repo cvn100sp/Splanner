@@ -48,6 +48,7 @@ private var hwnd: Long =0L
 fun main() = application {
 
     sandboxDir.mkdirs()
+    GoalsDatabase.initialize()
     SettingsProvider.initialize()
 
     Window(
