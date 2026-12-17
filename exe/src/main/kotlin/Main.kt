@@ -49,6 +49,7 @@ fun main() = application {
 
     sandboxDir.mkdirs()
     GoalsDatabase.initialize()
+    SecureGoalsDatabase.initialize()
     SettingsProvider.initialize()
 
     Window(
