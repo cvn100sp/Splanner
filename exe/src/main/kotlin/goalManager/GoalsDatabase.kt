@@ -1,6 +1,5 @@
 package com.windows.splanner
 
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
@@ -21,7 +20,6 @@ object GoalsDatabase {
 
     private val lock = Any()
     private val databaseFile = File(sandboxDir, "goals.db")
-    private val json = Json { ignoreUnknownKeys = true }
 
     @Volatile
     private var initialized = false
@@ -77,18 +75,8 @@ object GoalsDatabase {
                     )
                 }
 
-                val version = db.createStatement().use { statement ->
-                    statement.executeQuery("PRAGMA user_version").use { result ->
-                        result.next()
-                        result.getInt(1)
-                    }
-                }
-
-                if (version == 0) {
-                    migrateLegacyJson(db)
-                    db.createStatement().use {
-                        it.execute("PRAGMA user_version = 1")
-                    }
+                db.createStatement().use {
+                    it.execute("PRAGMA user_version = 1")
                 }
             }
 
@@ -101,40 +89,6 @@ object GoalsDatabase {
         return rawConnect()
     }
 
-    private fun migrateLegacyJson(db: Connection) {
-        val legacyFiles = listOf(
-            "goals.json" to ACTIVE,
-            "goals_archive.json" to ARCHIVE,
-            "goals_trashed.json" to TRASH
-        )
-
-        db.autoCommit = false
-        try {
-            for ((fileName, storageType) in legacyFiles) {
-                val file = File(sandboxDir, fileName)
-                if (!file.exists()) continue
-
-                val goals = try {
-                    json.decodeFromString<List<Goal>>(file.readText())
-                } catch (e: Exception) {
-                    throw IllegalStateException(
-                        "Не удалось импортировать $fileName. Исходный файл сохранён.",
-                        e
-                    )
-                }
-
-                goals.forEach { goal ->
-                    insertGoal(db, goal, storageType, ignoreConflict = true)
-                }
-            }
-            db.commit()
-        } catch (e: Exception) {
-            db.rollback()
-            throw e
-        } finally {
-            db.autoCommit = true
-        }
-    }
 
     fun load(storageType: Int): List<Goal> {
         requireStorageType(storageType)
@@ -230,10 +184,8 @@ object GoalsDatabase {
     private fun insertGoal(
         db: Connection,
         goal: Goal,
-        storageType: Int,
-        ignoreConflict: Boolean = false
+        storageType: Int
     ) {
-        if (ignoreConflict && goalIdExists(db, goal.id)) return
 
         db.prepareStatement(
             """
@@ -289,11 +241,6 @@ object GoalsDatabase {
         }
     }
 
-    private fun goalIdExists(db: Connection, goalId: Int): Boolean =
-        db.prepareStatement("SELECT 1 FROM goals WHERE id = ?").use { statement ->
-            statement.setInt(1, goalId)
-            statement.executeQuery().use { it.next() }
-        }
 
     fun move(id: Int, from: Int, to: Int) {
         requireStorageType(from)
