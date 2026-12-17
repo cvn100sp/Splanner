@@ -1,9 +1,10 @@
-
 package com.windows.splanner
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,12 +12,16 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
@@ -40,8 +45,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +68,14 @@ private val reportDateFormatter =
 
 private val reportTimeFormatter =
     DateTimeFormatter.ofPattern("HH:mm")
+
+private val reportNotStartedColor = Color(0xFF78909C)
+private val reportInProgressColor = Color(0xFF4285F4)
+private val reportPausedColor = Color(0xFFFFA726)
+private val reportCompletedColor = Color(0xFF43A047)
+private val reportCancelledColor = Color(0xFFE57373)
+private val reportRemainingColor = Color(0xFF9E9E9E)
+private val reportOverdueColor = Color(0xFFE53935)
 
 fun loadWallpaper(path: String): ImageBitmap {
     val stream = object {}.javaClass.getResourceAsStream(path)
@@ -91,38 +108,49 @@ fun ReportsScreen(
         mutableStateOf(false)
     }
 
-    val activeGoals = remember(goalsRefreshKey) {
-        GoalStorage.load().filter {
+    val allGoals = remember(goalsRefreshKey) {
+        GoalStorage.load()
+    }
+
+    // Левая часть сохраняет прежнюю логику: список целей, находящихся в работе.
+    val activeGoals = remember(allGoals) {
+        allGoals.filter {
             it.state == GoalState.IN_PROGRESS
         }
     }
+
     val today = LocalDate.now()
 
-    val periodGoals = when (selectedPeriod) {
-        "Последние 7 дней" -> activeGoals.filter {
-            it.deadline != null &&
-                    !it.deadline.isBefore(today.minusDays(6)) &&
-                    !it.deadline.isAfter(today)
+    // Фильтр периода оставлен совместимым с прежним экраном:
+    // учитываются дедлайны целей в выбранном диапазоне до сегодняшнего дня.
+    fun matchesSelectedPeriod(goal: Goal): Boolean =
+        when (selectedPeriod) {
+            "Последние 7 дней" -> goal.deadline != null &&
+                    !goal.deadline.isBefore(today.minusDays(6)) &&
+                    !goal.deadline.isAfter(today)
+
+            "Последние 30 дней" -> goal.deadline != null &&
+                    !goal.deadline.isBefore(today.minusDays(29)) &&
+                    !goal.deadline.isAfter(today)
+
+            "Последние 90 дней" -> goal.deadline != null &&
+                    !goal.deadline.isBefore(today.minusDays(89)) &&
+                    !goal.deadline.isAfter(today)
+
+            else -> true
         }
 
-        "Последние 30 дней" -> activeGoals.filter {
-            it.deadline != null &&
-                    !it.deadline.isBefore(today.minusDays(29)) &&
-                    !it.deadline.isAfter(today)
-        }
-
-        "Последние 90 дней" -> activeGoals.filter {
-            it.deadline != null &&
-                    !it.deadline.isBefore(today.minusDays(89)) &&
-                    !it.deadline.isAfter(today)
-        }
-
-        else -> activeGoals
-    }
+    val periodGoals = activeGoals.filter(::matchesSelectedPeriod)
 
     val goals = periodGoals.filter {
         selectedGoalId == null || it.id == selectedGoalId
     }
+
+    // Правая панель учитывает все цели из основной базы, а не только IN_PROGRESS.
+    // Архив, корзина и защищённые цели хранятся отдельно и сюда не входят.
+    val analyticsGoals = allGoals
+        .filter(::matchesSelectedPeriod)
+        .filter { selectedGoalId == null || it.id == selectedGoalId }
 
     val totalTasks = goals.sumOf {
         it.tasks.size
@@ -150,11 +178,43 @@ fun ReportsScreen(
     val wallpaperBitmap = remember(wallpaper) {
         loadWallpaper(wallpaperPath)
     }
+
     var isAscending by remember {
         mutableStateOf(false)
     }
+
     var sortMode by remember {
         mutableStateOf(GoalSort.DEFAULT)
+    }
+
+    var sortedGoals = when (sortMode) {
+        GoalSort.DEFAULT -> goals
+
+        GoalSort.TITLE ->
+            goals.sortedBy {
+                it.title.lowercase()
+            }
+
+        GoalSort.DEADLINE_ASC ->
+            goals.sortedWith(
+                compareBy<Goal> { it.deadline == null }
+                    .thenBy { it.deadline }
+            )
+
+        GoalSort.DEADLINE_DESC ->
+            goals.sortedWith(
+                compareBy<Goal> { it.deadline == null }
+                    .thenBy { it.deadline }
+            )
+
+        GoalSort.PROGRESS ->
+            goals.sortedBy {
+                it.progress
+            }
+    }
+
+    if (sortMode != GoalSort.DEFAULT && !isAscending) {
+        sortedGoals = sortedGoals.reversed()
     }
 
     Box(
@@ -200,174 +260,597 @@ fun ReportsScreen(
 
             HorizontalDivider()
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item {
-                    Box {
-                        OutlinedButton(
-                            onClick = {
-                                periodMenuExpanded = true
+                // Левая половина — существующее содержимое экрана отчётов.
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentPadding = PaddingValues(
+                        start = 4.dp,
+                        end = 4.dp,
+                        top = 6.dp,
+                        bottom = 16.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    item {
+                        Box {
+                            OutlinedButton(
+                                onClick = {
+                                    periodMenuExpanded = true
+                                }
+                            ) {
+                                Text(selectedPeriod)
                             }
-                        ) {
-                            Text(selectedPeriod)
-                        }
 
-                        DropdownMenu(
-                            expanded = periodMenuExpanded,
-                            onDismissRequest = {
-                                periodMenuExpanded = false
-                            }
-                        ) {
-                            listOf(
-                                "Последние 7 дней",
-                                "Последние 30 дней",
-                                "Последние 90 дней",
-                                "Всё время"
-                            ).forEach { period ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(period)
-                                    },
-                                    onClick = {
-                                        selectedPeriod = period
-                                        periodMenuExpanded = false
-                                    }
-                                )
+                            DropdownMenu(
+                                expanded = periodMenuExpanded,
+                                onDismissRequest = {
+                                    periodMenuExpanded = false
+                                }
+                            ) {
+                                listOf(
+                                    "Последние 7 дней",
+                                    "Последние 30 дней",
+                                    "Последние 90 дней",
+                                    "Всё время"
+                                ).forEach { period ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(period)
+                                        },
+                                        onClick = {
+                                            selectedPeriod = period
+                                            periodMenuExpanded = false
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
-                }
 
-                item {
-                    Box {
-                        OutlinedButton(
-                            onClick = {
-                                goalMenuExpanded = true
-                            }
-                        ) {
-                            Text(
-                                activeGoals.firstOrNull {
-                                    it.id == selectedGoalId
-                                }?.title ?: "Все активные цели"
-                            )
-                        }
-
-                        DropdownMenu(
-                            expanded = goalMenuExpanded,
-                            onDismissRequest = {
-                                goalMenuExpanded = false
-                            }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Все активные цели") },
+                    item {
+                        Box {
+                            OutlinedButton(
                                 onClick = {
-                                    selectedGoalId = null
+                                    goalMenuExpanded = true
+                                }
+                            ) {
+                                Text(
+                                    activeGoals.firstOrNull {
+                                        it.id == selectedGoalId
+                                    }?.title ?: "Все активные цели"
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = goalMenuExpanded,
+                                onDismissRequest = {
                                     goalMenuExpanded = false
                                 }
-                            )
-
-                            activeGoals.forEach { goal ->
+                            ) {
                                 DropdownMenuItem(
-                                    text = { Text(goal.title) },
+                                    text = { Text("Все активные цели") },
                                     onClick = {
-                                        selectedGoalId = goal.id
+                                        selectedGoalId = null
                                         goalMenuExpanded = false
                                     }
                                 )
+
+                                activeGoals.forEach { goal ->
+                                    DropdownMenuItem(
+                                        text = { Text(goal.title) },
+                                        onClick = {
+                                            selectedGoalId = goal.id
+                                            goalMenuExpanded = false
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
+
+                    item {
+                        ReportCard(title = "Общий прогресс активных целей") {
+                            val animatedProgress by animateFloatAsState(
+                                targetValue = overallProgress,
+                                animationSpec = tween(900),
+                                label = "overallProgress"
+                            )
+
+                            LinearProgressIndicator(
+                                progress = { animatedProgress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(10.dp),
+                                strokeCap = StrokeCap.Round
+                            )
+
+                            Spacer(Modifier.height(8.dp))
+
+                            Text(
+                                "${(overallProgress * 100).roundToInt()}% — " +
+                                        "$completedTasks из $totalTasks задач выполнено",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Start,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Динамика достижения целей",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Spacer(modifier = Modifier.weight(1f))
+
+                            SortDropdownMenu(
+                                selectedSort = sortMode,
+                                isAscending = isAscending,
+                                onSortSelected = { sort, ascending ->
+                                    sortMode = sort
+                                    isAscending = ascending
+                                },
+                                isEmpty = goals.isEmpty()
+                            )
+                        }
+                    }
+
+                    items(sortedGoals) { goal ->
+                        GoalReportItem(goal)
+                    }
                 }
 
-                item {
-                    ReportCard(title = "Общий прогресс активных целей") {
-                        val animatedProgress by animateFloatAsState(
-                            targetValue = overallProgress,
-                            animationSpec = tween(900),
-                            label = "overallProgress"
-                        )
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(1.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
 
-                        LinearProgressIndicator(
-                            progress = { animatedProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(10.dp),
-                            strokeCap = StrokeCap.Round
-                        )
+                // Правая половина — сводная аналитика по выбранному периоду и цели.
+                AnalyticsPanel(
+                    goals = analyticsGoals,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
+        }
+    }
+}
 
-                        Spacer(Modifier.height(8.dp))
+private data class ReportSlice(
+    val label: String,
+    val value: Int,
+    val color: Color
+)
 
+@Composable
+private fun AnalyticsPanel(
+    goals: List<Goal>,
+    modifier: Modifier = Modifier
+) {
+    val statistics = calculateStatistics(goals)
+
+    val goalStateSlices = listOf(
+        ReportSlice(
+            "Не начаты",
+            goals.count { it.state == GoalState.NOT_STARTED },
+            reportNotStartedColor
+        ),
+        ReportSlice(
+            "В процессе",
+            goals.count { it.state == GoalState.IN_PROGRESS },
+            reportInProgressColor
+        ),
+        ReportSlice(
+            "Приостановлены",
+            goals.count { it.state == GoalState.PAUSED },
+            reportPausedColor
+        ),
+        ReportSlice(
+            "Завершены",
+            goals.count { it.state == GoalState.COMPLETED },
+            reportCompletedColor
+        ),
+        ReportSlice(
+            "Отменены",
+            goals.count { it.state == GoalState.CANCELLED },
+            reportCancelledColor
+        )
+    )
+
+    val taskSlices = listOf(
+        ReportSlice(
+            "Выполнено",
+            statistics.completedTasks,
+            reportCompletedColor
+        ),
+        ReportSlice(
+            "Осталось",
+            statistics.pendingTasks,
+            reportRemainingColor
+        )
+    )
+
+    val taskCompletionPercent =
+        if (statistics.totalTasks == 0) 0
+        else (statistics.completedTasks * 100f / statistics.totalTasks).roundToInt()
+
+    Column(
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Аналитика",
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+
+            Text(
+                "${goals.size} целей",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 4.dp,
+                end = 4.dp,
+                bottom = 16.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    MetricCard(
+                        title = "Всего целей",
+                        value = statistics.totalGoals.toString(),
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    MetricCard(
+                        title = "Активные",
+                        value = statistics.activeGoals.toString(),
+                        accent = reportInProgressColor,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            item {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    MetricCard(
+                        title = "Задач выполнено",
+                        value = "${statistics.completedTasks} / ${statistics.totalTasks}",
+                        accent = reportCompletedColor,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    MetricCard(
+                        title = "Просрочено задач",
+                        value = statistics.overdueTasks.toString(),
+                        accent = reportOverdueColor,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            item {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    MetricCard(
+                        title = "Завершённые цели",
+                        value = statistics.completedGoals.toString(),
+                        accent = reportCompletedColor,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    MetricCard(
+                        title = "Просроченные цели",
+                        value = statistics.overdueGoals.toString(),
+                        accent = reportOverdueColor,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            item {
+                DonutSummaryCard(
+                    title = "Выполнение задач",
+                    slices = taskSlices,
+                    centerValue = "$taskCompletionPercent%",
+                    centerLabel = "выполнено",
+                    emptyMessage = "Задач пока нет"
+                )
+            }
+
+            item {
+                DonutSummaryCard(
+                    title = "Распределение целей по статусам",
+                    slices = goalStateSlices,
+                    centerValue = statistics.totalGoals.toString(),
+                    centerLabel = "всего целей",
+                    emptyMessage = "Целей за выбранный период нет"
+                )
+            }
+
+            item {
+                ReportCard(title = "Прогресс по целям") {
+                    if (goals.isEmpty()) {
                         Text(
-                            "${(overallProgress * 100).roundToInt()}% — " +
-                                    "$completedTasks из $totalTasks задач выполнено",
+                            "Нет данных для отображения",
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    } else {
+                        goals.sortedByDescending { it.progress }
+                            .take(8)
+                            .forEach { goal ->
+                                GoalProgressBar(goal)
+                            }
                     }
                 }
+            }
 
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Start,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "Динамика достижения целей",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
+            item {
+                Text(
+                    "Статистика рассчитана по текущему состоянию основной базы целей. " +
+                            "История изменения прогресса пока не записывается.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 6.dp)
+                )
+            }
+        }
+    }
+}
 
-                        SortDropdownMenu(
-                            selectedSort = sortMode,
-                            isAscending = isAscending,
-                            onSortSelected = { sort, ascending ->
-                                sortMode = sort
-                                isAscending = ascending
-                            },
-                            isEmpty = goals.isEmpty()
-                        )
+@Composable
+private fun MetricCard(
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    accent: Color = MaterialTheme.colorScheme.primary
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                value,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
+                color = accent
+            )
+
+            Text(
+                title,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun DonutSummaryCard(
+    title: String,
+    slices: List<ReportSlice>,
+    centerValue: String,
+    centerLabel: String,
+    emptyMessage: String
+) {
+    ReportCard(title = title) {
+        if (slices.sumOf { it.value } == 0) {
+            Text(
+                emptyMessage,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DonutChart(
+                    slices = slices,
+                    centerValue = centerValue,
+                    centerLabel = centerLabel,
+                    modifier = Modifier.size(132.dp)
+                )
+
+                Spacer(Modifier.width(14.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    slices.forEach { slice ->
+                        LegendItem(slice)
                     }
-                }
-
-                var sortedGoals = when (sortMode) {
-                    GoalSort.DEFAULT -> goals
-
-                    GoalSort.TITLE ->
-                        goals.sortedBy {
-                            it.title.lowercase()
-                        }
-
-                    GoalSort.DEADLINE_ASC ->
-                        goals.sortedWith(
-                            compareBy<Goal> { it.deadline == null }
-                                .thenBy { it.deadline }
-                        )
-
-                    GoalSort.DEADLINE_DESC ->
-                        goals.sortedWith(
-                            compareBy<Goal> { it.deadline == null }
-                                .thenBy { it.deadline }
-                        )
-
-                    GoalSort.PROGRESS ->
-                        goals.sortedBy {
-                            it.progress
-                        }
-                }
-                if (sortMode != GoalSort.DEFAULT && !isAscending) {
-                    sortedGoals = sortedGoals.reversed()
-                }
-
-                items(sortedGoals) { goal ->
-                    GoalReportItem(goal)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun DonutChart(
+    slices: List<ReportSlice>,
+    centerValue: String,
+    centerLabel: String,
+    modifier: Modifier = Modifier
+) {
+    val total = slices.sumOf { it.value }
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val centerColor = MaterialTheme.colorScheme.onSurface
+    val captionColor = MaterialTheme.colorScheme.onSurfaceVariant
+
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            val strokeWidth = size.minDimension * 0.16f
+            val diameter = size.minDimension - strokeWidth
+            val topLeft = Offset(
+                x = (size.width - diameter) / 2f,
+                y = (size.height - diameter) / 2f
+            )
+            val arcSize = Size(diameter, diameter)
+
+            if (total == 0) {
+                drawArc(
+                    color = trackColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokeWidth)
+                )
+            } else {
+                var startAngle = -90f
+
+                slices.filter { it.value > 0 }.forEach { slice ->
+                    val sweepAngle = 360f * slice.value / total
+
+                    drawArc(
+                        color = slice.color,
+                        startAngle = startAngle,
+                        sweepAngle = sweepAngle,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokeWidth)
+                    )
+
+                    startAngle += sweepAngle
+                }
+            }
+        }
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                centerValue,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold,
+                color = centerColor
+            )
+
+            Text(
+                centerLabel,
+                fontSize = 10.sp,
+                color = captionColor
+            )
+        }
+    }
+}
+
+@Composable
+private fun LegendItem(slice: ReportSlice) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(9.dp)
+                .clip(CircleShape)
+                .background(slice.color)
+        )
+
+        Spacer(Modifier.width(7.dp))
+
+        Text(
+            slice.label,
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+
+        Text(
+            slice.value.toString(),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun GoalProgressBar(goal: Goal) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = goal.progress.coerceIn(0f, 1f),
+        animationSpec = tween(750),
+        label = "analyticsGoalProgress"
+    )
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                goal.title,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
+            )
+
+            Text(
+                "${(goal.progress * 100).roundToInt()}%",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        LinearProgressIndicator(
+            progress = { animatedProgress },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp),
+            strokeCap = StrokeCap.Round
+        )
+    }
+
+    Spacer(Modifier.height(10.dp))
 }
 
 @Composable
