@@ -50,11 +50,8 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
     var selectedCategoryId by remember { mutableStateOf<Int?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var showCategoryDialog by remember { mutableStateOf(false) }
-    var showGoalDialog by remember { mutableStateOf(false) }
-    var editingEntry by remember { mutableStateOf<SecureGoalEntry?>(null) }
+    var selectedEntry by remember { mutableStateOf<SecureGoalEntry?>(null) }
     var categoryName by remember { mutableStateOf("") }
-    var goalTitle by remember { mutableStateOf("") }
-    var goalDescription by remember { mutableStateOf("") }
 
     val categories = remember(refreshKey) { SecureGoalStorage.loadCategories() }
     val entries = remember(refreshKey, selectedCategoryId) {
@@ -218,7 +215,20 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                     )
                 }
 
-                if (visibleEntries.isEmpty()) {
+                if (selectedEntry != null) {
+                    val entry = selectedEntry!!
+                    secure_task_foreground_window(
+                        initialGoal = entry.goal,
+                        categoryId = entry.categoryId,
+                        onBack = {
+                            selectedEntry = null
+                            refreshKey++
+                        },
+                        onSaved = {
+                            refreshKey++
+                        }
+                    )
+                } else if (visibleEntries.isEmpty()) {
                     Box(
                         Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
@@ -245,10 +255,7 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                                     UX.GoalCard(
                                         goal = entry.goal,
                                         onClick = {
-                                            editingEntry = entry
-                                            goalTitle = entry.goal.title
-                                            goalDescription = entry.goal.description
-                                            showGoalDialog = true
+                                            selectedEntry = entry
                                         },
                                         onStateChange = { newState ->
                                             if (newState == GoalState.COMPLETED &&
@@ -317,57 +324,4 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
         )
     }
 
-    if (showGoalDialog) {
-        AlertDialog(
-            onDismissRequest = { showGoalDialog = false },
-            title = {
-                Text(if (editingEntry == null) "Новая защищённая цель" else "Изменить цель")
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = goalTitle,
-                        onValueChange = { goalTitle = it },
-                        label = { Text("Название цели") },
-                        singleLine = true
-                    )
-                    OutlinedTextField(
-                        value = goalDescription,
-                        onValueChange = { goalDescription = it },
-                        label = { Text("Описание") },
-                        minLines = 2,
-                        maxLines = 5
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = goalTitle.isNotBlank(),
-                    onClick = {
-                        val old = editingEntry
-                        val goal = if (old == null) {
-                            Goal(
-                                id = SecureGoalStorage.nextGoalId(),
-                                title = goalTitle.trim(),
-                                description = goalDescription.trim()
-                            )
-                        } else {
-                            old.goal.copy(
-                                title = goalTitle.trim(),
-                                description = goalDescription.trim()
-                            )
-                        }
-                        SecureGoalStorage.save(goal, old?.categoryId ?: selectedCategoryId)
-                        showGoalDialog = false
-                        refreshKey++
-                    }
-                ) { Text("Сохранить") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showGoalDialog = false }) {
-                    Text("Отмена")
-                }
-            }
-        )
-    }
 }
