@@ -233,11 +233,11 @@ object GoalsDatabase {
         storageType: Int,
         ignoreConflict: Boolean = false
     ) {
-        val conflictClause = if (ignoreConflict) "OR IGNORE" else ""
+        if (ignoreConflict && goalIdExists(db, goal.id)) return
 
         db.prepareStatement(
             """
-            INSERT $conflictClause INTO goals(
+            INSERT INTO goals(
                 id, title, description, deadline, deadline_time, state, storage_type
             )
             VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -259,9 +259,6 @@ object GoalsDatabase {
             statement.setInt(7, storageType)
             statement.executeUpdate()
         }
-
-        // При миграции конфликтующая запись не должна перезаписывать задачи.
-        if (ignoreConflict && !goalExistsInStorage(db, goal.id, storageType)) return
 
         db.prepareStatement("DELETE FROM tasks WHERE goal_id = ?").use { statement ->
             statement.setInt(1, goal.id)
@@ -292,16 +289,9 @@ object GoalsDatabase {
         }
     }
 
-    private fun goalExistsInStorage(
-        db: Connection,
-        goalId: Int,
-        storageType: Int
-    ): Boolean =
-        db.prepareStatement(
-            "SELECT 1 FROM goals WHERE id = ? AND storage_type = ?"
-        ).use { statement ->
+    private fun goalIdExists(db: Connection, goalId: Int): Boolean =
+        db.prepareStatement("SELECT 1 FROM goals WHERE id = ?").use { statement ->
             statement.setInt(1, goalId)
-            statement.setInt(2, storageType)
             statement.executeQuery().use { it.next() }
         }
 
