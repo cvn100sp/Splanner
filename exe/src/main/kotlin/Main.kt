@@ -129,7 +129,7 @@ private fun AppNavHost(navController: NavHostController) {
                 }
 
                 0 -> {
-                    TrustedFolderScreen(
+                    TrustedFolderActivity(
                         onBack = {
                             navController.popBackStack()
                         }
