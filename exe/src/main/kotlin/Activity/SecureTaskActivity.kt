@@ -101,6 +101,14 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
+private val secureTimeFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("HH:mm")
+
+private fun secureGetDeadlineDateTime(
+    date: LocalDate?,
+    time: LocalTime?
+): LocalDateTime? = date?.atTime(time ?: LocalTime.of(12, 0))
+
 @Composable
 fun secure_task_foreground_window(
     initialGoal: Goal,
@@ -401,7 +409,7 @@ fun secure_task_foreground_window(
                             }
 
                             goal.tasks.any { task ->
-                                val taskDeadline = getDeadlineDateTime(
+                                val taskDeadline = secureGetDeadlineDateTime(
                                     task.deadline,
                                     task.deadlineTime
                                 )
@@ -443,7 +451,7 @@ fun secure_task_foreground_window(
                     enabled = goal.deadline != null
                 ) {
                     Text(
-                        "Время: ${goalTime.format(timeFormatter)}"
+                        "Время: ${goalTime.format(secureTimeFormatter)}"
                     )
                 }
 
