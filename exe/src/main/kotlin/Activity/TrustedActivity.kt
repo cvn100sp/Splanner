@@ -24,8 +24,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -52,8 +52,6 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
     var showGoalDialog by remember { mutableStateOf(false) }
     var selectedEntry by remember { mutableStateOf<SecureGoalEntry?>(null) }
     var categoryName by remember { mutableStateOf("") }
-    var goalTitle by remember { mutableStateOf("") }
-    var goalDescription by remember { mutableStateOf("") }
 
     val categories = remember(refreshKey) { SecureGoalStorage.loadCategories() }
     val entries = remember(refreshKey, selectedCategoryId) {
@@ -209,8 +207,6 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                         "Создать",
                         Icons.Default.Add,
                         onClick = {
-                            goalTitle = ""
-                            goalDescription = ""
                             showGoalDialog = true
                         }
                     )
@@ -293,7 +289,16 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
 
     if (showGoalDialog) {
         AddGoalDialog(
-            onDismiss = { showGoalDialog = false }
+            dialogTitle = "Новая защищённая цель",
+            onDismiss = { showGoalDialog = false },
+            onCreate = { draft ->
+                val secureGoal = draft.copy(
+                    id = SecureGoalStorage.nextGoalId()
+                )
+                SecureGoalStorage.save(secureGoal, selectedCategoryId)
+                refreshKey++
+                showMessage("Защищённая цель создана")
+            }
         )
     }
 

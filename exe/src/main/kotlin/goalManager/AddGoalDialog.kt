@@ -54,7 +54,9 @@ private fun defaultTimeForDate(
 
 @Composable
 fun AddGoalDialog(
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    dialogTitle: String = "Новая цель",
+    onCreate: ((Goal) -> Unit)? = null
 ) {
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
@@ -75,7 +77,7 @@ fun AddGoalDialog(
         onDismissRequest = onDismiss,
 
         title = {
-            Text("Новая цель")
+            Text(dialogTitle)
         },
 
         text = {
@@ -545,12 +547,13 @@ fun AddGoalDialog(
                         tasks = tasks.toList()
                     )
 
-                    GoalStorage.save(
-                        GoalStorage.load() + goal
-                    )
-
-                    goalsRefreshKey++
-                    showMessage("Задача создана")
+                    if (onCreate != null) {
+                        onCreate(goal)
+                    } else {
+                        GoalStorage.save(GoalStorage.load() + goal)
+                        goalsRefreshKey++
+                        showMessage("Задача создана")
+                    }
                     onDismiss()
                 },
                 enabled = title.isNotBlank()
