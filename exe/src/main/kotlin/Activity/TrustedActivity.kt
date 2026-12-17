@@ -50,8 +50,11 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
     var selectedCategoryId by remember { mutableStateOf<Int?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var showCategoryDialog by remember { mutableStateOf(false) }
+    var showGoalDialog by remember { mutableStateOf(false) }
     var selectedEntry by remember { mutableStateOf<SecureGoalEntry?>(null) }
     var categoryName by remember { mutableStateOf("") }
+    var goalTitle by remember { mutableStateOf("") }
+    var goalDescription by remember { mutableStateOf("") }
 
     val categories = remember(refreshKey) { SecureGoalStorage.loadCategories() }
     val entries = remember(refreshKey, selectedCategoryId) {
@@ -156,7 +159,7 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                     .weight(1f)
                     .padding(horizontal = 18.dp)
             ) {
-                Row(
+                if (selectedEntry == null) Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(UX.HeaderDpVal)
@@ -207,7 +210,6 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                         "Создать",
                         Icons.Default.Add,
                         onClick = {
-                            editingEntry = null
                             goalTitle = ""
                             goalDescription = ""
                             showGoalDialog = true
@@ -288,6 +290,50 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showGoalDialog) {
+        AlertDialog(
+            onDismissRequest = { showGoalDialog = false },
+            title = { Text("Новая защищённая цель") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = goalTitle,
+                        onValueChange = { goalTitle = it },
+                        label = { Text("Название цели") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = goalDescription,
+                        onValueChange = { goalDescription = it },
+                        label = { Text("Описание") },
+                        minLines = 2,
+                        maxLines = 5
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = goalTitle.isNotBlank(),
+                    onClick = {
+                        val goal = Goal(
+                            id = SecureGoalStorage.nextGoalId(),
+                            title = goalTitle.trim(),
+                            description = goalDescription.trim()
+                        )
+                        SecureGoalStorage.save(goal, selectedCategoryId)
+                        showGoalDialog = false
+                        refreshKey++
+                    }
+                ) { Text("Создать") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGoalDialog = false }) {
+                    Text("Отмена")
+                }
+            }
+        )
     }
 
     if (showCategoryDialog) {
