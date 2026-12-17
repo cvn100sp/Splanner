@@ -122,7 +122,7 @@ fun showMessage(message: String) {
 }
 
 @Composable
-fun MainScreen(onBack: () -> Unit) {
+fun MainScreen(onBack: () -> Unit, onSecureIntent: ()-> Unit) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -247,6 +247,15 @@ fun MainScreen(onBack: () -> Unit) {
                     ) {
                         currentSelection = 3
                         currentTaskWindow = null
+                    }
+                    Spacer(modifier=Modifier.weight(1f))
+
+                    UX.SectionButton(
+                        "Trusted folder",
+                        MaterialTheme.colorScheme.primary,
+                        true
+                    ){
+                        onSecureIntent()
                     }
                 }
             }
