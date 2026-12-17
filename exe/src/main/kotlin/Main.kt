@@ -46,7 +46,9 @@ private object Routes {
 }
 private var hwnd: Long =0L
 fun main() = application {
+
     sandboxDir.mkdirs()
+    SettingsProvider.initialize()
 
     Window(
         onCloseRequest = ::exitApplication,
@@ -134,7 +136,7 @@ private fun AppNavHost(navController: NavHostController) {
 
                 1 -> {
                     AuthenticationErrorScreen(
-                        message = "Устройство Windows Hello недоступно",
+                        message = "Windows Hello не настроен для этого пользователя",
                         onBack = { navController.popBackStack() }
                     )
                 }
