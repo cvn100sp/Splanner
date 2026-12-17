@@ -51,6 +51,7 @@ object GoalsDatabase {
                             deadline TEXT,
                             deadline_time TEXT,
                             state INTEGER NOT NULL,
+                            position INTEGER NOT NULL DEFAULT 0,
                             storage_type INTEGER NOT NULL
                                 CHECK (storage_type IN (1, 2, 3))
                         )
@@ -101,7 +102,7 @@ object GoalsDatabase {
                 SELECT id, title, description, deadline, deadline_time, state
                 FROM goals
                 WHERE storage_type = ?
-                ORDER BY rowid
+                ORDER BY position, id
                 """.trimIndent()
             ).use { statement ->
                 statement.setInt(1, storageType)
@@ -167,8 +168,8 @@ object GoalsDatabase {
                     statement.executeUpdate()
                 }
 
-                goals.forEach { goal ->
-                    insertGoal(db, goal, storageType)
+                goals.forEachIndexed { index, goal ->
+                    insertGoal(db, goal, storageType, index)
                 }
 
                 db.commit()
@@ -184,22 +185,24 @@ object GoalsDatabase {
     private fun insertGoal(
         db: Connection,
         goal: Goal,
-        storageType: Int
+        storageType: Int,
+        position: Int
     ) {
 
         db.prepareStatement(
             """
             INSERT INTO goals(
-                id, title, description, deadline, deadline_time, state, storage_type
+                id, title, description, deadline, deadline_time, state, storage_type, position
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 title = excluded.title,
                 description = excluded.description,
                 deadline = excluded.deadline,
                 deadline_time = excluded.deadline_time,
                 state = excluded.state,
-                storage_type = excluded.storage_type
+                storage_type = excluded.storage_type,
+                position = excluded.position
             """.trimIndent()
         ).use { statement ->
             statement.setInt(1, goal.id)
@@ -209,6 +212,7 @@ object GoalsDatabase {
             statement.setString(5, goal.deadlineTime?.toString())
             statement.setInt(6, goal.state)
             statement.setInt(7, storageType)
+            statement.setInt(8, position)
             statement.executeUpdate()
         }
 
@@ -248,11 +252,20 @@ object GoalsDatabase {
 
         connect().use { db ->
             db.prepareStatement(
-                "UPDATE goals SET storage_type = ? WHERE id = ? AND storage_type = ?"
+                """
+                UPDATE goals
+                SET storage_type = ?,
+                    position = COALESCE(
+                        (SELECT MAX(position) + 1 FROM goals WHERE storage_type = ?),
+                        0
+                    )
+                WHERE id = ? AND storage_type = ?
+                """.trimIndent()
             ).use { statement ->
                 statement.setInt(1, to)
-                statement.setInt(2, id)
-                statement.setInt(3, from)
+                statement.setInt(2, to)
+                statement.setInt(3, id)
+                statement.setInt(4, from)
                 statement.executeUpdate()
             }
         }
@@ -264,10 +277,19 @@ object GoalsDatabase {
 
         connect().use { db ->
             db.prepareStatement(
-                "UPDATE goals SET storage_type = ? WHERE storage_type = ?"
+                """
+                UPDATE goals
+                SET storage_type = ?,
+                    position = position + COALESCE(
+                        (SELECT MAX(position) + 1 FROM goals WHERE storage_type = ?),
+                        0
+                    )
+                WHERE storage_type = ?
+                """.trimIndent()
             ).use { statement ->
                 statement.setInt(1, to)
-                statement.setInt(2, from)
+                statement.setInt(2, to)
+                statement.setInt(3, from)
                 statement.executeUpdate()
             }
         }
