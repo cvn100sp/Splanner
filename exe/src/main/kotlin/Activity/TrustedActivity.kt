@@ -1,6 +1,5 @@
 package com.windows.splanner
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -293,46 +292,8 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
     }
 
     if (showGoalDialog) {
-        AlertDialog(
-            onDismissRequest = { showGoalDialog = false },
-            title = { Text("Новая защищённая цель") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = goalTitle,
-                        onValueChange = { goalTitle = it },
-                        label = { Text("Название цели") },
-                        singleLine = true
-                    )
-                    OutlinedTextField(
-                        value = goalDescription,
-                        onValueChange = { goalDescription = it },
-                        label = { Text("Описание") },
-                        minLines = 2,
-                        maxLines = 5
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = goalTitle.isNotBlank(),
-                    onClick = {
-                        val goal = Goal(
-                            id = SecureGoalStorage.nextGoalId(),
-                            title = goalTitle.trim(),
-                            description = goalDescription.trim()
-                        )
-                        SecureGoalStorage.save(goal, selectedCategoryId)
-                        showGoalDialog = false
-                        refreshKey++
-                    }
-                ) { Text("Создать") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showGoalDialog = false }) {
-                    Text("Отмена")
-                }
-            }
+        AddGoalDialog(
+            onDismiss = { showGoalDialog = false }
         )
     }
 
