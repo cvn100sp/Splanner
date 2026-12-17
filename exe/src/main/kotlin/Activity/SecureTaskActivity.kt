@@ -475,7 +475,7 @@ fun secure_task_foreground_window(
                                     }
 
                                     goal.tasks.any { task ->
-                                        val taskDeadline = getDeadlineDateTime(
+                                        val taskDeadline = secureGetDeadlineDateTime(
                                             task.deadline,
                                             task.deadlineTime
                                         )
@@ -892,7 +892,7 @@ fun secure_task_foreground_window(
                                             editedGoal.tasks
                                                 .getOrNull(taskIndex - 1)
                                                 ?.let {
-                                                    getDeadlineDateTime(
+                                                    secureGetDeadlineDateTime(
                                                         it.deadline,
                                                         it.deadlineTime
                                                     )
@@ -902,14 +902,14 @@ fun secure_task_foreground_window(
                                             editedGoal.tasks
                                                 .getOrNull(taskIndex + 1)
                                                 ?.let {
-                                                    getDeadlineDateTime(
+                                                    secureGetDeadlineDateTime(
                                                         it.deadline,
                                                         it.deadlineTime
                                                     )
                                                 }
 
                                         val goalDeadline =
-                                            getDeadlineDateTime(
+                                            secureGetDeadlineDateTime(
                                                 editedGoal.deadline,
                                                 editedGoal.deadlineTime
                                             )
@@ -985,7 +985,7 @@ fun secure_task_foreground_window(
                                     enabled = currentTask?.deadline != null
                                 ) {
                                     Text(
-                                        "Время: ${taskTime.format(timeFormatter)}"
+                                        "Время: ${taskTime.format(secureTimeFormatter)}"
                                     )
                                 }
 
@@ -1010,7 +1010,7 @@ fun secure_task_foreground_window(
                                                 val previousDeadline = editedGoal.tasks
                                                     .getOrNull(taskIndex - 1)
                                                     ?.let {
-                                                        getDeadlineDateTime(
+                                                        secureGetDeadlineDateTime(
                                                             it.deadline,
                                                             it.deadlineTime
                                                         )
@@ -1019,13 +1019,13 @@ fun secure_task_foreground_window(
                                                 val nextDeadline = editedGoal.tasks
                                                     .getOrNull(taskIndex + 1)
                                                     ?.let {
-                                                        getDeadlineDateTime(
+                                                        secureGetDeadlineDateTime(
                                                             it.deadline,
                                                             it.deadlineTime
                                                         )
                                                     }
 
-                                                val goalDeadline = getDeadlineDateTime(
+                                                val goalDeadline = secureGetDeadlineDateTime(
                                                     editedGoal.deadline,
                                                     editedGoal.deadlineTime
                                                 )
@@ -1084,7 +1084,7 @@ fun secure_task_foreground_window(
                                 text = task.deadline?.let { date ->
                                     "$date ${
                                         task.deadlineTime?.format(
-                                            timeFormatter
+                                            secureTimeFormatter
                                         ) ?: "12:00"
                                     }"
                                 } ?: "Не установлен",
