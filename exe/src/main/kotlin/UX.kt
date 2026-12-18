@@ -1,17 +1,17 @@
 
 package com.windows.splanner
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,18 +46,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.alexzhirkevich.compottie.LottieComposition
+import io.github.alexzhirkevich.compottie.LottieCompositionSpec
+import io.github.alexzhirkevich.compottie.rememberLottieAnimatable
+import io.github.alexzhirkevich.compottie.rememberLottieComposition
+import io.github.alexzhirkevich.compottie.rememberLottiePainter
+import kotlinx.coroutines.launch
 import java.awt.image.BufferedImage
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -117,67 +124,102 @@ object UX {
             }
         }
     }
+    @OptIn(ExperimentalFoundationApi::class)
     @Composable
     fun TrustedFolderButton(
-        onClick: () -> Unit
+        authenticate: suspend () -> Int,
+        onAuthorized: () -> Unit,
+        onAuthenticationFailed: (Int) -> Unit
     ) {
+        val scope = rememberCoroutineScope()
+        var isBusy by remember { mutableStateOf(false) }
         val interactionSource = remember { MutableInteractionSource() }
-
-        val hovered by interactionSource.collectIsHoveredAsState()
-        val pressed by interactionSource.collectIsPressedAsState()
-
-        val scale by animateFloatAsState(
-            targetValue = when {
-                pressed -> 0.96f
-                hovered -> 1.035f
-                else -> 1f
-            },
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMedium
-            ),
-            label = "trustedFolderScale"
+        val isHovered by interactionSource.collectIsHoveredAsState()
+        val hoverProgress by animateFloatAsState(
+            targetValue = if (isHovered && !isBusy) 1f else 0f,
+            animationSpec = tween(durationMillis = 180),
+            label = "trustedFolderHoverScale"
         )
 
-        Button(
-            onClick = onClick,
-            interactionSource = interactionSource,
-            modifier = Modifier
-                .width(MenuDpVal - 40.dp)
-                .height(50.dp)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                },
-            shape = RoundedCornerShape(50.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 2.dp,
-                hoveredElevation = 7.dp,
-                pressedElevation = 1.dp
-            ),
-            contentPadding = PaddingValues(horizontal = 18.dp)
+        val animationJson = remember {
+            UX::class.java.getResourceAsStream("/Lottie/AppleBiometrics.json")
+                ?.bufferedReader()
+                ?.use { it.readText() }
+                ?: error("AppleBiometrics.json not found in resources")
+        }
+        val compositionResult = rememberLottieComposition {
+            LottieCompositionSpec.JsonString(animationJson)
+        }
+        val composition by compositionResult
+        val lottieAnimatable = rememberLottieAnimatable()
+
+        TooltipArea(
+            tooltip = {
+                Card(
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                ) {
+                    Text(
+                        text = if (isBusy) {
+                            "Выполняется авторизация..."
+                        } else {
+                            "Открыть защищённую папку"
+                        },
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 8.dp
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            delayMillis = 500
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+            Box(
+                modifier = Modifier
+                    .width(220.dp)
+                    .height(185.dp)
+                    .graphicsLayer {
+                        val scale = 1f + 0.04f * hoverProgress
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .clickable(
+                        indication = null,
+                        interactionSource = interactionSource,
+                        enabled = !isBusy
+                    ) {
+                        scope.launch {
+                            isBusy = true
+                            val result = runCatching { authenticate() }.getOrElse { -1 }
+
+                            if (result == 0) {
+                                val readyComposition = compositionResult.await()
+                                lottieAnimatable.animate(
+                                    composition = readyComposition,
+                                    iterations = 1
+                                )
+                                onAuthorized()
+                            } else {
+                                isBusy = false
+                                onAuthenticationFailed(result)
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = null,
-                    modifier = Modifier.size(19.dp)
-                )
-
-                Spacer(Modifier.width(10.dp))
-
-                Text(
-                    text = "Trusted Folder",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
+                Image(
+                    painter = rememberLottiePainter(
+                        composition = composition,
+                        progress = { lottieAnimatable.progress }
+                    ),
+                    contentDescription = "Trusted Folder — Windows Hello",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
                 )
             }
         }
