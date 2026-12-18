@@ -116,6 +116,18 @@ private fun getDeadlineDateTime(
     return date?.atTime(time ?: LocalTime.of(12, 0))
 }
 
+
+fun openGoalFromNotification(goalId: Int) {
+    val goal = GoalStorage.load().firstOrNull { it.id == goalId } ?: run {
+        showMessage("Связанная цель больше не существует")
+        return
+    }
+    currentTaskWindow = goal
+    currentTaskWindowMode = 1
+    currentSelection = 0
+    goalsRefreshKey++
+}
+
 fun showMessage(message: String) {
     appMessage?.invoke(message) ?: println(message)
 }
