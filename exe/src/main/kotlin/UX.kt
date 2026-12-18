@@ -59,6 +59,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.alexzhirkevich.compottie.LottieComposition
 import io.github.alexzhirkevich.compottie.LottieCompositionSpec
 import io.github.alexzhirkevich.compottie.rememberLottieAnimatable
 import io.github.alexzhirkevich.compottie.rememberLottieComposition
@@ -169,13 +170,13 @@ object UX {
                     val result = runCatching { authenticate() }.getOrElse { -1 }
 
                     if (result == 0) {
-                        runCatching {
-                            val readyComposition = compositionResult.await()
-                            lottieAnimatable.animate(
-                                composition = readyComposition,
-                                iterations = 1
-                            )
-                        }
+                        val readyComposition = compositionResult.await()
+
+                        lottieAnimatable.animate(
+                            composition = readyComposition,
+                            iterations = 1
+                        )
+
                         onAuthorized()
                     } else {
                         isBusy = false
