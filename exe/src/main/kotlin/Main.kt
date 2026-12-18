@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
@@ -77,6 +78,17 @@ private fun AppNavHost(navController: NavHostController) {
     ) {
         composable(Routes.STARTUP) {
             post_all()
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                WelcomeAnimation(
+                    modifier = Modifier.size(260.dp)
+                )
+
+                Text("Splanner")
+            }
             StartupScreen(
                 onContinue = {
                     navController.navigate(Routes.MAIN)
