@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +59,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.alexzhirkevich.compottie.LottieCompositionSpec
+import io.github.alexzhirkevich.compottie.rememberLottieAnimatable
+import io.github.alexzhirkevich.compottie.rememberLottieComposition
+import io.github.alexzhirkevich.compottie.rememberLottiePainter
+import kotlinx.coroutines.launch
 import java.awt.image.BufferedImage
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -119,9 +125,24 @@ object UX {
     }
     @Composable
     fun TrustedFolderButton(
-        onClick: () -> Unit
+        authenticate: suspend () -> Int,
+        onAuthorized: () -> Unit,
+        onAuthenticationFailed: (Int) -> Unit
     ) {
         val interactionSource = remember { MutableInteractionSource() }
+        val scope = rememberCoroutineScope()
+        var isBusy by remember { mutableStateOf(false) }
+
+        val animationJson = remember {
+            UX::class.java.getResourceAsStream("/Lottie/AppleBiometrics.json")
+                ?.bufferedReader()
+                ?.use { it.readText() }
+                ?: error("AppleBiometrics.json not found in resources")
+        }
+        val composition by rememberLottieComposition {
+            LottieCompositionSpec.JsonString(animationJson)
+        }
+        val lottieAnimatable = rememberLottieAnimatable()
 
         val hovered by interactionSource.collectIsHoveredAsState()
         val pressed by interactionSource.collectIsPressedAsState()
@@ -140,41 +161,67 @@ object UX {
         )
 
         Button(
-            onClick = onClick,
+            onClick = {
+                if (isBusy) return@Button
+                scope.launch {
+                    isBusy = true
+                    val result = runCatching { authenticate() }.getOrElse { -1 }
+
+                    if (result == 0) {
+                        composition?.let {
+                            lottieAnimatable.animate(
+                                composition = it,
+                                iterations = 1
+                            )
+                        }
+                        onAuthorized()
+                    } else {
+                        isBusy = false
+                        onAuthenticationFailed(result)
+                    }
+                }
+            },
+            enabled = !isBusy,
             interactionSource = interactionSource,
             modifier = Modifier
                 .width(MenuDpVal - 40.dp)
-                .height(50.dp)
+                .height(54.dp)
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
                 },
             shape = RoundedCornerShape(50.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                containerColor = Color(0xFF101114),
+                contentColor = Color.White,
+                disabledContainerColor = Color(0xFF101114),
+                disabledContentColor = Color.White.copy(alpha = 0.72f)
             ),
             elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 2.dp,
-                hoveredElevation = 7.dp,
-                pressedElevation = 1.dp
+                defaultElevation = 3.dp,
+                hoveredElevation = 8.dp,
+                pressedElevation = 1.dp,
+                disabledElevation = 3.dp
             ),
-            contentPadding = PaddingValues(horizontal = 18.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = null,
-                    modifier = Modifier.size(19.dp)
+                Image(
+                    painter = rememberLottiePainter(
+                        composition = composition,
+                        progress = { lottieAnimatable.progress }
+                    ),
+                    contentDescription = "Windows Hello",
+                    modifier = Modifier.size(width = 38.dp, height = 34.dp)
                 )
 
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(9.dp))
 
                 Text(
-                    text = "Trusted Folder",
+                    text = if (isBusy) "Проверка..." else "Trusted Folder",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1
