@@ -3,7 +3,6 @@ package com.windows.splanner
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -11,8 +10,6 @@ import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,7 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -148,11 +144,8 @@ object UX {
         val composition by compositionResult
         val lottieAnimatable = rememberLottieAnimatable()
 
-        val hovered by interactionSource.collectIsHoveredAsState()
-        val pressed by interactionSource.collectIsPressedAsState()
-
         val islandWidth by animateDpAsState(
-            targetValue = if (isExpanded) 208.dp else 64.dp,
+            targetValue = if (isExpanded) 220.dp else 88.dp,
             animationSpec = spring(
                 dampingRatio = Spring.DampingRatioMediumBouncy,
                 stiffness = Spring.StiffnessMedium
@@ -160,34 +153,17 @@ object UX {
             label = "trustedFolderIslandWidth"
         )
         val islandHeight by animateDpAsState(
-            targetValue = if (isExpanded) 175.dp else 54.dp,
+            targetValue = if (isExpanded) 185.dp else 74.dp,
             animationSpec = spring(
                 dampingRatio = Spring.DampingRatioMediumBouncy,
                 stiffness = Spring.StiffnessMedium
             ),
             label = "trustedFolderIslandHeight"
         )
-        val scale by animateFloatAsState(
-            targetValue = when {
-                pressed -> 0.96f
-                hovered -> 1.035f
-                else -> 1f
-            },
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMedium
-            ),
-            label = "trustedFolderIslandScale"
-        )
-
         Box(
             modifier = Modifier
                 .width(islandWidth)
                 .height(islandHeight)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                }
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
