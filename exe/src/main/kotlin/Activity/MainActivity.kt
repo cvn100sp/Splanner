@@ -279,10 +279,16 @@ fun MainScreen(
                     }
                     Spacer(modifier=Modifier.weight(1f))
 
-                    UX.TrustedFolderButton(
-                        authenticate = onSecureIntent,
-                        onAuthorized = onTrustedFolderOpened,
-                        onAuthenticationFailed = { status ->
+                    Box(
+                        modifier = Modifier
+                            .width(220.dp)
+                            .height(185.dp),
+                        contentAlignment = Alignment.TopStart
+                    ) {
+                        UX.TrustedFolderButton(
+                            authenticate = onSecureIntent,
+                            onAuthorized = onTrustedFolderOpened,
+                            onAuthenticationFailed = { status ->
                             authenticationError = when (status) {
                                 1, 2 -> "Windows Hello не настроен для этого пользователя."
                                 3 -> "Windows Hello отключён системной политикой."
@@ -291,8 +297,9 @@ fun MainScreen(
                                 6 -> "Авторизация отменена."
                                 else -> "Не удалось выполнить проверку Windows Hello (код: $status)."
                             }
-                        }
-                    )
+                            }
+                        )
+                    }
                     Spacer(modifier=Modifier.padding(bottom = 48.dp))
                 }
             }
