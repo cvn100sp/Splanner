@@ -159,7 +159,14 @@ object UX {
             ),
             label = "trustedFolderIslandWidth"
         )
-
+        val islandHeight by animateDpAsState(
+            targetValue = if (isExpanded) 175.dp else 54.dp,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMedium
+            ),
+            label = "trustedFolderIslandHeight"
+        )
         val scale by animateFloatAsState(
             targetValue = when {
                 pressed -> 0.96f
@@ -176,13 +183,11 @@ object UX {
         Box(
             modifier = Modifier
                 .width(islandWidth)
-                .height(52.dp)
+                .height(islandHeight)
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
                 }
-                .clip(RoundedCornerShape(50.dp))
-                .background(Color(0xFF101114))
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -195,12 +200,10 @@ object UX {
                         if (result == 0) {
                             isExpanded = true
                             val readyComposition = compositionResult.await()
-
                             lottieAnimatable.animate(
                                 composition = readyComposition,
                                 iterations = 1
                             )
-
                             onAuthorized()
                         } else {
                             isBusy = false
@@ -210,30 +213,15 @@ object UX {
                 },
             contentAlignment = Alignment.Center
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Image(
-                    painter = rememberLottiePainter(
-                        composition = composition,
-                        progress = { lottieAnimatable.progress }
-                    ),
-                    contentDescription = "Windows Hello",
-                    modifier = Modifier.size(width = 38.dp, height = 34.dp)
-                )
-
-                if (isExpanded) {
-                    Spacer(Modifier.width(9.dp))
-                    Text(
-                        text = "Trusted Folder",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        color = Color.White
-                    )
-                }
-            }
+            Image(
+                painter = rememberLottiePainter(
+                    composition = composition,
+                    progress = { lottieAnimatable.progress }
+                ),
+                contentDescription = "Trusted Folder — Windows Hello",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
+            )
         }
     }
 
