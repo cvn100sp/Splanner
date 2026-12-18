@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Airplay
@@ -97,15 +98,20 @@ fun StartupScreen(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(UX.MenuDpVal)
-                        .weight(1f),
+                        .weight(1f)
+                        .padding(start=48.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    Text(
-                        text = "Добро пожаловать",
-                        fontSize = 24.sp,
-                        modifier = Modifier.padding(start = 48.dp),
-                        color = Color.White
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        WelcomeAnimation(
+                            modifier = Modifier.size(260.dp)
+                        )
+                        //Text("Добро пожаловать")
+                    }
                 }
 
                 Column(

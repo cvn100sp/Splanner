@@ -78,17 +78,6 @@ private fun AppNavHost(navController: NavHostController) {
     ) {
         composable(Routes.STARTUP) {
             post_all()
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                WelcomeAnimation(
-                    modifier = Modifier.size(260.dp)
-                )
-
-                Text("Splanner")
-            }
             StartupScreen(
                 onContinue = {
                     navController.navigate(Routes.MAIN)
