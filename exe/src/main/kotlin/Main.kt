@@ -51,6 +51,7 @@ fun main() = application {
     GoalsDatabase.initialize()
     SecureGoalsDatabase.initialize()
     SettingsProvider.initialize()
+    NotificationDatabase.initialize()
 
     Window(
         onCloseRequest = ::exitApplication,
