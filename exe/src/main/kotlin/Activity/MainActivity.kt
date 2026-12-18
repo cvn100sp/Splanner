@@ -261,13 +261,10 @@ fun MainScreen(onBack: () -> Unit, onSecureIntent: ()-> Unit) {
                     }
                     Spacer(modifier=Modifier.weight(1f))
 
-                    UX.SectionButton(
-                        "Trusted folder",
-                        MaterialTheme.colorScheme.primary,
-                        true
-                    ){
+                    UX.TrustedFolderButton{
                         onSecureIntent()
                     }
+                    Spacer(modifier=Modifier.padding(bottom = 48.dp))
                 }
             }
 
