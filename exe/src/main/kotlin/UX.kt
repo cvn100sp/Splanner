@@ -133,6 +133,7 @@ object UX {
         val interactionSource = remember { MutableInteractionSource() }
         val scope = rememberCoroutineScope()
         var isBusy by remember { mutableStateOf(false) }
+        var isExpanded by remember { mutableStateOf(false) }
 
         val animationJson = remember {
             UX::class.java.getResourceAsStream("/Lottie/AppleBiometrics.json")
@@ -149,6 +150,15 @@ object UX {
         val hovered by interactionSource.collectIsHoveredAsState()
         val pressed by interactionSource.collectIsPressedAsState()
 
+        val islandWidth by animateDpAsState(
+            targetValue = if (isExpanded) 208.dp else 64.dp,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMedium
+            ),
+            label = "trustedFolderIslandWidth"
+        )
+
         val scale by animateFloatAsState(
             targetValue = when {
                 pressed -> 0.96f
@@ -159,54 +169,45 @@ object UX {
                 dampingRatio = Spring.DampingRatioMediumBouncy,
                 stiffness = Spring.StiffnessMedium
             ),
-            label = "trustedFolderScale"
+            label = "trustedFolderIslandScale"
         )
 
-        Button(
-            onClick = {
-                if (isBusy) return@Button
-                scope.launch {
-                    isBusy = true
-                    val result = runCatching { authenticate() }.getOrElse { -1 }
-
-                    if (result == 0) {
-                        val readyComposition = compositionResult.await()
-
-                        lottieAnimatable.animate(
-                            composition = readyComposition,
-                            iterations = 1
-                        )
-
-                        onAuthorized()
-                    } else {
-                        isBusy = false
-                        onAuthenticationFailed(result)
-                    }
-                }
-            },
-            enabled = !isBusy,
-            interactionSource = interactionSource,
+        Box(
             modifier = Modifier
-                .width(MenuDpVal - 40.dp)
-                .height(54.dp)
+                .width(islandWidth)
+                .height(52.dp)
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
+                }
+                .clip(RoundedCornerShape(50.dp))
+                .background(Color(0xFF101114))
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = !isBusy
+                ) {
+                    scope.launch {
+                        isBusy = true
+                        val result = runCatching { authenticate() }.getOrElse { -1 }
+
+                        if (result == 0) {
+                            isExpanded = true
+                            val readyComposition = compositionResult.await()
+
+                            lottieAnimatable.animate(
+                                composition = readyComposition,
+                                iterations = 1
+                            )
+
+                            onAuthorized()
+                        } else {
+                            isBusy = false
+                            onAuthenticationFailed(result)
+                        }
+                    }
                 },
-            shape = RoundedCornerShape(50.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF101114),
-                contentColor = Color.White,
-                disabledContainerColor = Color(0xFF101114),
-                disabledContentColor = Color.White.copy(alpha = 0.72f)
-            ),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 3.dp,
-                hoveredElevation = 8.dp,
-                pressedElevation = 1.dp,
-                disabledElevation = 3.dp
-            ),
-            contentPadding = PaddingValues(horizontal = 16.dp)
+            contentAlignment = Alignment.Center
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -221,14 +222,16 @@ object UX {
                     modifier = Modifier.size(width = 38.dp, height = 34.dp)
                 )
 
-                Spacer(Modifier.width(9.dp))
-
-                Text(
-                    text = if (isBusy) "Проверка..." else "Trusted Folder",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
+                if (isExpanded) {
+                    Spacer(Modifier.width(9.dp))
+                    Text(
+                        text = "Trusted Folder",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        color = Color.White
+                    )
+                }
             }
         }
     }
