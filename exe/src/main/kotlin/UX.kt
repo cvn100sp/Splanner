@@ -139,9 +139,10 @@ object UX {
                 ?.use { it.readText() }
                 ?: error("AppleBiometrics.json not found in resources")
         }
-        val composition by rememberLottieComposition {
+        val compositionResult = rememberLottieComposition {
             LottieCompositionSpec.JsonString(animationJson)
         }
+        val composition by compositionResult
         val lottieAnimatable = rememberLottieAnimatable()
 
         val hovered by interactionSource.collectIsHoveredAsState()
@@ -168,9 +169,10 @@ object UX {
                     val result = runCatching { authenticate() }.getOrElse { -1 }
 
                     if (result == 0) {
-                        composition?.let {
+                        runCatching {
+                            val readyComposition = compositionResult.await()
                             lottieAnimatable.animate(
-                                composition = it,
+                                composition = readyComposition,
                                 iterations = 1
                             )
                         }
