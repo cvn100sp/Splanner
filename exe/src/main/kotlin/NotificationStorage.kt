@@ -113,6 +113,15 @@ object NotificationStorage {
         }
     }
 
+    fun delete(id: Long) {
+        NotificationDatabase.connect().use { db ->
+            db.prepareStatement("DELETE FROM notifications WHERE id = ?").use {
+                it.setLong(1, id)
+                it.executeUpdate()
+            }
+        }
+    }
+
     fun clear() {
         NotificationDatabase.connect().use { db ->
             db.createStatement().use { it.executeUpdate("DELETE FROM notifications") }
