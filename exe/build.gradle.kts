@@ -96,7 +96,6 @@ dependencies {
     implementation("org.jetbrains.androidx.navigation:navigation-compose:2.9.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation("net.java.dev.jna:jna:5.19.1")
-    implementation("com.airbnb.android:lottie:6.6.2")
     implementation("io.github.alexzhirkevich:compottie:2.0.0")
 }
 
