@@ -1,15 +1,11 @@
 
 package com.windows.splanner
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -127,10 +123,8 @@ object UX {
         onAuthorized: () -> Unit,
         onAuthenticationFailed: (Int) -> Unit
     ) {
-        val interactionSource = remember { MutableInteractionSource() }
         val scope = rememberCoroutineScope()
         var isBusy by remember { mutableStateOf(false) }
-        var isExpanded by remember { mutableStateOf(false) }
 
         val animationJson = remember {
             UX::class.java.getResourceAsStream("/Lottie/AppleBiometrics.json")
@@ -144,29 +138,13 @@ object UX {
         val composition by compositionResult
         val lottieAnimatable = rememberLottieAnimatable()
 
-        val islandWidth by animateDpAsState(
-            targetValue = if (isExpanded) 220.dp else 88.dp,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMedium
-            ),
-            label = "trustedFolderIslandWidth"
-        )
-        val islandHeight by animateDpAsState(
-            targetValue = if (isExpanded) 185.dp else 74.dp,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMedium
-            ),
-            label = "trustedFolderIslandHeight"
-        )
         Box(
             modifier = Modifier
-                .width(islandWidth)
-                .height(islandHeight)
+                .width(220.dp)
+                .height(185.dp)
                 .clickable(
-                    interactionSource = interactionSource,
                     indication = null,
+                    interactionSource = remember { MutableInteractionSource() },
                     enabled = !isBusy
                 ) {
                     scope.launch {
@@ -174,7 +152,6 @@ object UX {
                         val result = runCatching { authenticate() }.getOrElse { -1 }
 
                         if (result == 0) {
-                            isExpanded = true
                             val readyComposition = compositionResult.await()
                             lottieAnimatable.animate(
                                 composition = readyComposition,
