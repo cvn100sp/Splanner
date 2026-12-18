@@ -283,7 +283,7 @@ fun MainScreen(
                         modifier = Modifier
                             .width(220.dp)
                             .height(185.dp),
-                        contentAlignment = Alignment.TopStart
+                        contentAlignment = Alignment.TopCenter
                     ) {
                         UX.TrustedFolderButton(
                             authenticate = onSecureIntent,
@@ -300,7 +300,7 @@ fun MainScreen(
                             }
                         )
                     }
-                    Spacer(modifier=Modifier.padding(bottom = 48.dp))
+                    Spacer(modifier=Modifier.padding(bottom = 10.dp))
                 }
             }
 
