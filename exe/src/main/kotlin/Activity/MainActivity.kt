@@ -133,9 +133,27 @@ fun showMessage(message: String) {
 }
 
 @Composable
-fun MainScreen(onBack: () -> Unit, onSecureIntent: ()-> Unit) {
+fun MainScreen(
+    onBack: () -> Unit,
+    onSecureIntent: suspend () -> Int,
+    onTrustedFolderOpened: () -> Unit
+) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var authenticationError by remember { mutableStateOf<String?>(null) }
+
+    if (authenticationError != null) {
+        AlertDialog(
+            onDismissRequest = { authenticationError = null },
+            title = { Text("Доступ не получен") },
+            text = { Text(authenticationError.orEmpty()) },
+            confirmButton = {
+                TextButton(onClick = { authenticationError = null }) {
+                    Text("Понятно")
+                }
+            }
+        )
+    }
 
     SideEffect {
         appMessage = { message ->
@@ -261,9 +279,20 @@ fun MainScreen(onBack: () -> Unit, onSecureIntent: ()-> Unit) {
                     }
                     Spacer(modifier=Modifier.weight(1f))
 
-                    UX.TrustedFolderButton{
-                        onSecureIntent()
-                    }
+                    UX.TrustedFolderButton(
+                        authenticate = onSecureIntent,
+                        onAuthorized = onTrustedFolderOpened,
+                        onAuthenticationFailed = { status ->
+                            authenticationError = when (status) {
+                                1, 2 -> "Windows Hello не настроен для этого пользователя."
+                                3 -> "Windows Hello отключён системной политикой."
+                                4 -> "Устройство Windows Hello занято. Попробуйте позже."
+                                5 -> "Количество попыток аутентификации исчерпано."
+                                6 -> "Авторизация отменена."
+                                else -> "Не удалось выполнить проверку Windows Hello (код: $status)."
+                            }
+                        }
+                    )
                     Spacer(modifier=Modifier.padding(bottom = 48.dp))
                 }
             }
