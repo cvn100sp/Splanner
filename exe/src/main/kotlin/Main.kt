@@ -1,27 +1,8 @@
 package com.windows.splanner
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.navigation.NavHostController
@@ -93,10 +74,13 @@ private fun AppNavHost(navController: NavHostController) {
 
         composable(Routes.MAIN) {
             MainScreen(
-                onBack={
+                onBack = {
                     navController.popBackStack()
                 },
-                onSecureIntent={
+                onSecureIntent = {
+                    WindowsHelloManager.isTouchIDsuccess(hwnd = hwnd)
+                },
+                onTrustedFolderOpened = {
                     navController.navigate(Routes.TRUSTEDFOLDER)
                 }
             )
@@ -117,107 +101,12 @@ private fun AppNavHost(navController: NavHostController) {
                 }
             )
         }
-        composable(Routes.TRUSTEDFOLDER){
-            var TouchIDstatus by remember {
-                mutableStateOf(-2)
-            }
-
-            LaunchedEffect(Unit) {
-                TouchIDstatus = WindowsHelloManager.isTouchIDsuccess(hwnd = hwnd)
-            }
-            when (TouchIDstatus) {
-                -2 -> {
-
+        composable(Routes.TRUSTEDFOLDER) {
+            TrustedFolderActivity(
+                onBack = {
+                    navController.popBackStack()
                 }
-
-                0 -> {
-                    TrustedFolderActivity(
-                        onBack = {
-                            navController.popBackStack()
-                        }
-                    )
-                }
-
-                1 -> {
-                    AuthenticationErrorScreen(
-                        message = "Windows Hello не настроен для этого пользователя",
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                2 -> {
-                    AuthenticationErrorScreen(
-                        message = "Windows Hello не настроен для этого пользователя",
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                3 -> {
-                    AuthenticationErrorScreen(
-                        message = "Windows Hello отключён системной политикой",
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                4 -> {
-                    AuthenticationErrorScreen(
-                        message = "Устройство Windows Hello занято. Попробуйте позже",
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                5 -> {
-                    AuthenticationErrorScreen(
-                        message = "Количество попыток аутентификации исчерпано",
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-                6 -> {
-                    AuthenticationErrorScreen(
-                        message = "Авторизация отменена",
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                else -> {
-                    AuthenticationErrorScreen(
-                        message = "Не удалось выполнить проверку Windows Hello (код: $TouchIDstatus)",
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun AuthenticationErrorScreen(
-    message: String,
-    onBack: () -> Boolean
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            imageVector = Icons.Default.Lock,
-            contentDescription = null
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = message,
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Button(onClick = { onBack() }) {
-            Text("Назад")
+            )
         }
     }
 }
