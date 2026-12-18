@@ -405,6 +405,7 @@ fun MainScreen(onBack: () -> Unit, onSecureIntent: ()-> Unit) {
                                     }
                                 )
                                 Spacer(modifier=Modifier.padding(8.dp))
+                                NotificationCenterButton()
                                 var buttonName = ""
                                 var buttonIcon: ImageVector =
                                     Icons.Default.Archive
