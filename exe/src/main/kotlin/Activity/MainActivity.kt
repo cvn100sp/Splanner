@@ -1396,7 +1396,10 @@ fun selected_task_foreground_window(
 
                                     val updatedTasks = goal.tasks.map {
                                         if (it.id == task.id) {
-                                            it.copy(completed = checked)
+                                            it.copy(
+                                                completed = checked,
+                                                completedAt = if (checked) LocalDateTime.now() else null
+                                            )
                                         } else {
                                             it
                                         }
@@ -1486,7 +1489,8 @@ fun selected_task_foreground_window(
 
                                             val copiedTask = task.copy(
                                                 id = nextId,
-                                                completed = false
+                                                completed = false,
+                                                completedAt = null
                                             )
 
                                             val updatedTasks = editedGoal.tasks.toMutableList().apply {
