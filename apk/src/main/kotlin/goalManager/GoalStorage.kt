@@ -101,12 +101,18 @@ fun copyGoal(id: Int) {
     val goals = GoalStorage.load()
     val goal = goals.find { it.id == id } ?: return
 
+    // Новый id должен быть свободен во всех хранилищах, иначе восстановление
+    // из архива или корзины потеряет цель с совпадающим id.
+    val allGoals = goals + GoalArchiveStorage.load() + GoalTrashedStorage.load()
+
     val newGoal = goal.copy(
-        id = (goals.maxOfOrNull { it.id } ?: 0) + 1,
+        id = (allGoals.maxOfOrNull { it.id } ?: 0) + 1,
         title = "${goal.title} (копия)",
+        state = GoalState.NOT_STARTED,
         tasks = goal.tasks.mapIndexed { index, task ->
             task.copy(
-                id = index + 1
+                id = index + 1,
+                completed = false
             )
         }
     )
