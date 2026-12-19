@@ -65,17 +65,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
-import javax.swing.JFileChooser
-import javax.swing.filechooser.FileNameExtensionFilter
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import javax.imageio.ImageIO
+import javax.swing.JFileChooser
+import javax.swing.filechooser.FileNameExtensionFilter
 import kotlin.math.roundToInt
 
 private val reportDateFormatter =
@@ -1423,7 +1422,7 @@ private fun exportReport(
 
         ExportFormat.CSV -> buildString {
             appendLine("Тип;Цель;Описание цели;Срок цели;Статус;Задача;Описание задачи;Срок задачи;Выполнена")
-            append('\uFEFF')
+            //append('\uFEFF') UTF-8
             goals.forEach { goal ->
                 val goalStatus = when (goal.state) {
                     GoalState.NOT_STARTED -> "Не начата"
@@ -1457,7 +1456,8 @@ private fun exportReport(
         }
     }
 
-    outputFile.writeText(content, Charsets.UTF_8)
+    val outputContent = if (format == ExportFormat.CSV) "\uFEFF$content" else content
+    outputFile.writeText(outputContent, Charsets.UTF_8)
 }
 
 private fun csvEscape(value: String): String =
