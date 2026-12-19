@@ -91,6 +91,39 @@ object NotificationStorage {
             }
         }
 
+    fun find(id: Long): AppNotification? =
+        NotificationDatabase.connect().use { db ->
+            db.prepareStatement(
+                """
+                SELECT id, event_key, title, message, type, goal_id, task_id, created_at, is_read
+                FROM notifications
+                WHERE id = ?
+                """.trimIndent()
+            ).use { statement ->
+                statement.setLong(1, id)
+                statement.executeQuery().use { result ->
+                    if (!result.next()) return@use null
+                    AppNotification(
+                        id = result.getLong("id"),
+                        eventKey = result.getString("event_key"),
+                        title = result.getString("title"),
+                        message = result.getString("message"),
+                        type = result.getString("type"),
+                        goalId = result.getInt("goal_id").let {
+                            if (result.wasNull()) null else it
+                        },
+                        taskId = result.getInt("task_id").let {
+                            if (result.wasNull()) null else it
+                        },
+                        createdAt = LocalDateTime.parse(
+                            result.getString("created_at").replace(' ', 'T')
+                        ),
+                        isRead = result.getInt("is_read") != 0
+                    )
+                }
+            }
+        }
+
     fun unreadCount(): Int =
         NotificationDatabase.connect().use { db ->
             db.createStatement().use { statement ->
