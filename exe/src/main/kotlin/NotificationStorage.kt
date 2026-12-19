@@ -26,7 +26,7 @@ object NotificationStorage {
         taskId: Int? = null
     ): Long? = synchronized(lock) {
         NotificationDatabase.connect().use { db ->
-            db.prepareStatement(
+            val inserted = db.prepareStatement(
                 """
                 INSERT OR IGNORE INTO notifications(
                     event_key, title, message, type, goal_id, task_id
@@ -43,10 +43,16 @@ object NotificationStorage {
                 else statement.setInt(6, taskId)
                 statement.executeUpdate()
             }
-            db.prepareStatement("SELECT id FROM notifications WHERE event_key = ?").use { statement ->
-                statement.setString(1, eventKey)
-                statement.executeQuery().use { result ->
-                    if (result.next()) result.getLong(1) else null
+
+            // Existing event keys must not be posted to Windows again.
+            if (inserted == 0) {
+                null
+            } else {
+                db.prepareStatement("SELECT id FROM notifications WHERE event_key = ?").use { statement ->
+                    statement.setString(1, eventKey)
+                    statement.executeQuery().use { result ->
+                        if (result.next()) result.getLong(1) else null
+                    }
                 }
             }
         }
