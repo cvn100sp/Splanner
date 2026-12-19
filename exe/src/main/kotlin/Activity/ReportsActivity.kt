@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.imageio.ImageIO
@@ -149,7 +150,6 @@ fun ReportsScreen(
     // Правая панель учитывает все цели из основной базы, а не только IN_PROGRESS.
     // Архив, корзина и защищённые цели хранятся отдельно и сюда не входят.
     val analyticsGoals = allGoals
-        .filter(::matchesSelectedPeriod)
         .filter { selectedGoalId == null || it.id == selectedGoalId }
 
     val totalTasks = goals.sumOf {
@@ -423,6 +423,7 @@ fun ReportsScreen(
                 // Правая половина — сводная аналитика по выбранному периоду и цели.
                 AnalyticsPanel(
                     goals = analyticsGoals,
+                    selectedPeriod = selectedPeriod,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -438,12 +439,34 @@ private data class ReportSlice(
     val color: Color
 )
 
+private data class TaskCompletionRecord(
+    val goalTitle: String,
+    val taskTitle: String,
+    val completedAt: LocalDateTime
+)
+
 @Composable
 private fun AnalyticsPanel(
     goals: List<Goal>,
+    selectedPeriod: String,
     modifier: Modifier = Modifier
 ) {
     val statistics = calculateStatistics(goals)
+    val periodStart = when (selectedPeriod) {
+        "Последние 7 дней" -> LocalDate.now().minusDays(6)
+        "Последние 30 дней" -> LocalDate.now().minusDays(29)
+        "Последние 90 дней" -> LocalDate.now().minusDays(89)
+        else -> null
+    }
+    val completionHistory = goals.flatMap { goal ->
+        goal.tasks.mapNotNull { task ->
+            task.completedAt?.let { completedAt ->
+                TaskCompletionRecord(goal.title, task.title, completedAt)
+            }
+        }
+    }.filter { record ->
+        periodStart == null || !record.completedAt.toLocalDate().isBefore(periodStart)
+    }.sortedByDescending { it.completedAt }
 
     val goalStateSlices = listOf(
         ReportSlice(
@@ -602,6 +625,56 @@ private fun AnalyticsPanel(
             }
 
             item {
+                ReportCard(title = "История выполнения") {
+                    Text(
+                        "Выполнено за период: ${completionHistory.size}",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    if (completionHistory.isEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "За выбранный период завершённых задач нет",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp
+                        )
+                    } else {
+                        Spacer(Modifier.height(10.dp))
+                        val visibleHistory = completionHistory.take(12)
+                        visibleHistory.forEachIndexed { index, record ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 5.dp)
+                            ) {
+                                Text(
+                                    record.taskTitle,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    record.goalTitle,
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    "${record.completedAt.format(reportDateFormatter)} · ${record.completedAt.format(reportTimeFormatter)}",
+                                    fontSize = 11.sp,
+                                    color = reportCompletedColor
+                                )
+                            }
+                            if (index != visibleHistory.lastIndex) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
                 ReportCard(title = "Прогресс по целям") {
                     if (goals.isEmpty()) {
                         Text(
@@ -620,8 +693,8 @@ private fun AnalyticsPanel(
 
             item {
                 Text(
-                    "Статистика рассчитана по текущему состоянию основной базы целей. " +
-                            "История изменения прогресса пока не записывается.",
+                    "История выполнения учитывает дату и время последней отметки задачи. " +
+                            "При снятии отметки дата выполнения очищается.",
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 6.dp)
