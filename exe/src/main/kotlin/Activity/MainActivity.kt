@@ -1490,6 +1490,8 @@ fun selected_task_foreground_window(
                                             val copiedTask = task.copy(
                                                 id = nextId,
                                                 completed = false,
+                                                deadline = null,
+                                                deadlineTime = null,
                                                 completedAt = null
                                             )
 
