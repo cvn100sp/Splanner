@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import javax.imageio.ImageIO
 import kotlin.math.roundToInt
@@ -1094,9 +1095,43 @@ private fun ReportCard(
 }
 
 @Composable
+private fun TaskReportStatus(
+    task: GoalTask,
+    now: LocalDateTime,
+    warningDays: Int
+) {
+    val (label, color) = when {
+        task.completed -> "Выполнена" to reportCompletedColor
+        isOverdue(task.deadline, task.deadlineTime, now) ->
+            "Просрочена" to reportOverdueColor
+        task.deadline == null -> "Без срока" to reportRemainingColor
+        ChronoUnit.DAYS.between(now.toLocalDate(), task.deadline) <= warningDays ->
+            "Скоро срок" to reportPausedColor
+        else -> "В срок" to reportInProgressColor
+    }
+
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(color.copy(alpha = 0.13f))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = label,
+            color = color,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
 private fun GoalReportItem(goal: Goal) {
     val completedTasks = goal.tasks.count { it.completed }
     val currentTaskIndex = goal.tasks.indexOfFirst { !it.completed }
+    val now = LocalDateTime.now()
+    val warningDays = SettingsProvider.getProperty("cyan_int") ?: 3
     val animatedProgress by animateFloatAsState(
         targetValue = goal.progress,
         animationSpec = tween(800),
@@ -1183,20 +1218,33 @@ private fun GoalReportItem(goal: Goal) {
                         Column(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Text(
-                                "${index + 1}. ${task.title}",
-                                fontWeight = if (isCurrent) {
-                                    FontWeight.Bold
-                                } else {
-                                    FontWeight.Normal
-                                },
-                                textDecoration = if (task.completed) {
-                                    TextDecoration.LineThrough
-                                } else {
-                                    TextDecoration.None
-                                },
-                                color = taskColor
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "${index + 1}. ${task.title}",
+                                    modifier = Modifier.weight(1f),
+                                    fontWeight = if (isCurrent) {
+                                        FontWeight.Bold
+                                    } else {
+                                        FontWeight.Normal
+                                    },
+                                    textDecoration = if (task.completed) {
+                                        TextDecoration.LineThrough
+                                    } else {
+                                        TextDecoration.None
+                                    },
+                                    color = taskColor
+                                )
+
+                                Spacer(Modifier.width(8.dp))
+                                TaskReportStatus(
+                                    task = task,
+                                    now = now,
+                                    warningDays = warningDays
+                                )
+                            }
 
                             if (task.description.isNotBlank()) {
                                 Text(
