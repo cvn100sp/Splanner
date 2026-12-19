@@ -26,7 +26,7 @@ object NotificationStorage {
         taskId: Int? = null
     ): Long? = synchronized(lock) {
         NotificationDatabase.connect().use { db ->
-            val inserted = db.prepareStatement(
+            db.prepareStatement(
                 """
                 INSERT OR IGNORE INTO notifications(
                     event_key, title, message, type, goal_id, task_id
