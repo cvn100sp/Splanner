@@ -90,6 +90,7 @@ object GoalsDatabase {
                             completed INTEGER NOT NULL DEFAULT 0,
                             deadline TEXT,
                             deadline_time TEXT,
+                            completed_at TEXT,
                             position INTEGER NOT NULL,
                             PRIMARY KEY (goal_id, id),
                             FOREIGN KEY (goal_id) REFERENCES goals(id)
@@ -101,6 +102,15 @@ object GoalsDatabase {
                     val taskColumns = statement.executeQuery("PRAGMA table_info(tasks)").use { rs ->
                         buildSet {
                             while (rs.next()) add(rs.getString("name"))
+                        }
+                    }
+                    if ("completed_at" !in taskColumns) {
+                        statement.executeUpdate("ALTER TABLE tasks ADD COLUMN completed_at TEXT")
+                        db.prepareStatement(
+                            "UPDATE tasks SET completed_at = ? WHERE completed = 1 AND completed_at IS NULL"
+                        ).use { migration ->
+                            migration.setString(1, java.time.LocalDateTime.now().toString())
+                            migration.executeUpdate()
                         }
                     }
                     if ("position" !in taskColumns) {
@@ -176,7 +186,7 @@ object GoalsDatabase {
 
         db.prepareStatement(
             """
-            SELECT id, title, description, completed, deadline, deadline_time
+            SELECT id, title, description, completed, deadline, deadline_time, completed_at
             FROM tasks
             WHERE goal_id = ?
             ORDER BY position
@@ -191,7 +201,8 @@ object GoalsDatabase {
                         description = result.getString("description"),
                         completed = result.getInt("completed") != 0,
                         deadline = result.getString("deadline")?.let(LocalDate::parse),
-                        deadlineTime = result.getString("deadline_time")?.let(LocalTime::parse)
+                        deadlineTime = result.getString("deadline_time")?.let(LocalTime::parse),
+                        completedAt = result.getString("completed_at")?.let(java.time.LocalDateTime::parse)
                     )
                 }
             }
@@ -270,9 +281,9 @@ object GoalsDatabase {
             """
             INSERT INTO tasks(
                 goal_id, id, title, description, completed,
-                deadline, deadline_time, position
+                deadline, deadline_time, completed_at, position
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """.trimIndent()
         ).use { statement ->
             goal.tasks.forEachIndexed { index, task ->
@@ -283,7 +294,8 @@ object GoalsDatabase {
                 statement.setInt(5, if (task.completed) 1 else 0)
                 statement.setString(6, task.deadline?.toString())
                 statement.setString(7, task.deadlineTime?.toString())
-                statement.setInt(8, index)
+                statement.setString(8, if (task.completed) (task.completedAt ?: java.time.LocalDateTime.now()).toString() else null)
+                statement.setInt(9, index)
                 statement.addBatch()
             }
             statement.executeBatch()
