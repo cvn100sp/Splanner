@@ -73,11 +73,11 @@ fun CalendarActivity(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(34.dp),
+            modifier = Modifier.fillMaxWidth().height(40.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
@@ -92,118 +92,156 @@ fun CalendarActivity(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().height(36.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            IconButton(onClick = { displayedMonth = displayedMonth.minusMonths(1) }) {
-                Icon(Icons.Default.ChevronLeft, contentDescription = "Предыдущий месяц")
-            }
-            Text(
-                displayedMonth.format(monthFormatter).replaceFirstChar { it.titlecase(Locale("ru")) },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            IconButton(onClick = { displayedMonth = displayedMonth.plusMonths(1) }) {
-                Icon(Icons.Default.ChevronRight, contentDescription = "Следующий месяц")
-            }
-        }
-
-        Row(Modifier.fillMaxWidth()) {
-            listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс").forEach { day ->
-                Box(Modifier.weight(1f).height(20.dp), contentAlignment = Alignment.Center) {
-                    Text(day, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Левая колонка — компактный календарь месяца.
+            Column(
+                modifier = Modifier.width(360.dp).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    IconButton(onClick = { displayedMonth = displayedMonth.minusMonths(1) }) {
+                        Icon(Icons.Default.ChevronLeft, contentDescription = "Предыдущий месяц")
+                    }
+                    Text(
+                        displayedMonth.format(monthFormatter).replaceFirstChar { it.titlecase(Locale("ru")) },
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    IconButton(onClick = { displayedMonth = displayedMonth.plusMonths(1) }) {
+                        Icon(Icons.Default.ChevronRight, contentDescription = "Следующий месяц")
+                    }
                 }
-            }
-        }
 
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            monthDays.chunked(7).forEach { week ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    week.forEach { date ->
-                        val isSelected = date == selectedDate
-                        val isToday = date == LocalDate.now()
-                        val hasEntries = date in eventDates
-                        Box(
-                            modifier = Modifier.weight(1f).height(28.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
-                                )
-                                .clickable {
-                                    selectedDate = date
-                                    displayedMonth = YearMonth.from(date)
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center) {
-                                Text(
-                                    date.dayOfMonth.toString(),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = when {
-                                        isSelected -> MaterialTheme.colorScheme.onPrimary
-                                        date.month != displayedMonth.month -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
-                                        else -> MaterialTheme.colorScheme.onSurface
-                                    },
-                                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
-                                )
-                                if (hasEntries) {
-                                    Box(
-                                        Modifier.padding(top = 1.dp).size(4.dp).clip(CircleShape)
-                                            .background(
-                                                if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                                else MaterialTheme.colorScheme.primary
+                Row(Modifier.fillMaxWidth()) {
+                    listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс").forEach { day ->
+                        Box(Modifier.weight(1f).height(28.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                day,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    monthDays.chunked(7).forEach { week ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            week.forEach { date ->
+                                val isSelected = date == selectedDate
+                                val isToday = date == LocalDate.now()
+                                val hasEntries = date in eventDates
+                                Box(
+                                    modifier = Modifier.weight(1f).aspectRatio(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                                        )
+                                        .clickable {
+                                            selectedDate = date
+                                            displayedMonth = YearMonth.from(date)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            date.dayOfMonth.toString(),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = when {
+                                                isSelected -> MaterialTheme.colorScheme.onPrimary
+                                                date.month != displayedMonth.month ->
+                                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                                                else -> MaterialTheme.colorScheme.onSurface
+                                            },
+                                            fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                        if (hasEntries) {
+                                            Box(
+                                                Modifier.padding(top = 2.dp).size(5.dp).clip(CircleShape)
+                                                    .background(
+                                                        if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                                        else MaterialTheme.colorScheme.primary
+                                                    )
                                             )
-                                    )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
+
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "Точка отмечает дни с дедлайнами",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
             }
-        }
 
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                selectedDate.format(calendarDateFormatter),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                "${selectedGoals.size} целей",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        if (selectedGoals.isEmpty()) {
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text("На эту дату целей и задач нет", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 10.dp)
+            // Правая колонка — содержимое выбранного дня.
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(selectedGoals, key = { it.id }) { goal ->
-                    CalendarGoalCard(
-                        goal = goal,
-                        selectedDate = selectedDate,
-                        onClick = { onOpenGoal(goal.id) }
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            selectedDate.format(calendarDateFormatter),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "${selectedGoals.size} целей с дедлайнами",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                if (selectedGoals.isEmpty()) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            "На эту дату целей и задач нет",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(bottom = 12.dp)
+                    ) {
+                        items(selectedGoals, key = { it.id }) { goal ->
+                            CalendarGoalCard(
+                                goal = goal,
+                                selectedDate = selectedDate,
+                                onClick = { onOpenGoal(goal.id) }
+                            )
+                        }
+                    }
                 }
             }
         }
