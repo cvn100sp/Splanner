@@ -2,6 +2,7 @@ package com.windows.splanner
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.window.Window
@@ -12,7 +13,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.sun.jna.Native
 import com.sun.jna.Pointer
-import com.windows.splanner.notifySend.post_all
 import java.io.File
 
 var notificationOpenHandler: ((Int) -> Unit)? = null
@@ -70,7 +70,9 @@ private fun AppNavHost(navController: NavHostController) {
         startDestination = Routes.STARTUP
     ) {
         composable(Routes.STARTUP) {
-            post_all()
+            LaunchedEffect(Unit) {
+                notifySend.post_all()
+            }
             StartupScreen(
                 onContinue = {
                     navController.navigate(Routes.MAIN)
