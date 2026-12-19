@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Airplay
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
@@ -64,7 +65,8 @@ private fun loadStartupBackground(): ImageBitmap {
 fun StartupScreen(
     onContinue: () -> Unit,
     onReports: () -> Unit,
-    onSettings: () -> Unit
+    onSettings: () -> Unit,
+    onCalendarView: () -> Unit
 ) {
     initializeSandbox()
 
@@ -135,6 +137,14 @@ fun StartupScreen(
                         Icons.Default.Airplay
                     ) {
                         onReports()
+                    }
+
+                    UX.transparentButtonWithImage(
+                        "Календарь целей",
+                        Color.Black,
+                        Icons.Default.CalendarMonth
+                    ) {
+                        onCalendarView()
                     }
 
                     UX.transparentButtonWithImage(

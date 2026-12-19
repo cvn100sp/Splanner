@@ -27,6 +27,7 @@ private object Routes {
     const val REPORTS = "reports"
     const val SETTINGS = "settings"
     const val TRUSTEDFOLDER = "trustedstored"
+    const val CALENDARVIEW = "calendar"
 }
 private var hwnd: Long =0L
 fun main() = application {
@@ -88,6 +89,9 @@ private fun AppNavHost(navController: NavHostController) {
                 },
                 onSettings = {
                     navController.navigate(Routes.SETTINGS)
+                },
+                onCalendarView = {
+                    navController.navigate(Routes.CALENDARVIEW)
                 }
             )
         }
@@ -123,6 +127,13 @@ private fun AppNavHost(navController: NavHostController) {
         }
         composable(Routes.TRUSTEDFOLDER) {
             TrustedFolderActivity(
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        composable(Routes.CALENDARVIEW) {
+            CalendarActivity(
                 onBack = {
                     navController.popBackStack()
                 }
