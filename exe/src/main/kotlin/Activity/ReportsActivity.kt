@@ -190,9 +190,7 @@ fun ReportsScreen(
         if (totalTasks == 0) 0f
         else completedTasks.toFloat() / totalTasks
 
-    val wallpaper = remember {
-        SettingsProvider.getProperty("wallpaper")
-    }
+    val wallpaper = SettingsProvider.getProperty("wallpaper")
 
     val wallpaperPath = when (wallpaper) {
         2 -> "/drawable/theme_2.jpeg"
