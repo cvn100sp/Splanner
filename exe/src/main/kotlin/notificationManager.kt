@@ -165,6 +165,10 @@ object notifySend {
         taskId: Int? = null,
         eventKey: String = "$type:$id:${LocalDate.now()}"
     ) {
+        if (SettingsProvider.getProperty("notifications") == 0) return
+        initialize()
+        if (!initialized) return
+
         val notificationId = NotificationStorage.add(
             eventKey = eventKey,
             title = title,
@@ -173,10 +177,6 @@ object notifySend {
             goalId = goalId,
             taskId = taskId
         ) ?: return
-
-        if (SettingsProvider.getProperty("notifications") == 0) return
-        initialize()
-        if (!initialized) return
 
         val actions = if (taskId != null) {
             arrayOf("Выполнить", "Отложить на 1 день")
@@ -189,6 +189,7 @@ object notifySend {
             notificationId.toInt(),
             actions
         )
+        NotificationStorage.markPosted(notificationId)
     }
 
     fun post_all() {
