@@ -2,7 +2,6 @@ package com.windows.splanner
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.window.Window
@@ -37,6 +36,8 @@ fun main() = application {
     SecureGoalsDatabase.initialize()
     SettingsProvider.initialize()
     NotificationDatabase.initialize()
+    notifySend.initialize()
+    notifySend.post_all()
 
     Window(
         onCloseRequest = ::exitApplication,
@@ -70,9 +71,6 @@ private fun AppNavHost(navController: NavHostController) {
         startDestination = Routes.STARTUP
     ) {
         composable(Routes.STARTUP) {
-            LaunchedEffect(Unit) {
-                notifySend.post_all()
-            }
             StartupScreen(
                 onContinue = {
                     navController.navigate(Routes.MAIN)
