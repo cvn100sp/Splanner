@@ -44,14 +44,15 @@ object NotificationStorage {
                 statement.executeUpdate()
             }
 
-            // Existing event keys must not be posted to Windows again.
-            if (inserted == 0) {
-                null
-            } else {
-                db.prepareStatement("SELECT id FROM notifications WHERE event_key = ?").use { statement ->
-                    statement.setString(1, eventKey)
-                    statement.executeQuery().use { result ->
-                        if (result.next()) result.getLong(1) else null
+            db.prepareStatement(
+                "SELECT id, is_posted FROM notifications WHERE event_key = ?"
+            ).use { statement ->
+                statement.setString(1, eventKey)
+                statement.executeQuery().use { result ->
+                    if (result.next() && result.getInt("is_posted") == 0) {
+                        result.getLong("id")
+                    } else {
+                        null
                     }
                 }
             }
@@ -144,6 +145,15 @@ object NotificationStorage {
                 }
             }
         }
+
+    fun markPosted(id: Long) {
+        NotificationDatabase.connect().use { db ->
+            db.prepareStatement("UPDATE notifications SET is_posted = 1 WHERE id = ?").use {
+                it.setLong(1, id)
+                it.executeUpdate()
+            }
+        }
+    }
 
     fun markRead(id: Long) = updateRead("UPDATE notifications SET is_read = 1 WHERE id = ?", id)
 
