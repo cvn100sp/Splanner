@@ -1,7 +1,9 @@
 
 package com.windows.splanner
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,13 +77,31 @@ fun SettingsScreen(onBack: () -> Unit) {
         mutableStateOf(false)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    val wallpaperPath = when (wallpaper) {
+        2 -> "/drawable/theme_2.jpeg"
+        3 -> "/drawable/theme_3.jpeg"
+        4 -> "/drawable/theme_4.jpeg"
+        else -> "/drawable/theme_1.jpeg"
+    }
+    val wallpaperBitmap = remember(wallpaper) {
+        loadWallpaper(wallpaperPath)
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Image(
+            bitmap = wallpaperBitmap,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -239,6 +260,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
         )
+        }
     }
 }
 
