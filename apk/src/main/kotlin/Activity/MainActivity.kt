@@ -1265,7 +1265,7 @@ fun DeleteConfirmationDialog() {
         pendingDeleteGoalId = -1
     }
     if (showDeleteConfirmation) {
-        if(SettingsProvider.getProperty("confirm_delete")==1){
+        if(SettingsProvider.getProperty("confirm_delete")!=0){
             AlertDialog(
                 onDismissRequest = {
                     showDeleteConfirmation = false
