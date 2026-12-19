@@ -2,17 +2,76 @@ package com.windows.splanner
 
 import com.notification4J.NotificationClickListener
 import com.notification4J.NotificationManager
+import com.sun.jna.Native
+import com.sun.jna.Pointer
+import com.sun.jna.win32.StdCallLibrary
 import java.awt.EventQueue
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 object notifySend {
+    private interface Ole32 : StdCallLibrary {
+        fun CoInitializeEx(reserved: Pointer?, coInit: Int): Int
+        fun CoUninitialize()
+    }
+
+    private val ole32: Ole32 by lazy {
+        Native.load("ole32", Ole32::class.java)
+    }
+
     private var initialized = false
+    private var schedulerStarted = false
+
+    @Volatile
+    private var nativePostError: String? = null
+
+    private val scheduler = Executors.newSingleThreadScheduledExecutor { runnable ->
+        Thread({
+            val comResult = ole32.CoInitializeEx(null, 0)
+            try {
+                runnable.run()
+            } finally {
+                if (comResult >= 0) {
+                    ole32.CoUninitialize()
+                }
+            }
+        }, "Splanner-NotificationScheduler").apply {
+            isDaemon = true
+        }
+    }
+
+    fun startScheduler() {
+        initialize()
+        if (!initialized || schedulerStarted) return
+
+        schedulerStarted = true
+        scheduler.scheduleWithFixedDelay(
+            {
+                try {
+                    post_all()
+                } catch (e: Exception) {
+                    System.err.println("Splanner notification check failed: ${e.message}")
+                    e.printStackTrace()
+                }
+            },
+            1,
+            1,
+            TimeUnit.MINUTES
+        )
+    }
+
+    fun shutdown() {
+        if (schedulerStarted) {
+            scheduler.shutdownNow()
+            schedulerStarted = false
+        }
+    }
 
     fun initialize() {
         if (initialized) return
-        if (!System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) return
 
         NotificationManager.init("Splanner", "com.windows.splanner")
         NotificationManager.listener = object : NotificationClickListener {
@@ -24,26 +83,35 @@ object notifySend {
                 dispatchNotificationAction(identifier, index)
             }
         }
+        NotificationManager.logHandler = { message ->
+            if (
+                message.contains("Could not launch your toast notification", ignoreCase = true) ||
+                message.contains("system is not compatible", ignoreCase = true)
+            ) {
+                nativePostError = message
+            }
+        }
         initialized = true
     }
 
     private fun dispatchNotificationAction(identifier: Int, actionIndex: Int?) {
         EventQueue.invokeLater {
-            val notification = NotificationStorage.find(identifier.toLong()) ?: return@invokeLater
+            val notification = NotificationStorage.find(identifier.toLong())
+                ?: return@invokeLater
 
-            when (actionIndex) {
-                null -> notification.goalId?.let(::openGoal)
-                0 -> {
-                    if (notification.taskId != null) {
-                        completeTask(notification.goalId, notification.taskId)
-                    } else {
-                        notification.goalId?.let(::openGoal)
-                    }
+            val taskId = notification.taskId
+            when {
+                actionIndex == null -> openNotificationTarget(notification)
+                taskId == null -> {
+                    if (actionIndex == 0) openNotificationTarget(notification)
+                    // Индекс 1 — «Закрыть»: системное уведомление закрывается,
+                    // а запись помечается прочитанной ниже.
                 }
-                1 -> {
-                    if (notification.taskId != null) {
-                        postponeTask(notification.goalId, notification.taskId)
-                    }
+                else -> when (actionIndex) {
+                    0 -> openNotificationTarget(notification)
+                    1 -> completeTask(notification.goalId, taskId)
+                    2 -> postponeTask(notification.goalId, taskId)
+                    // Индекс 3 — «Закрыть».
                 }
             }
 
@@ -51,8 +119,18 @@ object notifySend {
         }
     }
 
-    private fun openGoal(goalId: Int) {
-        notificationOpenHandler?.invoke(goalId) ?: openGoalFromNotification(goalId)
+    private fun openNotificationTarget(notification: AppNotification) {
+        val goalId = notification.goalId ?: return
+        val taskId = notification.taskId
+
+        val openHandler = notificationOpenHandler
+        if (openHandler != null) {
+            openHandler(goalId, taskId)
+        } else if (taskId != null) {
+            openTaskFromNotification(goalId, taskId)
+        } else {
+            openGoalFromNotification(goalId)
+        }
     }
 
     private fun completeTask(goalId: Int?, taskId: Int) {
@@ -85,19 +163,30 @@ object notifySend {
             }
         }
         val allDone = updatedTasks.isNotEmpty() && updatedTasks.all { it.completed }
+        val autoCompleteEnabled = SettingsProvider.getProperty("auto_complete") != 0
+        val newState = when {
+            goal.state == GoalState.CANCELLED -> GoalState.CANCELLED
+            allDone && autoCompleteEnabled -> GoalState.COMPLETED
+            goal.state == GoalState.PAUSED -> GoalState.PAUSED
+            updatedTasks.any { it.completed } && goal.state == GoalState.NOT_STARTED ->
+                GoalState.IN_PROGRESS
+            else -> goal.state
+        }
+
         saveGoal(
             goal.copy(
                 tasks = updatedTasks,
-                state = when {
-                    allDone -> GoalState.COMPLETED
-                    goal.state == GoalState.PAUSED -> GoalState.PAUSED
-                    else -> GoalState.IN_PROGRESS
-                }
+                state = newState
             ),
             1
         )
         goalsRefreshKey++
-        showMessage("Задача отмечена выполненной")
+
+        if (allDone && newState == GoalState.COMPLETED) {
+            showMessage("Цель достигнута. Отличная работа!")
+        } else {
+            showMessage("Задача отмечена выполненной")
+        }
     }
 
     private fun postponeTask(goalId: Int?, taskId: Int) {
@@ -179,17 +268,37 @@ object notifySend {
         ) ?: return
 
         val actions = if (taskId != null) {
-            arrayOf("Выполнить", "Отложить на 1 день")
+            arrayOf(
+                "Открыть задачу",
+                "Выполнить",
+                "Отложить на 1 день",
+                "Закрыть"
+            )
         } else {
-            arrayOf("Открыть цель")
+            arrayOf("Открыть цель", "Закрыть")
         }
-        NotificationManager.getInstance().postNotification(
-            title,
-            notifyData,
-            notificationId.toInt(),
-            actions
-        )
-        NotificationStorage.markPosted(notificationId)
+
+        try {
+            // Notification4J сообщает о нативной ошибке через logHandler,
+            // а не через результат postNotification().
+            nativePostError = null
+            NotificationManager.getInstance().postNotification(
+                title,
+                notifyData,
+                notificationId.toInt(),
+                actions
+            )
+            nativePostError?.let { error ->
+                throw IllegalStateException(error)
+            }
+
+            // Запись считается отправленной только если WinToast не сообщил об ошибке.
+            NotificationStorage.markPosted(notificationId)
+        } catch (e: Exception) {
+            // is_posted остаётся равным 0, поэтому следующий цикл повторит отправку.
+            System.err.println("Unable to post Splanner notification: ${e.message}")
+            e.printStackTrace()
+        }
     }
 
     fun post_all() {
@@ -200,16 +309,31 @@ object notifySend {
             if (goal.state == GoalState.COMPLETED || goal.state == GoalState.CANCELLED) return@forEach
 
             goal.deadline?.let { deadline ->
-                when {
-                    deadline.isBefore(today) -> post_notification(
+                val deadlineAt = deadline.atTime(goal.deadlineTime ?: LocalTime.of(12, 0))
+                val type = when {
+                    deadline.isBefore(today) ||
+                            (deadline == today && deadlineAt.isBefore(now)) ->
+                        "goal_overdue"
+                    deadline == today -> "goal_deadline"
+                    deadline == today.plusDays(1) -> "goal_due_tomorrow"
+                    else -> null
+                }
+
+                when (type) {
+                    "goal_overdue" -> post_notification(
                         goal.id, "Цель просрочена", goal.title,
-                        type = "goal_overdue",
-                        eventKey = "goal_overdue:${goal.id}:$deadline"
+                        type = type,
+                        eventKey = "$type:${goal.id}:$deadlineAt"
                     )
-                    deadline == today -> post_notification(
+                    "goal_deadline" -> post_notification(
                         goal.id, "Срок цели истекает сегодня", goal.title,
-                        type = "goal_deadline",
-                        eventKey = "goal_deadline:${goal.id}:$deadline"
+                        type = type,
+                        eventKey = "$type:${goal.id}:$deadlineAt"
+                    )
+                    "goal_due_tomorrow" -> post_notification(
+                        goal.id, "Срок цели завтра", goal.title,
+                        type = type,
+                        eventKey = "$type:${goal.id}:$deadlineAt"
                     )
                 }
             }
@@ -218,7 +342,7 @@ object notifySend {
                 val deadline = task.deadline!!
                 val deadlineAt = deadline.atTime(task.deadlineTime ?: LocalTime.of(12, 0))
                 val type = when {
-                    deadlineAt < now -> "task_overdue"
+                    deadlineAt.isBefore(now) -> "task_overdue"
                     deadline == today -> "task_due_today"
                     deadline == today.plusDays(1) -> "task_due_tomorrow"
                     else -> null
@@ -236,7 +360,7 @@ object notifySend {
                     type = type,
                     goalId = goal.id,
                     taskId = task.id,
-                    eventKey = "$type:${goal.id}:${task.id}:$deadline"
+                    eventKey = "$type:${goal.id}:${task.id}:$deadlineAt"
                 )
             }
         }

@@ -71,6 +71,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -103,6 +104,7 @@ import java.time.temporal.ChronoUnit
 private var currentTaskWindow: Goal? by mutableStateOf(null)
 var currentSelection by mutableStateOf(1)
 private var currentTaskWindowMode by mutableStateOf(1)
+var notificationTaskToEditId by mutableStateOf<Int?>(null)
 
 private var appMessage: ((String) -> Unit)? = null
 
@@ -118,10 +120,25 @@ private fun getDeadlineDateTime(
 
 
 fun openGoalFromNotification(goalId: Int) {
+    openNotificationGoal(goalId, null)
+}
+
+fun openTaskFromNotification(goalId: Int, taskId: Int) {
+    openNotificationGoal(goalId, taskId)
+}
+
+private fun openNotificationGoal(goalId: Int, taskId: Int?) {
     val goal = GoalStorage.load().firstOrNull { it.id == goalId } ?: run {
         showMessage("Связанная цель больше не существует")
         return
     }
+
+    if (taskId != null && goal.tasks.none { it.id == taskId }) {
+        showMessage("Связанная задача больше не существует")
+        return
+    }
+
+    notificationTaskToEditId = taskId
     currentTaskWindow = goal
     currentTaskWindowMode = 1
     currentSelection = 0
@@ -1328,6 +1345,20 @@ fun selected_task_foreground_window(
             modifier = Modifier.weight(1f)
         ) {
             val scrollState = rememberLazyListState()
+
+            LaunchedEffect(initialGoal.id, notificationTaskToEditId) {
+                val taskId = notificationTaskToEditId
+                if (taskId != null) {
+                    val taskIndex = initialGoal.tasks.indexOfFirst { it.id == taskId }
+                    if (taskIndex >= 0) {
+                        isEditing = true
+                        scrollState.animateScrollToItem(taskIndex)
+                    }
+                    if (notificationTaskToEditId == taskId) {
+                        notificationTaskToEditId = null
+                    }
+                }
+            }
 
             LazyColumn(
                 modifier = Modifier

@@ -14,7 +14,7 @@ import com.sun.jna.Native
 import com.sun.jna.Pointer
 import java.io.File
 
-var notificationOpenHandler: ((Int) -> Unit)? = null
+var notificationOpenHandler: ((Int, Int?) -> Unit)? = null
 
 var sandboxDir = File(
     System.getProperty("user.home"),
@@ -38,9 +38,13 @@ fun main() = application {
     NotificationDatabase.initialize()
     notifySend.initialize()
     notifySend.post_all()
+    notifySend.startScheduler()
 
     Window(
-        onCloseRequest = ::exitApplication,
+        onCloseRequest = {
+            notifySend.shutdown()
+            exitApplication()
+        },
         title = "Цель. Код будущего"
     ) {
         MaterialTheme {
@@ -58,11 +62,15 @@ fun main() = application {
 @Composable
 private fun AppNavHost(navController: NavHostController) {
     SideEffect {
-        notificationOpenHandler = { goalId ->
+        notificationOpenHandler = { goalId, taskId ->
             navController.navigate(Routes.MAIN) {
                 launchSingleTop = true
             }
-            openGoalFromNotification(goalId)
+            if (taskId != null) {
+                openTaskFromNotification(goalId, taskId)
+            } else {
+                openGoalFromNotification(goalId)
+            }
         }
     }
 
