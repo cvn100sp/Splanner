@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -445,6 +447,134 @@ private data class TaskCompletionRecord(
     val completedAt: LocalDateTime
 )
 
+private data class CompletionBucket(
+    val label: String,
+    val count: Int
+)
+
+private fun buildCompletionBuckets(
+    records: List<TaskCompletionRecord>,
+    selectedPeriod: String
+): List<CompletionBucket> {
+    if (records.isEmpty()) return emptyList()
+
+    val today = LocalDate.now()
+    val periodStart = when (selectedPeriod) {
+        "Последние 7 дней" -> today.minusDays(6)
+        "Последние 30 дней" -> today.minusDays(29)
+        "Последние 90 дней" -> today.minusDays(89)
+        else -> records.minOf { it.completedAt.toLocalDate() }
+    }
+    val filteredDates = records.map { it.completedAt.toLocalDate() }
+        .filter { !it.isBefore(periodStart) && !it.isAfter(today) }
+    if (filteredDates.isEmpty()) return emptyList()
+
+    val weekly = selectedPeriod == "Последние 90 дней"
+    val monthly = selectedPeriod == "Всё время"
+    val formatter = when {
+        monthly -> DateTimeFormatter.ofPattern("MMM yy", Locale("ru", "RU"))
+        weekly -> DateTimeFormatter.ofPattern("d MMM", Locale("ru", "RU"))
+        else -> DateTimeFormatter.ofPattern("d.M")
+    }
+
+    val counts = filteredDates.groupingBy { date ->
+        when {
+            monthly -> date.withDayOfMonth(1)
+            weekly -> date.minusDays((date.dayOfWeek.value - 1).toLong())
+            else -> date
+        }
+    }.eachCount()
+
+    val firstBucket = when {
+        monthly -> periodStart.withDayOfMonth(1)
+        weekly -> periodStart.minusDays((periodStart.dayOfWeek.value - 1).toLong())
+        else -> periodStart
+    }
+    val lastBucket = when {
+        monthly -> today.withDayOfMonth(1)
+        weekly -> today.minusDays((today.dayOfWeek.value - 1).toLong())
+        else -> today
+    }
+    val result = mutableListOf<CompletionBucket>()
+    var cursor = firstBucket
+    while (!cursor.isAfter(lastBucket)) {
+        result += CompletionBucket(formatter.format(cursor), counts[cursor] ?: 0)
+        cursor = when {
+            monthly -> cursor.plusMonths(1)
+            weekly -> cursor.plusWeeks(1)
+            else -> cursor.plusDays(1)
+        }
+    }
+    return result
+}
+
+@Composable
+private fun CompletionBarChart(
+    records: List<TaskCompletionRecord>,
+    selectedPeriod: String
+) {
+    val buckets = buildCompletionBuckets(records, selectedPeriod)
+    val maxCount = buckets.maxOfOrNull { it.count }?.coerceAtLeast(1) ?: 1
+
+    ReportCard(title = "Сколько задач выполнено по времени") {
+        if (buckets.isEmpty()) {
+            Text(
+                "Нет завершённых задач за выбранный период",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp
+            )
+        } else {
+            Text(
+                when (selectedPeriod) {
+                    "Последние 90 дней" -> "Количество за неделю"
+                    "Всё время" -> "Количество за месяц"
+                    else -> "Количество за день"
+                },
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .height(142.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                buckets.forEach { bucket ->
+                    Column(
+                        modifier = Modifier.width(30.dp).fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom
+                    ) {
+                        Text(
+                            bucket.count.toString(),
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .width(18.dp)
+                                .height((88f * bucket.count / maxCount).coerceAtLeast(if (bucket.count > 0) 4f else 0f).dp)
+                                .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
+                                .background(reportCompletedColor)
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            bucket.label,
+                            fontSize = 8.sp,
+                            maxLines = 1,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AnalyticsPanel(
     goals: List<Goal>,
@@ -621,6 +751,13 @@ private fun AnalyticsPanel(
                     centerValue = statistics.totalGoals.toString(),
                     centerLabel = "всего целей",
                     emptyMessage = "Целей за выбранный период нет"
+                )
+            }
+
+            item {
+                CompletionBarChart(
+                    records = completionHistory,
+                    selectedPeriod = selectedPeriod
                 )
             }
 
