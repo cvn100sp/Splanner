@@ -72,8 +72,24 @@ data class GoalTask(
     val deadline: LocalDate? = null,
 
     @Serializable(with = LocalTimeSerializer::class)
-    val deadlineTime: LocalTime? = null
+    val deadlineTime: LocalTime? = null,
+
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val completedAt: LocalDateTime? = null
 )
+
+@Serializable
+object LocalDateTimeSerializer : KSerializer<LocalDateTime> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("LocalDateTime", PrimitiveKind.STRING)
+
+    override fun serialize(encoder: Encoder, value: LocalDateTime) {
+        encoder.encodeString(value.toString())
+    }
+
+    override fun deserialize(decoder: Decoder): LocalDateTime =
+        LocalDateTime.parse(decoder.decodeString())
+}
 
 @Serializable
 object LocalTimeSerializer : KSerializer<LocalTime> {
