@@ -595,7 +595,9 @@ private fun AnalyticsPanel(
             }
         }
     }.filter { record ->
-        periodStart == null || !record.completedAt.toLocalDate().isBefore(periodStart)
+        val completionDate = record.completedAt.toLocalDate()
+        !completionDate.isAfter(LocalDate.now()) &&
+                (periodStart == null || !completionDate.isBefore(periodStart))
     }.sortedByDescending { it.completedAt }
 
     val goalStateSlices = listOf(
