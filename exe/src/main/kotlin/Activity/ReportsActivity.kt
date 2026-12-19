@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,15 +20,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -38,7 +42,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +65,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+import javax.swing.JFileChooser
+import javax.swing.filechooser.FileNameExtensionFilter
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -115,6 +126,9 @@ fun ReportsScreen(
     val allGoals = remember(goalsRefreshKey) {
         GoalStorage.load()
     }
+    var exportDialogIsShown by remember {
+        mutableStateOf(false)
+    }
 
     // Левая часть сохраняет прежнюю логику: список целей, находящихся в работе.
     val activeGoals = remember(allGoals) {
@@ -148,6 +162,16 @@ fun ReportsScreen(
 
     val goals = periodGoals.filter {
         selectedGoalId == null || it.id == selectedGoalId
+    }
+
+    if (exportDialogIsShown) {
+        ExportDialog(
+            onDismiss = { exportDialogIsShown = false },
+            onExport = { format ->
+                exportReport(goals, format)
+                exportDialogIsShown = false
+            }
+        )
     }
 
     // Правая панель учитывает все цели из основной базы, а не только IN_PROGRESS.
@@ -252,6 +276,15 @@ fun ReportsScreen(
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
+                )
+
+                UX.transparentButtonWithImage(
+                    text="Экспорт",
+                    textColor= Color.Black,
+                    icon=Icons.Default.Download,
+                    onClick={
+                        exportDialogIsShown = true
+                    }
                 )
 
                 Icon(
@@ -1274,3 +1307,158 @@ private fun GoalReportItem(goal: Goal) {
         }
     }
 }
+@Composable
+private fun ExportDialog(
+    onDismiss: () -> Unit,
+    onExport: (format: ExportFormat) -> Unit
+) {
+    var selectedFormat by remember { mutableStateOf(ExportFormat.JSON) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Экспорт данных")
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    "Выберите формат файла для экспорта:"
+                )
+
+                ExportFormat.entries.forEach { format ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = selectedFormat == format,
+                                onClick = { selectedFormat = format }
+                            )
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = selectedFormat == format,
+                            onClick = { selectedFormat = format }
+                        )
+
+                        Spacer(Modifier.width(8.dp))
+
+                        Column {
+                            Text(format.title)
+                            Text(
+                                format.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onExport(selectedFormat) }
+            ) {
+                Text("Экспортировать")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Отмена")
+            }
+        }
+    )
+}
+
+private enum class ExportFormat(
+    val title: String,
+    val description: String
+) {
+    JSON(
+        title = "JSON",
+        description = "Для резервного копирования и восстановления"
+    ),
+    CSV(
+        title = "CSV",
+        description = "Для просмотра в электронных таблицах"
+    )
+}
+
+private fun exportReport(
+    goals: List<Goal>,
+    format: ExportFormat
+) {
+    val chooser = JFileChooser().apply {
+        dialogTitle = "Экспорт отчёта Splanner"
+        isAcceptAllFileFilterUsed = false
+        when (format) {
+            ExportFormat.JSON -> {
+                fileFilter = FileNameExtensionFilter("JSON (*.json)", "json")
+                selectedFile = File("splanner-report.json")
+            }
+            ExportFormat.CSV -> {
+                fileFilter = FileNameExtensionFilter("CSV (*.csv)", "csv")
+                selectedFile = File("splanner-report.csv")
+            }
+        }
+    }
+
+    if (chooser.showSaveDialog(null) != JFileChooser.APPROVE_OPTION) return
+
+    val extension = if (format == ExportFormat.JSON) ".json" else ".csv"
+    val selectedFile = chooser.selectedFile
+    val outputFile = if (selectedFile.name.endsWith(extension, ignoreCase = true)) {
+        selectedFile
+    } else {
+        File(selectedFile.parentFile, selectedFile.name + extension)
+    }
+
+    val content = when (format) {
+        ExportFormat.JSON -> Json {
+            prettyPrint = true
+            encodeDefaults = true
+        }.encodeToString(goals)
+
+        ExportFormat.CSV -> buildString {
+            appendLine("Тип;Цель;Описание цели;Срок цели;Статус;Задача;Описание задачи;Срок задачи;Выполнена")
+            append('\uFEFF')
+            goals.forEach { goal ->
+                val goalStatus = when (goal.state) {
+                    GoalState.NOT_STARTED -> "Не начата"
+                    GoalState.IN_PROGRESS -> "Активна"
+                    GoalState.PAUSED -> "Приостановлена"
+                    GoalState.COMPLETED -> "Завершена"
+                    GoalState.CANCELLED -> "Отменена"
+                    else -> "Неизвестно"
+                }
+                val goalDeadline = goal.deadline?.toString().orEmpty()
+                if (goal.tasks.isEmpty()) {
+                    appendLine(
+                        listOf(
+                            "Цель", goal.title, goal.description, goalDeadline,
+                            goalStatus, "", "", "", ""
+                        ).joinToString(";") { csvEscape(it) }
+                    )
+                } else {
+                    goal.tasks.forEach { task ->
+                        appendLine(
+                            listOf(
+                                "Задача", goal.title, goal.description, goalDeadline,
+                                goalStatus, task.title, task.description,
+                                task.deadline?.toString().orEmpty(),
+                                if (task.completed) "Да" else "Нет"
+                            ).joinToString(";") { csvEscape(it) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    outputFile.writeText(content, Charsets.UTF_8)
+}
+
+private fun csvEscape(value: String): String =
+    "\"" + value.replace("\"", "\"\"") + "\""
