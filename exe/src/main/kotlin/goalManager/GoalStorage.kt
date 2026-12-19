@@ -48,8 +48,13 @@ fun copyGoal(id: Int) {
     val newGoal = goal.copy(
         id = GoalsDatabase.nextId(),
         title = "${goal.title} (копия)",
+        state = GoalState.NOT_STARTED,
         tasks = goal.tasks.mapIndexed { index, task ->
-            task.copy(id = index + 1)
+            task.copy(
+                id = index + 1,
+                completed = false,
+                completedAt = null
+            )
         }
     )
 
