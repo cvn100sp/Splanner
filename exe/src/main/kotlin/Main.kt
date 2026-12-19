@@ -136,6 +136,13 @@ private fun AppNavHost(navController: NavHostController) {
             CalendarActivity(
                 onBack = {
                     navController.popBackStack()
+                },
+                onOpenGoal = { goalId ->
+                    navController.navigate(Routes.MAIN) {
+                        popUpTo(Routes.CALENDARVIEW) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                    openGoalFromNotification(goalId)
                 }
             )
         }
