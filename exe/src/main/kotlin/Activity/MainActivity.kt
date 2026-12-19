@@ -644,12 +644,12 @@ fun selection_tasks(
             )
 
         GoalSort.PROGRESS ->
-            filteredGoals.sortedByDescending {
+            filteredGoals.sortedBy {
                 it.progress
             }
     }
 
-    if (sortMode != GoalSort.DEFAULT && isAscending) {
+    if (sortMode != GoalSort.DEFAULT && !isAscending) {
         sortedGoals = sortedGoals.reversed()
     }
 
