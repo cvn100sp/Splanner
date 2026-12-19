@@ -1,5 +1,6 @@
 package com.windows.splanner
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
@@ -37,6 +39,17 @@ fun CalendarActivity(
     val goals = remember(goalsRefreshKey) { GoalStorage.load() }
     var displayedMonth by remember { mutableStateOf(YearMonth.now()) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+
+    val wallpaper = SettingsProvider.getProperty("wallpaper")
+    val wallpaperPath = when (wallpaper) {
+        2 -> "/drawable/theme_2.jpeg"
+        3 -> "/drawable/theme_3.jpeg"
+        4 -> "/drawable/theme_4.jpeg"
+        else -> "/drawable/theme_1.jpeg"
+    }
+    val wallpaperBitmap = remember(wallpaper) {
+        loadWallpaper(wallpaperPath)
+    }
 
     // Дата отмечается в календаре, если на неё назначен срок цели или хотя бы одной задачи.
     val eventDates = remember(goals) {
@@ -72,10 +85,18 @@ fun CalendarActivity(
         DateTimeFormatter.ofPattern("LLLL yyyy", Locale("ru", "RU"))
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Image(
+            bitmap = wallpaperBitmap,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth().height(40.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -244,6 +265,7 @@ fun CalendarActivity(
                     }
                 }
             }
+        }
         }
     }
 }
