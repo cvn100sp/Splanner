@@ -102,24 +102,27 @@ object NotificationStorage {
             ).use { statement ->
                 statement.setLong(1, id)
                 statement.executeQuery().use { result ->
-                    if (!result.next()) return@use null
-                    AppNotification(
-                        id = result.getLong("id"),
-                        eventKey = result.getString("event_key"),
-                        title = result.getString("title"),
-                        message = result.getString("message"),
-                        type = result.getString("type"),
-                        goalId = result.getInt("goal_id").let {
-                            if (result.wasNull()) null else it
-                        },
-                        taskId = result.getInt("task_id").let {
-                            if (result.wasNull()) null else it
-                        },
-                        createdAt = LocalDateTime.parse(
-                            result.getString("created_at").replace(' ', 'T')
-                        ),
-                        isRead = result.getInt("is_read") != 0
-                    )
+                    if (result.next()) {
+                        AppNotification(
+                            id = result.getLong("id"),
+                            eventKey = result.getString("event_key"),
+                            title = result.getString("title"),
+                            message = result.getString("message"),
+                            type = result.getString("type"),
+                            goalId = result.getInt("goal_id").let {
+                                if (result.wasNull()) null else it
+                            },
+                            taskId = result.getInt("task_id").let {
+                                if (result.wasNull()) null else it
+                            },
+                            createdAt = LocalDateTime.parse(
+                                result.getString("created_at").replace(' ', 'T')
+                            ),
+                            isRead = result.getInt("is_read") != 0
+                        )
+                    } else {
+                        null
+                    }
                 }
             }
         }
