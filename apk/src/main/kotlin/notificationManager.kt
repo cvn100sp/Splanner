@@ -78,8 +78,9 @@ object notifySend{
 
         var events = GoalStorage.load()
         for (event in events) {
+            val deadline = event.deadline ?: continue
             when {
-                (LocalDate.now() > event.deadline) -> {
+                (LocalDate.now() > deadline) -> {
                     notifySend.post_notification(
                         event.id,
                         "Задача просрочена",
@@ -93,7 +94,7 @@ object notifySend{
                         context
                     )
                 }
-                (LocalDate.now() == event.deadline) -> {
+                (LocalDate.now() == deadline) -> {
                     notifySend.post_notification(
                         event.id,
                         "Задача истекает сегодня!",
