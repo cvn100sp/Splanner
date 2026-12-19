@@ -41,7 +41,17 @@ object NotificationDatabase {
                         )
                         """.trimIndent()
                     )
-                    statement.execute("PRAGMA user_version = 1")
+                    val columns = statement.executeQuery("PRAGMA table_info(notifications)").use { result ->
+                        buildSet {
+                            while (result.next()) add(result.getString("name"))
+                        }
+                    }
+                    if ("is_posted" !in columns) {
+                        statement.executeUpdate(
+                            "ALTER TABLE notifications ADD COLUMN is_posted INTEGER NOT NULL DEFAULT 0"
+                        )
+                    }
+                    statement.execute("PRAGMA user_version = 2")
                 }
             }
             initialized = true
