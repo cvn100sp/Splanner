@@ -16,51 +16,52 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
-private data class CalendarEntry(
-    val title: String,
-    val description: String,
-    val date: LocalDate,
-    val time: LocalTime?,
-    val isTask: Boolean,
-    val completed: Boolean
-)
+private val calendarDateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ru", "RU"))
+private val calendarShortDateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale("ru", "RU"))
+private val calendarTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable
-fun CalendarActivity(onBack: () -> Unit) {
+fun CalendarActivity(
+    onBack: () -> Unit,
+    onOpenGoal: (Int) -> Unit
+) {
     val goals = remember(goalsRefreshKey) { GoalStorage.load() }
     var displayedMonth by remember { mutableStateOf(YearMonth.now()) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
 
-    val entries = remember(goals) {
-        buildList {
+    // Дата отмечается в календаре, если на неё назначен срок цели или хотя бы одной задачи.
+    val eventDates = remember(goals) {
+        buildSet {
             goals.forEach { goal ->
-                goal.deadline?.let { date ->
-                    add(CalendarEntry(goal.title, goal.description, date, goal.deadlineTime, false,
-                        goal.state == GoalState.COMPLETED))
-                }
-                goal.tasks.forEach { task ->
-                    // Если у задачи нет собственного срока, показываем её
-                    // вместе с целью в день дедлайна цели.
-                    (task.deadline ?: goal.deadline)?.let { date ->
-                        add(CalendarEntry(task.title, task.description, date,
-                            task.deadlineTime ?: if (task.deadline == null) goal.deadlineTime else null,
-                            true, task.completed))
-                    }
-                }
+                goal.deadline?.let(::add)
+                goal.tasks.forEach { task -> task.deadline?.let(::add) }
             }
-        }.sortedWith(compareBy<CalendarEntry> { it.date }.thenBy { it.time ?: LocalTime.MIN })
+        }
     }
 
-    val entriesByDate = remember(entries) { entries.groupBy { it.date } }
+    // На выбранный день выводится целая цель, если на него приходится её дедлайн
+    // либо дедлайн любого из этапов. В карточке остаются видны все этапы цели.
+    val selectedGoals = remember(goals, selectedDate) {
+        goals.filter { goal ->
+            goal.deadline == selectedDate ||
+                goal.tasks.any { task -> task.deadline == selectedDate }
+        }.sortedWith(
+            compareBy<Goal> { it.deadline == null }
+                .thenBy { it.deadline }
+                .thenBy { it.deadlineTime }
+                .thenBy { it.title.lowercase(Locale("ru")) }
+        )
+    }
+
     val monthDays = remember(displayedMonth) {
         val first = displayedMonth.atDay(1)
         val offset = first.dayOfWeek.value - 1
@@ -68,7 +69,7 @@ fun CalendarActivity(onBack: () -> Unit) {
         (0 until count).map { first.minusDays(offset.toLong()).plusDays(it.toLong()) }
     }
     val monthFormatter = remember {
-        DateTimeFormatter.ofPattern("LLLL yyyy", Locale("ru"))
+        DateTimeFormatter.ofPattern("LLLL yyyy", Locale("ru", "RU"))
     }
 
     Column(
@@ -76,7 +77,7 @@ fun CalendarActivity(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(28.dp),
+            modifier = Modifier.fillMaxWidth().height(34.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
@@ -91,7 +92,7 @@ fun CalendarActivity(onBack: () -> Unit) {
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().height(40.dp),
+            modifier = Modifier.fillMaxWidth().height(36.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -110,7 +111,7 @@ fun CalendarActivity(onBack: () -> Unit) {
 
         Row(Modifier.fillMaxWidth()) {
             listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс").forEach { day ->
-                Box(Modifier.weight(1f).height(24.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).height(20.dp), contentAlignment = Alignment.Center) {
                     Text(day, style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -126,13 +127,13 @@ fun CalendarActivity(onBack: () -> Unit) {
                     week.forEach { date ->
                         val isSelected = date == selectedDate
                         val isToday = date == LocalDate.now()
-                        val hasEntries = !entriesByDate[date].isNullOrEmpty()
+                        val hasEntries = date in eventDates
                         Box(
-                            modifier = Modifier.weight(1f).height(34.dp)
+                            modifier = Modifier.weight(1f).height(28.dp)
                                 .clip(RoundedCornerShape(9.dp))
                                 .background(
                                     if (isSelected) MaterialTheme.colorScheme.primary
-                                    else Color.Transparent
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
                                 )
                                 .clickable {
                                     selectedDate = date
@@ -155,8 +156,10 @@ fun CalendarActivity(onBack: () -> Unit) {
                                 if (hasEntries) {
                                     Box(
                                         Modifier.padding(top = 1.dp).size(4.dp).clip(CircleShape)
-                                            .background(if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                                else MaterialTheme.colorScheme.primary)
+                                            .background(
+                                                if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                                else MaterialTheme.colorScheme.primary
+                                            )
                                     )
                                 }
                             }
@@ -168,72 +171,175 @@ fun CalendarActivity(onBack: () -> Unit) {
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-        val selectedEntries = entriesByDate[selectedDate].orEmpty()
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                selectedDate.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ru"))),
+                selectedDate.format(calendarDateFormatter),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.weight(1f))
-            Text("${selectedEntries.size} событий", style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "${selectedGoals.size} целей",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
-        if (selectedEntries.isEmpty()) {
+        if (selectedGoals.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text("На эту дату событий нет", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("На эту дату целей и задач нет", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                contentPadding = PaddingValues(bottom = 8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 10.dp)
             ) {
-                items(selectedEntries) { entry ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                        )
-                    ) {
+                items(selectedGoals, key = { it.id }) { goal ->
+                    CalendarGoalCard(
+                        goal = goal,
+                        selectedDate = selectedDate,
+                        onClick = { onOpenGoal(goal.id) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarGoalCard(
+    goal: Goal,
+    selectedDate: LocalDate,
+    onClick: () -> Unit
+) {
+    val completedTasks = goal.tasks.count { it.completed }
+    val currentTaskIndex = goal.tasks.indexOfFirst { !it.completed }
+    val progress = goal.progress.coerceIn(0f, 1f)
+
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    goal.title,
+                    modifier = Modifier.weight(1f),
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    "${(progress * 100).roundToInt()}%",
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            if (goal.description.isNotBlank()) {
+                Text(
+                    goal.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            goal.deadline?.let { deadline ->
+                Text(
+                    "Срок цели: ${deadline.format(calendarShortDateFormatter)}" +
+                        (goal.deadlineTime?.let { " ${it.format(calendarTimeFormatter)}" } ?: ""),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
+                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+            )
+
+            Text(
+                "$completedTasks из ${goal.tasks.size} задач выполнено",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            if (goal.tasks.isEmpty()) {
+                Text(
+                    "Для цели пока не добавлены задачи",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                goal.tasks.forEachIndexed { index, task ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                Modifier.size(8.dp).clip(CircleShape).background(
-                                    if (entry.isTask) MaterialTheme.colorScheme.tertiary
-                                    else MaterialTheme.colorScheme.primary
-                                )
+                            Text(
+                                "${index + 1}. ${task.title}",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = if (index == currentTaskIndex) FontWeight.Bold else FontWeight.Normal,
+                                textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None,
+                                color = if (task.completed) MaterialTheme.colorScheme.onSurfaceVariant
+                                    else MaterialTheme.colorScheme.onSurface
                             )
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(entry.title, style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium)
-                                if (entry.description.isNotBlank()) {
-                                    Text(entry.description, style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 2)
-                                }
+                            if (task.completed) {
                                 Text(
-                                    buildString {
-                                        append(if (entry.isTask) "Задача" else "Цель")
-                                        entry.time?.let { append(" · ").append(it.toString()) }
-                                        if (entry.completed) append(" · Выполнено")
-                                    },
+                                    "Выполнено",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.tertiary
+                                )
+                            } else if (task.deadline == selectedDate) {
+                                Text(
+                                    "Срок сегодня",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
+
+                        if (task.description.isNotBlank()) {
+                            Text(
+                                task.description,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        val taskDeadline = task.deadline?.let { date ->
+                            date.format(calendarShortDateFormatter) +
+                                (task.deadlineTime?.let { " ${it.format(calendarTimeFormatter)}" } ?: "")
+                        } ?: "Не задан"
+                        Text(
+                            "Срок: $taskDeadline",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
+
+            Text(
+                "Нажмите, чтобы открыть цель",
+                modifier = Modifier.align(Alignment.End),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }
