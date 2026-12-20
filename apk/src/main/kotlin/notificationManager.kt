@@ -76,39 +76,26 @@ object notifySend{
             notifySend.createNotifyChannel("Напоминания для Splanner",context)
         }
 
-        var events = GoalStorage.load()
-        for (event in events) {
+        val today = LocalDate.now()
+        for (event in GoalStorage.load()) {
             val deadline = event.deadline ?: continue
-            when {
-                (LocalDate.now() > deadline) -> {
-                    notifySend.post_notification(
-                        event.id,
-                        "Задача просрочена",
-                        event.title,
-                        getActivity(
-                            context,
-                            0,
-                            Intent(context, MainActivity::class.java),
-                            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                        ),
-                        context
-                    )
-                }
-                (LocalDate.now() == deadline) -> {
-                    notifySend.post_notification(
-                        event.id,
-                        "Задача истекает сегодня!",
-                        event.title,
-                        getActivity(
-                            context,
-                            0,
-                            Intent(context,MainActivity::class.java),
-                            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                        ),
-                        context
-                    )
-                }
+            val title = when {
+                deadline < today -> "Задача просрочена"
+                deadline == today -> "Задача истекает сегодня!"
+                else -> continue
             }
+            post_notification(
+                event.id,
+                title,
+                event.title,
+                getActivity(
+                    context,
+                    0,
+                    Intent(context, MainActivity::class.java),
+                    PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                ),
+                context
+            )
         }
     }
 }
