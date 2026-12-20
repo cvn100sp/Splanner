@@ -12,8 +12,35 @@ namespace
         {0x9f, 0x10, 0x2c, 0x5e, 0x6a, 0x7b, 0x8c, 0x90}
     };
 
+    // Counts every live COM object owned by this DLL, including class factories.
     volatile LONG g_objectCount = 0;
+
+    // Counts explicit locks requested through IClassFactory::LockServer.
     volatile LONG g_lockCount = 0;
+
+    HRESULT UnlockServer() noexcept
+    {
+        LONG current = InterlockedCompareExchange(&g_lockCount, 0, 0);
+
+        while (current > 0)
+        {
+            const LONG previous = InterlockedCompareExchange(
+                &g_lockCount,
+                current - 1,
+                current
+            );
+
+            if (previous == current)
+            {
+                return S_OK;
+            }
+
+            current = previous;
+        }
+
+        // Do not allow an unbalanced unlock to make the module lock count negative.
+        return E_UNEXPECTED;
+    }
 
     class SearchProvider final : public IUnknown
     {
@@ -73,6 +100,11 @@ namespace
     class SearchProviderClassFactory final : public IClassFactory
     {
     public:
+        SearchProviderClassFactory() noexcept
+        {
+            InterlockedIncrement(&g_objectCount);
+        }
+
         HRESULT STDMETHODCALLTYPE QueryInterface(
             REFIID interfaceId,
             void** object
@@ -145,17 +177,18 @@ namespace
             if (lock)
             {
                 InterlockedIncrement(&g_lockCount);
-            }
-            else
-            {
-                InterlockedDecrement(&g_lockCount);
+                return S_OK;
             }
 
-            return S_OK;
+            return UnlockServer();
         }
 
     private:
-        ~SearchProviderClassFactory() = default;
+        ~SearchProviderClassFactory()
+        {
+            InterlockedDecrement(&g_objectCount);
+        }
+
         volatile LONG referenceCount_ = 1;
     };
 }
@@ -166,17 +199,17 @@ extern "C" __declspec(dllexport) HRESULT STDAPICALLTYPE DllGetClassObject(
     void** object
 )
 {
-    if (classId != CLSID_SplannerSearchProvider)
-    {
-        return CLASS_E_CLASSNOTAVAILABLE;
-    }
-
     if (object == nullptr)
     {
         return E_POINTER;
     }
 
     *object = nullptr;
+
+    if (classId != CLSID_SplannerSearchProvider)
+    {
+        return CLASS_E_CLASSNOTAVAILABLE;
+    }
 
     auto* factory = new (std::nothrow) SearchProviderClassFactory();
     if (factory == nullptr)
