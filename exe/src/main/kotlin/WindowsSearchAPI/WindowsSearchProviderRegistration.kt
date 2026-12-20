@@ -6,6 +6,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Base64
 import com.sun.jna.NativeLibrary
+import java.time.Instant
 
 /**
  * Registers the native Splanner protocol handler for the current Windows user.
@@ -35,8 +36,18 @@ object WindowsSearchProviderRegistration {
             val dll = extractProviderDll()
             registerComServer(dll)
             registerCrawlScope(dll)
+            writeRegistrationLog("COM protocol handler and SystemIndex crawl root registered.")
         }.onFailure {
+            writeRegistrationLog("ERROR: ${it.message}")
             System.err.println("Unable to register Splanner Windows Search provider: ${it.message}")
+        }
+    }
+
+    private fun writeRegistrationLog(message: String) {
+        runCatching {
+            val log = File(sandboxDir, "logs/windows-search-registration.log")
+            log.parentFile?.mkdirs()
+            log.appendText("${Instant.now()} $message${System.lineSeparator()}")
         }
     }
 
