@@ -1,6 +1,8 @@
 package com.windows.splanner
 
 import java.net.URI
+import java.nio.charset.StandardCharsets
+import java.util.Base64
 import java.util.Locale
 
 sealed interface SplannerUriTarget {
@@ -51,51 +53,64 @@ object SplannerUriHandler {
 }
 
 /**
- * Registers the custom URL protocol for the current Windows user.
- * All keys are explicitly created before their values are written.
- * The registration points to the packaged executable and requires no
- * administrator privileges.
+ * Registers the custom URL protocol for the packaged Windows executable.
+ * Gradle's :exe:run uses java.exe, so it is deliberately not registered.
  */
 object WindowsUriHandler {
-    private const val SCHEME = "splanner"
-    private const val REGISTRY_KEY = "HKCU\\Software\\Classes\\$SCHEME"
-    private const val OPEN_KEY = "$REGISTRY_KEY\\shell\\open"
-    private const val COMMAND_KEY = "$OPEN_KEY\\command"
+    private const val EXPECTED_EXECUTABLE = "Splanner.exe"
 
     fun register() {
         if (!System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) return
 
         val executable = ProcessHandle.current().info().command().orElse(null)
-            ?.takeIf { it.endsWith(".exe", ignoreCase = true) }
             ?: run {
                 System.err.println("Splanner URI protocol was not registered: executable path is unavailable.")
                 return
             }
 
-        val command = "\"$executable\" \"%1\""
-        val operations = listOf(
-            // Create the complete registry hierarchy first.
-            listOf("reg.exe", "add", REGISTRY_KEY, "/f"),
-            listOf("reg.exe", "add", "$REGISTRY_KEY\\shell", "/f"),
-            listOf("reg.exe", "add", OPEN_KEY, "/f"),
-            listOf("reg.exe", "add", COMMAND_KEY, "/f"),
+        if (!executable.substringAfterLast('\\').equals(EXPECTED_EXECUTABLE, ignoreCase = true)) {
+            System.err.println("Splanner URI protocol registration skipped: current process is not $EXPECTED_EXECUTABLE ($executable).")
+            return
+        }
 
-            // Then write the protocol metadata and launch command.
-            listOf("reg.exe", "add", REGISTRY_KEY, "/ve", "/t", "REG_SZ", "/d", "URL:Splanner Protocol", "/f"),
-            listOf("reg.exe", "add", REGISTRY_KEY, "/v", "URL Protocol", "/t", "REG_SZ", "/d", "", "/f"),
-            listOf("reg.exe", "add", COMMAND_KEY, "/ve", "/t", "REG_SZ", "/d", command, "/f")
+        // Pass the executable path as Base64 to avoid command-line quoting issues
+        // with spaces, quotes, percent signs or non-ASCII characters.
+        val encodedExecutable = Base64.getEncoder().encodeToString(
+            executable.toByteArray(StandardCharsets.UTF_16LE)
+        )
+        val script = """
+            $ErrorActionPreference = 'Stop'
+            $exe = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('$encodedExecutable'))
+            $schemeKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\\Classes\\splanner')
+            try {
+                $schemeKey.SetValue('', 'URL:Splanner Protocol', [Microsoft.Win32.RegistryValueKind]::String)
+                $schemeKey.SetValue('URL Protocol', '', [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $schemeKey.Dispose()
+            }
+            $commandKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\\Classes\\splanner\\shell\\open\\command')
+            try {
+                $commandKey.SetValue('', ('"' + $exe + '" "%1"'), [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $commandKey.Dispose()
+            }
+        """.trimIndent()
+        val encodedScript = Base64.getEncoder().encodeToString(
+            script.toByteArray(StandardCharsets.UTF_16LE)
         )
 
         try {
-            operations.forEach { operation ->
-                val process = ProcessBuilder(operation)
-                    .redirectErrorStream(true)
-                    .start()
-                val output = process.inputStream.bufferedReader().use { it.readText() }
-                val exitCode = process.waitFor()
-                if (exitCode != 0) {
-                    throw IllegalStateException("reg.exe exited with code $exitCode: $output")
-                }
+            val process = ProcessBuilder(
+                "powershell.exe",
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy", "Bypass",
+                "-EncodedCommand", encodedScript
+            ).redirectErrorStream(true).start()
+            val output = process.inputStream.bufferedReader().use { it.readText() }
+            val exitCode = process.waitFor()
+            if (exitCode != 0) {
+                throw IllegalStateException("PowerShell exited with code $exitCode: $output")
             }
         } catch (error: Exception) {
             System.err.println("Unable to register Splanner URI protocol: ${error.message}")
