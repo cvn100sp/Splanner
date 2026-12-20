@@ -78,9 +78,9 @@ object WindowsSearchProviderRegistration {
     private fun registerCrawlScope(dll: File) {
         val library = NativeLibrary.getInstance(dll.absolutePath)
         val result = try {
-            library.getFunction("SplannerRegisterSearchRoot").invokeInt(emptyArray())
+            library.getFunction("SplannerRegisterSearchRoot").invokeInt(emptyArray<Any>())
         } finally {
-            library.close()
+            library.dispose()
         }
         check(result >= 0) {
             "ISearchCrawlScopeManager registration failed with HRESULT 0x${result.toUInt().toString(16)}"
