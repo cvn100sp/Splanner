@@ -775,7 +775,7 @@ extern "C" HRESULT WINAPI SplannerRegisterSearchRoot()
     if (SUCCEEDED(result))
         result = scope->AddRoot(root);
     if (SUCCEEDED(result))
-        result = scope->AddHierarchicalScope(rootUrl.c_str(), TRUE, TRUE, TRUE);
+        result = scope->AddDefaultScopeRule(rootUrl.c_str(), TRUE, 0);
     if (SUCCEEDED(result))
         result = scope->SaveAll();
 
