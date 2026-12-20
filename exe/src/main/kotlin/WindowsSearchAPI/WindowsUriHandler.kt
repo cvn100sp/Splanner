@@ -36,7 +36,8 @@ object SplannerUriHandler {
         fun positiveId(segment: String): Int? =
             segment.toIntOrNull()?.takeIf { it > 0 }
 
-        return when (uri.host?.lowercase(Locale.ROOT)) {
+        val host = uri.host?.lowercase(Locale.ROOT) ?: return null
+        return when (host) {
             "goal" -> {
                 if (segments.size != 1) return null
                 positiveId(segments[0])?.let(SplannerUriTarget::Goal)
@@ -47,7 +48,15 @@ object SplannerUriHandler {
                 val taskId = positiveId(segments[1]) ?: return null
                 SplannerUriTarget.Task(goalId, taskId)
             }
-            else -> null
+            else -> {
+                // Windows Search adds the current user's SID before localhost
+                // so the protocol handler runs in that user's security context.
+                if (!host.startsWith("s-1-") || segments.size != 3 ||
+                    !segments[0].equals("localhost", ignoreCase = true) ||
+                    !segments[1].equals("goal", ignoreCase = true)
+                ) return null
+                positiveId(segments[2])?.let(SplannerUriTarget::Goal)
+            }
         }
     }
 }
