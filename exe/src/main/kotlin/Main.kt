@@ -15,6 +15,7 @@ import com.sun.jna.Pointer
 import java.io.File
 
 var notificationOpenHandler: ((Int, Int?) -> Unit)? = null
+private var pendingUriTarget: SplannerUriTarget? = null
 
 var sandboxDir = File(
     System.getProperty("user.home"),
@@ -29,9 +30,9 @@ private object Routes {
     const val TRUSTEDFOLDER = "trustedstored"
     const val CALENDARVIEW = "calendar"
 }
-private var hwnd: Long =0L
-fun main() = application {
+private var hwnd: Long = 0L
 
+fun main(args: Array<String>) = application {
     sandboxDir.mkdirs()
     GoalsDatabase.initialize()
     SecureGoalsDatabase.initialize()
@@ -40,6 +41,12 @@ fun main() = application {
     notifySend.initialize()
     notifySend.post_all()
     notifySend.startScheduler()
+
+    pendingUriTarget = args.firstNotNullOfOrNull(SplannerUriHandler::parse)
+
+    if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+        WindowsUriHandler.register()
+    }
 
     Window(
         onCloseRequest = {
@@ -71,6 +78,18 @@ private fun AppNavHost(navController: NavHostController) {
                 openTaskFromNotification(goalId, taskId)
             } else {
                 openGoalFromNotification(goalId)
+            }
+        }
+
+        pendingUriTarget?.let { target ->
+            pendingUriTarget = null
+            navController.navigate(Routes.MAIN) {
+                launchSingleTop = true
+            }
+            when (target) {
+                is SplannerUriTarget.Goal -> openGoalFromNotification(target.goalId)
+                is SplannerUriTarget.Task ->
+                    openTaskFromNotification(target.goalId, target.taskId)
             }
         }
     }
