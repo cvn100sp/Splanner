@@ -24,3 +24,6 @@ set_target_properties(windowshello PROPERTIES
     PREFIX ""
     OUTPUT_NAME "windowshello"
 )
+
+# Windows Search protocol handler
+add_subdirectory(winrtSearchProvider)
