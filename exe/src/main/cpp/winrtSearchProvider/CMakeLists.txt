@@ -25,6 +25,7 @@ target_compile_definitions(SplannerSearchProvider PRIVATE
 target_link_libraries(SplannerSearchProvider PRIVATE
     ole32
     advapi32
+    propsys
 )
 
 if(MSVC)
