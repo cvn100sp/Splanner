@@ -17,6 +17,7 @@ object SplannerUriHandler {
      * Supported links:
      *   splanner://goal/{goalId}
      *   splanner://task/{goalId}/{taskId}
+     *   splanner://{userSid}/localhost/goal/{goalId} (Windows Search result)
      *
      * Only positive numeric IDs are accepted. Query strings, fragments,
      * credentials, ports and unrelated schemes are rejected.
