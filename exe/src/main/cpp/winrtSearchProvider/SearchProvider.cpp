@@ -171,7 +171,7 @@ namespace
 
     bool IsGoalsRootUrl(const wchar_t* url)
     {
-        if (url == nullptr || _wcsnicmp(url, L"splanner://", 10) != 0) return false;
+        if (url == nullptr || _wcsnicmp(url, L"splanner://", 11) != 0) return false;
         wstring value(url);
         while (!value.empty() && value.back() == L'/') value.pop_back();
         constexpr wchar_t suffix[] = L"/localhost/goal";
@@ -184,7 +184,7 @@ namespace
 
     bool ParseGoalUrl(const wchar_t* url, int32_t& goalId)
     {
-        if (url == nullptr || _wcsnicmp(url, L"splanner://", 10) != 0) return false;
+        if (url == nullptr || _wcsnicmp(url, L"splanner://", 11) != 0) return false;
         constexpr wchar_t sidPath[] = L"/localhost/goal/";
         constexpr size_t sidPathLength = _countof(sidPath) - 1;
         const wchar_t* marker = wcsstr(url + 10, sidPath);
@@ -703,7 +703,7 @@ extern "C" HRESULT STDAPICALLTYPE SplannerDllCanUnloadNow()
            InterlockedCompareExchange(&g_lockCount, 0, 0) == 0 ? S_OK : S_FALSE;
 }
 
-extern "C" __declspec(dllexport) HRESULT WINAPI SplannerRegisterSearchRoot()
+extern "C" HRESULT WINAPI SplannerRegisterSearchRoot()
 {
     HRESULT initialization = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     const bool uninitialize = SUCCEEDED(initialization);
