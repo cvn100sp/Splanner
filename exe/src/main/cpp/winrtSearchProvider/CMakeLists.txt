@@ -12,6 +12,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(SplannerSearchProvider SHARED
     SearchProvider.cpp
+    SearchProvider.def
 )
 
 target_compile_definitions(SplannerSearchProvider PRIVATE
