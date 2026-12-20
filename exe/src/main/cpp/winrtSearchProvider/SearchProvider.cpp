@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cwchar>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -759,7 +760,7 @@ extern "C" HRESULT WINAPI SplannerRegisterSearchRoot()
         result = catalog->GetCrawlScopeManager(&scope);
     if (SUCCEEDED(result))
         result = CoCreateInstance(
-            __uuidof(CSearchRoot), nullptr, CLSCTX_INPROC_SERVER,
+            __uuidof(CSearchRoot), nullptr, CLSCTX_ALL,
             IID_PPV_ARGS(&root));
     if (SUCCEEDED(result))
         result = root->put_RootURL(rootUrl.c_str());
