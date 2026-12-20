@@ -37,4 +37,5 @@ endif()
 set_target_properties(SplannerSearchProvider PROPERTIES
     PREFIX ""
     OUTPUT_NAME "SplannerSearchProvider"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/winrtSearchProvider"
 )
