@@ -236,6 +236,7 @@ object GoalsDatabase {
                 db.autoCommit = true
             }
         }
+        WindowsSearchIndex.sync()
     }
 
     private fun insertGoal(
@@ -326,6 +327,7 @@ object GoalsDatabase {
                 statement.executeUpdate()
             }
         }
+        WindowsSearchIndex.sync()
     }
 
     fun moveAll(from: Int, to: Int) {
@@ -350,6 +352,7 @@ object GoalsDatabase {
                 statement.executeUpdate()
             }
         }
+        WindowsSearchIndex.sync()
     }
 
     fun delete(id: Int, storageType: Int) {
@@ -364,6 +367,7 @@ object GoalsDatabase {
                 statement.executeUpdate()
             }
         }
+        WindowsSearchIndex.sync()
     }
 
     fun clear(storageType: Int) {
@@ -377,6 +381,7 @@ object GoalsDatabase {
                 statement.executeUpdate()
             }
         }
+        WindowsSearchIndex.sync()
     }
 
     fun nextId(): Int =
