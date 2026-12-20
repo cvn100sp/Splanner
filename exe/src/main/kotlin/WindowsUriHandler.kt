@@ -52,12 +52,15 @@ object SplannerUriHandler {
 
 /**
  * Registers the custom URL protocol for the current Windows user.
- * The registration points to the packaged executable and does not require
+ * All keys are explicitly created before their values are written.
+ * The registration points to the packaged executable and requires no
  * administrator privileges.
  */
 object WindowsUriHandler {
     private const val SCHEME = "splanner"
     private const val REGISTRY_KEY = "HKCU\\Software\\Classes\\$SCHEME"
+    private const val OPEN_KEY = "$REGISTRY_KEY\\shell\\open"
+    private const val COMMAND_KEY = "$OPEN_KEY\\command"
 
     fun register() {
         if (!System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) return
@@ -71,9 +74,16 @@ object WindowsUriHandler {
 
         val command = "\"$executable\" \"%1\""
         val operations = listOf(
-            listOf("reg.exe", "add", REGISTRY_KEY, "/ve", "/d", "URL:Splanner Protocol", "/f"),
+            // Create the complete registry hierarchy first.
+            listOf("reg.exe", "add", REGISTRY_KEY, "/f"),
+            listOf("reg.exe", "add", "$REGISTRY_KEY\\shell", "/f"),
+            listOf("reg.exe", "add", OPEN_KEY, "/f"),
+            listOf("reg.exe", "add", COMMAND_KEY, "/f"),
+
+            // Then write the protocol metadata and launch command.
+            listOf("reg.exe", "add", REGISTRY_KEY, "/ve", "/t", "REG_SZ", "/d", "URL:Splanner Protocol", "/f"),
             listOf("reg.exe", "add", REGISTRY_KEY, "/v", "URL Protocol", "/t", "REG_SZ", "/d", "", "/f"),
-            listOf("reg.exe", "add", "$REGISTRY_KEY\\shell\\open\\command", "/ve", "/d", command, "/f")
+            listOf("reg.exe", "add", COMMAND_KEY, "/ve", "/t", "REG_SZ", "/d", command, "/f")
         )
 
         try {
