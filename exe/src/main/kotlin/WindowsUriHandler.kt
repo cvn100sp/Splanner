@@ -81,14 +81,14 @@ object WindowsUriHandler {
         val script = """
             $ErrorActionPreference = 'Stop'
             $exe = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('$encodedExecutable'))
-            $schemeKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\\Classes\\splanner')
+            $schemeKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\splanner')
             try {
                 $schemeKey.SetValue('', 'URL:Splanner Protocol', [Microsoft.Win32.RegistryValueKind]::String)
                 $schemeKey.SetValue('URL Protocol', '', [Microsoft.Win32.RegistryValueKind]::String)
             } finally {
                 $schemeKey.Dispose()
             }
-            $commandKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\\Classes\\splanner\\shell\\open\\command')
+            $commandKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\splanner\shell\open\command')
             try {
                 $commandKey.SetValue('', ('"' + $exe + '" "%1"'), [Microsoft.Win32.RegistryValueKind]::String)
             } finally {
