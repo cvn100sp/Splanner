@@ -30,7 +30,7 @@ object WindowsSearchIndex {
             val temporary = sandboxDir.resolve("search-index.bin.tmp")
             sandboxDir.mkdirs()
 
-            DataOutputStream(BufferedOutputStream(Files.newOutputStream(temporary))).use { output ->
+            DataOutputStream(BufferedOutputStream(Files.newOutputStream(temporary.toPath()))).use { output ->
                 output.write(MAGIC.toByteArray(Charsets.US_ASCII))
                 output.writeInt(goals.size)
                 goals.forEach { goal ->
@@ -42,13 +42,13 @@ object WindowsSearchIndex {
 
             try {
                 Files.move(
-                    temporary,
-                    target,
+                    temporary.toPath(),
+                    target.toPath(),
                     StandardCopyOption.REPLACE_EXISTING,
                     StandardCopyOption.ATOMIC_MOVE
                 )
             } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
-                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING)
+                Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
         }.onFailure {
             System.err.println("Unable to update Splanner Windows Search index: ${it.message}")
