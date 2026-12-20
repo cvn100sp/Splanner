@@ -22,7 +22,10 @@ object WindowsSearchIndex {
         if (!System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) return
 
         runCatching {
-            val goals = GoalsDatabase.load(1)
+            val showCompleted = SettingsProvider.getProperty("show_completed") != 0
+            val goals = GoalsDatabase.load(1).filter { goal ->
+                showCompleted || goal.state != GoalState.COMPLETED
+            }
             val target = sandboxDir.resolve("search-index.bin")
             val temporary = sandboxDir.resolve("search-index.bin.tmp")
             sandboxDir.mkdirs()
