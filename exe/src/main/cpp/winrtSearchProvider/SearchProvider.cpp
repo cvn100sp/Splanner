@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <new>
 #include <string>
 #include <vector>
@@ -175,7 +176,7 @@ namespace
         {
             if (!object) return E_POINTER;
             *object = nullptr;
-            if (iid == IID_IUnknown || iid == IID_IFilter)
+            if (iid == IID_IUnknown || iid == __uuidof(IFilter))
             {
                 *object = static_cast<IFilter*>(this);
                 AddRef();
@@ -336,7 +337,19 @@ namespace
         HRESULT STDMETHODCALLTYPE GetLastModified(FILETIME* modified) override
         {
             if (!modified) return E_POINTER;
-            GetSystemTimeAsFileTime(modified);
+            WIN32_FILE_ATTRIBUTE_DATA attributes{};
+            const auto snapshot = SnapshotPath();
+            if (!snapshot.empty() &&
+                GetFileAttributesExW(snapshot.c_str(), GetFileExInfoStandard, &attributes))
+            {
+                modified->dwLowDateTime = attributes.ftLastWriteTime.dwLowDateTime;
+                modified->dwHighDateTime = attributes.ftLastWriteTime.dwHighDateTime;
+            }
+            else
+            {
+                modified->dwLowDateTime = 0;
+                modified->dwHighDateTime = 0;
+            }
             return S_OK;
         }
 
