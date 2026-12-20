@@ -30,6 +30,11 @@ namespace
         {0xab, 0x91, 0x08, 0x00, 0x2b, 0x27, 0xb3, 0xd9}
     };
 
+    // Filter HRESULTs from the Windows Structured Storage error range.
+    constexpr HRESULT SP_FILTER_E_END_OF_CHUNKS = static_cast<HRESULT>(0x80041700L);
+    constexpr HRESULT SP_FILTER_E_NO_MORE_TEXT = static_cast<HRESULT>(0x80041701L);
+    constexpr HRESULT SP_FILTER_E_NO_MORE_VALUES = static_cast<HRESULT>(0x80041702L);
+
     constexpr char SNAPSHOT_MAGIC[] = "SPIDX001";
     volatile LONG g_objectCount = 0;
     volatile LONG g_lockCount = 0;
@@ -216,7 +221,7 @@ namespace
         HRESULT STDMETHODCALLTYPE GetChunk(STAT_CHUNK* chunk) override
         {
             if (!chunk) return E_POINTER;
-            if (chunkIndex_ >= 2) return FILTER_E_END_OF_CHUNKS;
+            if (chunkIndex_ >= 2) return SP_FILTER_E_END_OF_CHUNKS;
 
             *chunk = {};
             chunk->idChunk = chunkIndex_ + 1;
@@ -246,14 +251,14 @@ namespace
                 textOffset_ += copied;
             }
             *characterCount = static_cast<ULONG>(copied);
-            return copied == 0 ? FILTER_E_NO_MORE_TEXT : S_OK;
+            return copied == 0 ? SP_FILTER_E_NO_MORE_TEXT : S_OK;
         }
 
         HRESULT STDMETHODCALLTYPE GetValue(PROPVARIANT** value) override
         {
             if (!value) return E_POINTER;
             *value = nullptr;
-            return FILTER_E_NO_MORE_VALUES;
+            return SP_FILTER_E_NO_MORE_VALUES;
         }
 
         HRESULT STDMETHODCALLTYPE BindRegion(
