@@ -187,7 +187,7 @@ namespace
         if (url == nullptr || _wcsnicmp(url, L"splanner://", 11) != 0) return false;
         constexpr wchar_t sidPath[] = L"/localhost/goal/";
         constexpr size_t sidPathLength = _countof(sidPath) - 1;
-        const wchar_t* marker = wcsstr(url + 10, sidPath);
+        const wchar_t* marker = wcsstr(url + 11, sidPath);
         const wchar_t* digits = nullptr;
         if (marker != nullptr)
         {
