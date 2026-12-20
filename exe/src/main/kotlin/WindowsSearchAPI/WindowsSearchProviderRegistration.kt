@@ -1,0 +1,135 @@
+package com.windows.splanner
+
+import java.io.File
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.Base64
+
+/**
+ * Registers the native Splanner protocol handler for the current Windows user.
+ *
+ * The DLL is extracted from the packaged application resources because
+ * Windows Search loads it in SearchProtocolHost.exe, outside the JVM process.
+ */
+object WindowsSearchProviderRegistration {
+    private const val EXPECTED_EXECUTABLE = "Splanner.exe"
+    private const val PROVIDER_CLSID = "{8b6a1d20-7a31-4e2d-9f10-2c5e6a7b8c90}"
+    private const val VERSION_INDEPENDENT_PROG_ID = "Splanner.SearchProtocolHandler"
+    private const val VERSION_DEPENDENT_PROG_ID = "Splanner.SearchProtocolHandler.1"
+    private const val RESOURCE_PATH = "/native/windows-x64/SplannerSearchProvider.dll"
+
+    fun register() {
+        if (!System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) return
+
+        val executable = ProcessHandle.current().info().command().orElse(null)
+        if (executable == null ||
+            !executable.substringAfterLast('\\').equals(EXPECTED_EXECUTABLE, ignoreCase = true)
+        ) {
+            // Do not leave a development :exe:run process responsible for machine integration.
+            return
+        }
+
+        runCatching {
+            val dll = extractProviderDll()
+            registerComServer(dll)
+        }.onFailure {
+            System.err.println("Unable to register Splanner Windows Search provider: ${it.message}")
+        }
+    }
+
+    private fun extractProviderDll(): File {
+        val destination = File(sandboxDir, "native/SplannerSearchProvider.dll")
+        val resourceBytes = WindowsSearchProviderRegistration::class.java
+            .getResourceAsStream(RESOURCE_PATH)
+            ?.use { it.readBytes() }
+            ?: error("Packaged resource not found: $RESOURCE_PATH")
+
+        Files.createDirectories(destination.toPath().parent)
+
+        val isCurrent = destination.isFile &&
+            runCatching { Files.readAllBytes(destination.toPath()).contentEquals(resourceBytes) }
+                .getOrDefault(false)
+
+        if (!isCurrent) {
+            val temporary = File(destination.parentFile, destination.name + ".tmp")
+            Files.write(temporary.toPath(), resourceBytes)
+            try {
+                Files.move(
+                    temporary.toPath(),
+                    destination.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE
+                )
+            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                Files.move(
+                    temporary.toPath(),
+                    destination.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING
+                )
+            }
+        }
+
+        return destination.canonicalFile
+    }
+
+    private fun registerComServer(dll: File) {
+        // Base64 UTF-16LE avoids PowerShell quoting and Unicode path problems.
+        val encodedDll = Base64.getEncoder().encodeToString(
+            dll.absolutePath.toByteArray(StandardCharsets.UTF_16LE)
+        )
+
+        val script = """
+            ${'$'}ErrorActionPreference = 'Stop'
+            ${'$'}dllPath = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('$encodedDll'))
+            ${'$'}providerClsid = '$PROVIDER_CLSID'
+            ${'$'}versionIndependentProgId = '$VERSION_INDEPENDENT_PROG_ID'
+            ${'$'}versionDependentProgId = '$VERSION_DEPENDENT_PROG_ID'
+            ${'$'}classes = 'Software\Classes\'
+
+            function Set-RegistryValue([string]${'$'}path, [string]${'$'}name, [object]${'$'}value, [Microsoft.Win32.RegistryValueKind]${'$'}kind) {
+                ${'$'}key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey(${'$'}path)
+                if (${'$'}null -eq ${'$'}key) { throw "Unable to create registry key: ${'$'}path" }
+                try {
+                    ${'$'}key.SetValue(${'$'}name, ${'$'}value, ${'$'}kind)
+                } finally {
+                    ${'$'}key.Dispose()
+                }
+            }
+
+            Set-RegistryValue (${'$'}classes + ${'$'}versionIndependentProgId) '' 'Splanner Windows Search Protocol Handler' ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}classes + ${'$'}versionIndependentProgId + '\CLSID') '' ${'$'}providerClsid ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}classes + ${'$'}versionIndependentProgId + '\CurVer') '' ${'$'}versionDependentProgId ([Microsoft.Win32.RegistryValueKind]::String)
+
+            Set-RegistryValue (${'$'}classes + ${'$'}versionDependentProgId) '' 'Splanner Windows Search Protocol Handler' ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}classes + ${'$'}versionDependentProgId + '\CLSID') '' ${'$'}providerClsid ([Microsoft.Win32.RegistryValueKind]::String)
+
+            ${'$'}clsidPath = ${'$'}classes + 'CLSID\' + ${'$'}providerClsid
+            Set-RegistryValue ${'$'}clsidPath '' 'Splanner Windows Search Protocol Handler' ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}clsidPath + '\InprocServer32') '' ${'$'}dllPath ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}clsidPath + '\InprocServer32') 'ThreadingModel' 'Both' ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}clsidPath + '\ProgID') '' ${'$'}versionDependentProgId ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}clsidPath + '\VersionIndependentProgID') '' ${'$'}versionIndependentProgId ([Microsoft.Win32.RegistryValueKind]::String)
+
+            Set-RegistryValue 'Software\Microsoft\Windows Search\ProtocolHandlers' 'splanner' ${'$'}versionDependentProgId ([Microsoft.Win32.RegistryValueKind]::String)
+        """.trimIndent()
+
+        val encodedScript = Base64.getEncoder().encodeToString(
+            script.toByteArray(StandardCharsets.UTF_16LE)
+        )
+
+        val process = ProcessBuilder(
+            "powershell.exe",
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy", "Bypass",
+            "-EncodedCommand", encodedScript
+        ).redirectErrorStream(true).start()
+
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        val exitCode = process.waitFor()
+        check(exitCode == 0) {
+            "PowerShell exited with code $exitCode: $output"
+        }
+    }
+}
