@@ -306,6 +306,7 @@ namespace
             chunk->flags = CHUNK_TEXT;
             chunk->locale = GetUserDefaultLCID();
             chunk->attribute.guidPropSet = GUID_SUMMARY_INFORMATION;
+            chunk->attribute.psProperty.ulKind = PRSPEC_PROPID;
             chunk->attribute.psProperty.propid = chunkIndex_ == 0 ? 2 : 6;
             chunk->idChunkSource = 0;
             chunk->cwcStartSource = 0;
@@ -391,8 +392,6 @@ namespace
             childUrls_.reserve(children.size());
             for (const auto& child : children)
                 childUrls_.push_back(url_ + L"/" + to_wstring(child.id));
-            InterlockedIncrement(&g_objectCount);
-        }
             InterlockedIncrement(&g_objectCount);
         }
 
