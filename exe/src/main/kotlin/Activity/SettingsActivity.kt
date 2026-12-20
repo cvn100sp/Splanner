@@ -182,6 +182,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                         "show_completed",
                         if (it) 1 else 0
                     )
+                    WindowsSearchIndex.sync()
                 }
             )
         }
