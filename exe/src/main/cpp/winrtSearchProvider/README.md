@@ -39,13 +39,30 @@ The registration is limited to the packaged `Splanner.exe`; Gradle's
 `:exe:run` process does not register the provider. Registration is per-user
 and does not request administrator privileges.
 
-The provider is not yet added to the SystemIndex crawl scope, and its root URL
-does not yet enumerate goal URLs. Therefore, registration alone does not make
-goals appear in Win+S. Search-root registration, crawl-scope population and
-hierarchical URL enumeration remain separate integration steps.
+At startup, after COM registration, the packaged application calls the
+exported `SplannerRegisterSearchRoot` entry point. It uses the current user's
+SID in the root URL (`splanner://{SID}/localhost/goal/`) so Windows Search
+runs the protocol handler in the matching user context and the handler can
+read that user's snapshot.
+
+The entry point uses the Windows Search COM API:
+
+- creates the `SystemIndex` catalog manager and obtains
+  `ISearchCrawlScopeManager`;
+- creates an `ISearchRoot`, marks it hierarchical, and adds it with
+  `AddRoot`;
+- adds an inclusion rule for the root and commits changes with `SaveAll`.
+
+The protocol handler treats the root URL as a directory. Its container
+`IFilter` enumerates every active goal URL through
+`PKEY_Search_UrlToIndex`. Each goal URL is then opened by the existing
+`IUrlAccessor` and indexed by the text filter. The indexer must enumerate all
+children on each crawl so it can also detect deleted goals.
 
 The current filter indexes goal title and description only. Tasks are not
-separate search documents.
+separate search documents. Snapshot updates are written by the application;
+automatic incremental change notifications are not implemented yet, so
+Windows Search may require a subsequent crawl or reindex to reflect changes.
 
 ## Splanner URI protocol
 
