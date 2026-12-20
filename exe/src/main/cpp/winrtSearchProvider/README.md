@@ -22,15 +22,27 @@ The binary snapshot is an IPC boundary between the JVM application and the
 out-of-process Windows Search COM host. SQLite remains the source of truth; no
 second goal database is created.
 
-## Current limitations
+## Registration status
 
-The COM classes and per-document filtering are implemented, but the provider is
-not yet registered in the Windows Search protocol-handler registry and goal
-URLs are not yet added to the SystemIndex crawl scope. Consequently, this build
-can resolve and filter a supplied goal URL, but it is not yet sufficient to make
-goals appear in Win+S. Search protocol registration and crawl-scope population
-are the remaining integration steps. Windows Search registration generally
-requires machine-level configuration and may require administrator privileges.
+The desktop application now performs per-user COM registration when the packaged
+`Splanner.exe` starts:
+
+- extracts `SplannerSearchProvider.dll` from the application resources to
+  `%USERPROFILE%\\com.windows.splanner\\native\\SplannerSearchProvider.dll`;
+- registers the provider CLSID, version-independent and version-dependent
+  ProgIDs, and `InprocServer32` with `ThreadingModel=Both` under
+  `HKCU\\Software\\Classes`;
+- maps the `splanner` protocol to the version-dependent ProgID under
+  `HKCU\\Software\\Microsoft\\Windows Search\\ProtocolHandlers`.
+
+The registration is limited to the packaged `Splanner.exe`; Gradle's
+`:exe:run` process does not register the provider. Registration is per-user
+and does not request administrator privileges.
+
+The provider is not yet added to the SystemIndex crawl scope, and its root URL
+does not yet enumerate goal URLs. Therefore, registration alone does not make
+goals appear in Win+S. Search-root registration, crawl-scope population and
+hierarchical URL enumeration remain separate integration steps.
 
 The current filter indexes goal title and description only. Tasks are not
 separate search documents.
