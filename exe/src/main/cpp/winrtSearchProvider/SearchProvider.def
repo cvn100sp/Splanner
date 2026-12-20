@@ -3,3 +3,4 @@ LIBRARY SplannerSearchProvider
 EXPORTS
     DllGetClassObject=SplannerDllGetClassObject
     DllCanUnloadNow=SplannerDllCanUnloadNow
+    SplannerRegisterSearchRoot
