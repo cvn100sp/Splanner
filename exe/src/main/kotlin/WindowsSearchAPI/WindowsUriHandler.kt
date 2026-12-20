@@ -79,7 +79,7 @@ object WindowsUriHandler {
             executable.toByteArray(StandardCharsets.UTF_16LE)
         )
         val script = """
-            $ErrorActionPreference = 'Stop'
+            ${'ErrorActionPreference = 'Stop'
             $exe = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('$encodedExecutable'))
             $schemeKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\splanner')
             try {
@@ -93,6 +93,93 @@ object WindowsUriHandler {
                 $commandKey.SetValue('', ('"' + $exe + '" "%1"'), [Microsoft.Win32.RegistryValueKind]::String)
             } finally {
                 $commandKey.Dispose()
+            }
+}ErrorActionPreference = 'Stop'
+            ${'exe = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('$encodedExecutable'))
+            $schemeKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\splanner')
+            try {
+                $schemeKey.SetValue('', 'URL:Splanner Protocol', [Microsoft.Win32.RegistryValueKind]::String)
+                $schemeKey.SetValue('URL Protocol', '', [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $schemeKey.Dispose()
+            }
+            $commandKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\splanner\shell\open\command')
+            try {
+                $commandKey.SetValue('', ('"' + $exe + '" "%1"'), [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $commandKey.Dispose()
+            }
+}exe = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('$encodedExecutable'))
+            ${'schemeKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\splanner')
+            try {
+                $schemeKey.SetValue('', 'URL:Splanner Protocol', [Microsoft.Win32.RegistryValueKind]::String)
+                $schemeKey.SetValue('URL Protocol', '', [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $schemeKey.Dispose()
+            }
+            $commandKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\splanner\shell\open\command')
+            try {
+                $commandKey.SetValue('', ('"' + $exe + '" "%1"'), [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $commandKey.Dispose()
+            }
+}schemeKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\splanner')
+            try {
+                ${'schemeKey.SetValue('', 'URL:Splanner Protocol', [Microsoft.Win32.RegistryValueKind]::String)
+                $schemeKey.SetValue('URL Protocol', '', [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $schemeKey.Dispose()
+            }
+            $commandKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\splanner\shell\open\command')
+            try {
+                $commandKey.SetValue('', ('"' + $exe + '" "%1"'), [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $commandKey.Dispose()
+            }
+}schemeKey.SetValue('', 'URL:Splanner Protocol', [Microsoft.Win32.RegistryValueKind]::String)
+                ${'schemeKey.SetValue('URL Protocol', '', [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $schemeKey.Dispose()
+            }
+            $commandKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\splanner\shell\open\command')
+            try {
+                $commandKey.SetValue('', ('"' + $exe + '" "%1"'), [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $commandKey.Dispose()
+            }
+}schemeKey.SetValue('URL Protocol', '', [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                ${'schemeKey.Dispose()
+            }
+            $commandKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\splanner\shell\open\command')
+            try {
+                $commandKey.SetValue('', ('"' + $exe + '" "%1"'), [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $commandKey.Dispose()
+            }
+}schemeKey.Dispose()
+            }
+            ${'commandKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\splanner\shell\open\command')
+            try {
+                $commandKey.SetValue('', ('"' + $exe + '" "%1"'), [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $commandKey.Dispose()
+            }
+}commandKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\splanner\shell\open\command')
+            try {
+                ${'commandKey.SetValue('', ('"' + $exe + '" "%1"'), [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $commandKey.Dispose()
+            }
+}commandKey.SetValue('', ('"' + ${'exe + '" "%1"'), [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                $commandKey.Dispose()
+            }
+}exe + '" "%1"'), [Microsoft.Win32.RegistryValueKind]::String)
+            } finally {
+                ${'commandKey.Dispose()
+            }
+}commandKey.Dispose()
             }
         """.trimIndent()
         val encodedScript = Base64.getEncoder().encodeToString(
