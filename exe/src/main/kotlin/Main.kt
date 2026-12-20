@@ -35,6 +35,7 @@ private var hwnd: Long = 0L
 fun main(args: Array<String>) = application {
     sandboxDir.mkdirs()
     GoalsDatabase.initialize()
+    WindowsSearchIndex.sync()
     SecureGoalsDatabase.initialize()
     SettingsProvider.initialize()
     NotificationDatabase.initialize()
