@@ -13,7 +13,8 @@ This directory contains the native Windows Search protocol handler for Splanner.
 - The protocol handler accepts URLs in the form
   `splanner://goal/{goalId}` and resolves the goal from the snapshot.
 - `IUrlAccessor` supplies document metadata and binds an `IFilter`.
-- `IFilter` emits the goal title and description as separate full-text chunks.
+- `IFilter` emits the goal title and description as separate text chunks mapped
+  to the Windows Search `System.Title` and `System.Comment` properties.
   Windows Search performs query matching against the indexed text; the protocol
   handler does not receive the user's Win+S query.
 
