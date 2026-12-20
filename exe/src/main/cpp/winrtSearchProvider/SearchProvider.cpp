@@ -330,7 +330,20 @@ namespace
                 return E_INVALIDARG;
             }
 
-            auto* instance = new (std::nothrow) UrlAccessor(url);
+            UrlAccessor* instance = nullptr;
+            try
+            {
+                instance = new (std::nothrow) UrlAccessor(url);
+            }
+            catch (const std::bad_alloc&)
+            {
+                return E_OUTOFMEMORY;
+            }
+            catch (...)
+            {
+                return E_FAIL;
+            }
+
             if (instance == nullptr)
             {
                 return E_OUTOFMEMORY;
