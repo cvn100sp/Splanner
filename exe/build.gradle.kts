@@ -12,6 +12,8 @@ plugins {
 val cppDir = layout.projectDirectory.dir("src/main/cpp").asFile
 val cppBuildDir = File(cppDir, "build")
 val windowsHelloDll = File(cppBuildDir, "Release/windowshello.dll")
+val windowsSearchProviderDll =
+    File(cppBuildDir, "Release/SplannerSearchProvider.dll")
 
 val isWindows = System.getProperty("os.name")
     .startsWith("Windows", ignoreCase = true)
@@ -78,10 +80,22 @@ val copyWindowsHello by tasks.registering(Copy::class) {
     )
 }
 
+val copyWindowsSearchProvider by tasks.registering(Copy::class) {
+    dependsOn(buildWindowsHello)
+
+    from(windowsSearchProviderDll)
+
+    into(
+        generatedNativeResources.map {
+            it.dir("native/windows-x64")
+        }
+    )
+}
+
 // autotests
 tasks.named("processResources") {
     if (isWindows) {
-        dependsOn(copyWindowsHello)
+        dependsOn(copyWindowsHello, copyWindowsSearchProvider)
     }
 }
 
