@@ -1,6 +1,10 @@
 #include <windows.h>
 #include <objbase.h>
+#include <searchapi.h>
+#include <filter.h>
+
 #include <new>
+#include <string>
 
 namespace
 {
@@ -12,10 +16,7 @@ namespace
         {0x9f, 0x10, 0x2c, 0x5e, 0x6a, 0x7b, 0x8c, 0x90}
     };
 
-    // Counts every live COM object owned by this DLL, including class factories.
     volatile LONG g_objectCount = 0;
-
-    // Counts explicit locks requested through IClassFactory::LockServer.
     volatile LONG g_lockCount = 0;
 
     HRESULT UnlockServer() noexcept
@@ -38,11 +39,218 @@ namespace
             current = previous;
         }
 
-        // Do not allow an unbalanced unlock to make the module lock count negative.
         return E_UNEXPECTED;
     }
 
-    class SearchProvider final : public IUnknown
+    HRESULT ResetStringOutput(WCHAR* buffer, DWORD bufferSize, DWORD* length) noexcept
+    {
+        if (length == nullptr)
+        {
+            return E_POINTER;
+        }
+
+        *length = 0;
+
+        if (buffer != nullptr && bufferSize > 0)
+        {
+            buffer[0] = L'\0';
+        }
+
+        return E_NOTIMPL;
+    }
+
+    // Represents one item URL supplied by the Windows Search gatherer.
+    // Actual item metadata and filter binding will be implemented with the data layer.
+    class UrlAccessor final : public IUrlAccessor
+    {
+    public:
+        explicit UrlAccessor(const wchar_t* url)
+            : url_(url)
+        {
+            InterlockedIncrement(&g_objectCount);
+        }
+
+        ~UrlAccessor()
+        {
+            InterlockedDecrement(&g_objectCount);
+        }
+
+        HRESULT STDMETHODCALLTYPE QueryInterface(
+            REFIID interfaceId,
+            void** object
+        ) override
+        {
+            if (object == nullptr)
+            {
+                return E_POINTER;
+            }
+
+            *object = nullptr;
+
+            if (interfaceId == IID_IUnknown || interfaceId == __uuidof(IUrlAccessor))
+            {
+                *object = static_cast<IUrlAccessor*>(this);
+                AddRef();
+                return S_OK;
+            }
+
+            return E_NOINTERFACE;
+        }
+
+        ULONG STDMETHODCALLTYPE AddRef() override
+        {
+            return static_cast<ULONG>(InterlockedIncrement(&referenceCount_));
+        }
+
+        ULONG STDMETHODCALLTYPE Release() override
+        {
+            const LONG remaining = InterlockedDecrement(&referenceCount_);
+            if (remaining == 0)
+            {
+                delete this;
+            }
+
+            return static_cast<ULONG>(remaining);
+        }
+
+        HRESULT STDMETHODCALLTYPE AddRequestParameter(
+            PROPSPEC*,
+            PROPVARIANT*
+        ) override
+        {
+            return E_NOTIMPL;
+        }
+
+        HRESULT STDMETHODCALLTYPE GetDocFormat(
+            WCHAR* buffer,
+            DWORD bufferSize,
+            DWORD* length
+        ) override
+        {
+            return ResetStringOutput(buffer, bufferSize, length);
+        }
+
+        HRESULT STDMETHODCALLTYPE GetCLSID(CLSID* classId) override
+        {
+            if (classId == nullptr)
+            {
+                return E_POINTER;
+            }
+
+            *classId = CLSID_NULL;
+            return E_NOTIMPL;
+        }
+
+        HRESULT STDMETHODCALLTYPE GetHost(
+            WCHAR* buffer,
+            DWORD bufferSize,
+            DWORD* length
+        ) override
+        {
+            return ResetStringOutput(buffer, bufferSize, length);
+        }
+
+        HRESULT STDMETHODCALLTYPE IsDirectory() override
+        {
+            // Splanner goals and tasks are individual leaf items, not containers.
+            return S_FALSE;
+        }
+
+        HRESULT STDMETHODCALLTYPE GetSize(ULONGLONG* size) override
+        {
+            if (size == nullptr)
+            {
+                return E_POINTER;
+            }
+
+            *size = 0;
+            return E_NOTIMPL;
+        }
+
+        HRESULT STDMETHODCALLTYPE GetLastModified(FILETIME* lastModified) override
+        {
+            if (lastModified == nullptr)
+            {
+                return E_POINTER;
+            }
+
+            lastModified->dwLowDateTime = 0;
+            lastModified->dwHighDateTime = 0;
+            return E_NOTIMPL;
+        }
+
+        HRESULT STDMETHODCALLTYPE GetFileName(
+            WCHAR* buffer,
+            DWORD bufferSize,
+            DWORD* length
+        ) override
+        {
+            return ResetStringOutput(buffer, bufferSize, length);
+        }
+
+        HRESULT STDMETHODCALLTYPE GetSecurityDescriptor(
+            BYTE*,
+            DWORD,
+            DWORD* length
+        ) override
+        {
+            if (length == nullptr)
+            {
+                return E_POINTER;
+            }
+
+            *length = 0;
+            return E_NOTIMPL;
+        }
+
+        HRESULT STDMETHODCALLTYPE GetRedirectedURL(
+            WCHAR* buffer,
+            DWORD bufferSize,
+            DWORD* length
+        ) override
+        {
+            return ResetStringOutput(buffer, bufferSize, length);
+        }
+
+        HRESULT STDMETHODCALLTYPE GetSecurityProvider(CLSID* providerClassId) override
+        {
+            if (providerClassId == nullptr)
+            {
+                return E_POINTER;
+            }
+
+            *providerClassId = CLSID_NULL;
+            return E_NOTIMPL;
+        }
+
+        HRESULT STDMETHODCALLTYPE BindToStream(IStream** stream) override
+        {
+            if (stream == nullptr)
+            {
+                return E_POINTER;
+            }
+
+            *stream = nullptr;
+            return E_NOTIMPL;
+        }
+
+        HRESULT STDMETHODCALLTYPE BindToFilter(IFilter** filter) override
+        {
+            if (filter == nullptr)
+            {
+                return E_POINTER;
+            }
+
+            *filter = nullptr;
+            return E_NOTIMPL;
+        }
+
+    private:
+        volatile LONG referenceCount_ = 1;
+        std::wstring url_;
+    };
+
+    class SearchProvider final : public ISearchProtocol
     {
     public:
         SearchProvider() noexcept
@@ -67,9 +275,9 @@ namespace
 
             *object = nullptr;
 
-            if (interfaceId == IID_IUnknown)
+            if (interfaceId == IID_IUnknown || interfaceId == __uuidof(ISearchProtocol))
             {
-                *object = static_cast<IUnknown*>(this);
+                *object = static_cast<ISearchProtocol*>(this);
                 AddRef();
                 return S_OK;
             }
@@ -91,6 +299,61 @@ namespace
             }
 
             return static_cast<ULONG>(remaining);
+        }
+
+        HRESULT STDMETHODCALLTYPE Init(
+            TIMEOUT_INFO*,
+            IProtocolHandlerSite*,
+            PROXY_INFO*
+        ) override
+        {
+            return S_OK;
+        }
+
+        HRESULT STDMETHODCALLTYPE CreateAccessor(
+            LPCWSTR url,
+            AUTHENTICATION_INFO*,
+            INCREMENTAL_ACCESS_INFO*,
+            ITEM_INFO*,
+            IUrlAccessor** accessor
+        ) override
+        {
+            if (accessor == nullptr)
+            {
+                return E_POINTER;
+            }
+
+            *accessor = nullptr;
+
+            if (url == nullptr || url[0] == L'\0')
+            {
+                return E_INVALIDARG;
+            }
+
+            auto* instance = new (std::nothrow) UrlAccessor(url);
+            if (instance == nullptr)
+            {
+                return E_OUTOFMEMORY;
+            }
+
+            *accessor = static_cast<IUrlAccessor*>(instance);
+            return S_OK;
+        }
+
+        HRESULT STDMETHODCALLTYPE CloseAccessor(IUrlAccessor* accessor) override
+        {
+            if (accessor == nullptr)
+            {
+                return E_POINTER;
+            }
+
+            accessor->Release();
+            return S_OK;
+        }
+
+        HRESULT STDMETHODCALLTYPE ShutDown() override
+        {
+            return S_OK;
         }
 
     private:
