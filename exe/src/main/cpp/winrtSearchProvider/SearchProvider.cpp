@@ -712,85 +712,78 @@ extern "C" HRESULT WINAPI SplannerRegisterSearchRoot()
 
     HRESULT result = E_FAIL;
     HANDLE token = nullptr;
+    DWORD required = 0;
+    vector<unsigned char> tokenBuffer;
+    LPWSTR sidText = nullptr;
+    wstring rootUrl;
+    ISearchManager* manager = nullptr;
+    ISearchCatalogManager* catalog = nullptr;
+    ISearchCrawlScopeManager* scope = nullptr;
+    ISearchRoot* root = nullptr;
+
     if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
     {
         result = HRESULT_FROM_WIN32(GetLastError());
         goto cleanup;
     }
 
-    DWORD required = 0;
     GetTokenInformation(token, TokenUser, nullptr, 0, &required);
     if (required == 0)
     {
         result = HRESULT_FROM_WIN32(GetLastError());
-        CloseHandle(token);
-        token = nullptr;
         goto cleanup;
     }
 
+    tokenBuffer.resize(required);
+    if (!GetTokenInformation(token, TokenUser, tokenBuffer.data(), required, &required))
     {
-        vector<unsigned char> tokenBuffer(required);
-        if (!GetTokenInformation(token, TokenUser, tokenBuffer.data(), required, &required))
-        {
-            result = HRESULT_FROM_WIN32(GetLastError());
-            CloseHandle(token);
-            token = nullptr;
-            goto cleanup;
-        }
-        CloseHandle(token);
-        token = nullptr;
-
-        LPWSTR sidText = nullptr;
-        if (!ConvertSidToStringSidW(
-                reinterpret_cast<TOKEN_USER*>(tokenBuffer.data())->User.Sid, &sidText))
-        {
-            result = HRESULT_FROM_WIN32(GetLastError());
-            goto cleanup;
-        }
-
-        const wstring rootUrl = wstring(L"splanner://") + sidText + L"/localhost/goal/";
-        LocalFree(sidText);
-
-        ISearchManager* manager = nullptr;
-        ISearchCatalogManager* catalog = nullptr;
-        ISearchCrawlScopeManager* scope = nullptr;
-        ISearchRoot* root = nullptr;
-
-        result = CoCreateInstance(
-            __uuidof(CSearchManager), nullptr, CLSCTX_LOCAL_SERVER,
-            IID_PPV_ARGS(&manager));
-        if (SUCCEEDED(result))
-            result = manager->GetCatalog(L"SystemIndex", &catalog);
-        if (SUCCEEDED(result))
-            result = catalog->GetCrawlScopeManager(&scope);
-        if (SUCCEEDED(result))
-            result = CoCreateInstance(
-                __uuidof(CSearchRoot), nullptr, CLSCTX_INPROC_SERVER,
-                IID_PPV_ARGS(&root));
-        if (SUCCEEDED(result))
-            result = root->put_RootURL(rootUrl.c_str());
-        if (SUCCEEDED(result))
-            result = root->put_IsHierarchical(TRUE);
-        if (SUCCEEDED(result))
-            result = root->put_FollowDirectories(TRUE);
-        if (SUCCEEDED(result))
-            result = root->put_ProvidesNotifications(FALSE);
-        if (SUCCEEDED(result))
-            result = root->put_UseNotificationsOnly(FALSE);
-        if (SUCCEEDED(result))
-            result = scope->AddRoot(root);
-        if (SUCCEEDED(result))
-            result = scope->AddHierarchicalScope(rootUrl.c_str(), TRUE, TRUE, TRUE);
-        if (SUCCEEDED(result))
-            result = scope->SaveAll();
-
-        if (root) root->Release();
-        if (scope) scope->Release();
-        if (catalog) catalog->Release();
-        if (manager) manager->Release();
+        result = HRESULT_FROM_WIN32(GetLastError());
+        goto cleanup;
     }
 
+    if (!ConvertSidToStringSidW(
+            reinterpret_cast<TOKEN_USER*>(tokenBuffer.data())->User.Sid, &sidText))
+    {
+        result = HRESULT_FROM_WIN32(GetLastError());
+        goto cleanup;
+    }
+
+    rootUrl = wstring(L"splanner://") + sidText + L"/localhost/goal/";
+
+    result = CoCreateInstance(
+        __uuidof(CSearchManager), nullptr, CLSCTX_LOCAL_SERVER,
+        IID_PPV_ARGS(&manager));
+    if (SUCCEEDED(result))
+        result = manager->GetCatalog(L"SystemIndex", &catalog);
+    if (SUCCEEDED(result))
+        result = catalog->GetCrawlScopeManager(&scope);
+    if (SUCCEEDED(result))
+        result = CoCreateInstance(
+            __uuidof(CSearchRoot), nullptr, CLSCTX_INPROC_SERVER,
+            IID_PPV_ARGS(&root));
+    if (SUCCEEDED(result))
+        result = root->put_RootURL(rootUrl.c_str());
+    if (SUCCEEDED(result))
+        result = root->put_IsHierarchical(TRUE);
+    if (SUCCEEDED(result))
+        result = root->put_FollowDirectories(TRUE);
+    if (SUCCEEDED(result))
+        result = root->put_ProvidesNotifications(FALSE);
+    if (SUCCEEDED(result))
+        result = root->put_UseNotificationsOnly(FALSE);
+    if (SUCCEEDED(result))
+        result = scope->AddRoot(root);
+    if (SUCCEEDED(result))
+        result = scope->AddHierarchicalScope(rootUrl.c_str(), TRUE, TRUE, TRUE);
+    if (SUCCEEDED(result))
+        result = scope->SaveAll();
+
 cleanup:
+    if (root) root->Release();
+    if (scope) scope->Release();
+    if (catalog) catalog->Release();
+    if (manager) manager->Release();
+    if (sidText) LocalFree(sidText);
     if (token) CloseHandle(token);
     if (uninitialize) CoUninitialize();
     return result;
