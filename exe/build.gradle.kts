@@ -13,7 +13,7 @@ val cppDir = layout.projectDirectory.dir("src/main/cpp").asFile
 val cppBuildDir = File(cppDir, "build")
 val windowsHelloDll = File(cppBuildDir, "Release/windowshello.dll")
 val windowsSearchProviderDll =
-    File(cppBuildDir, "Release/SplannerSearchProvider.dll")
+    File(cppBuildDir, "winrtSearchProvider/Release/SplannerSearchProvider.dll")
 
 val isWindows = System.getProperty("os.name")
     .startsWith("Windows", ignoreCase = true)
@@ -48,7 +48,8 @@ val buildWindowsHello by tasks.registering(Exec::class) {
     commandLine(
         "cmake",
         "--build", "build",
-        "--config", "Release"
+        "--config", "Release",
+        "--target", "windowshello", "SplannerSearchProvider"
     )
 
     inputs.files(fileTree(cppDir) {
@@ -56,6 +57,7 @@ val buildWindowsHello by tasks.registering(Exec::class) {
     })
 
     outputs.file(windowsHelloDll)
+    outputs.file(windowsSearchProviderDll)
 }
 
 // DLL Resources
