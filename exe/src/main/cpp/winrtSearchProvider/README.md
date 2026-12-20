@@ -1,18 +1,26 @@
 # Splanner Windows Search Provider
 
-This directory contains the native Windows COM DLL for the future Splanner
-Windows Search protocol handler.
+This directory contains the native Windows COM DLL for the Splanner Windows
+Search protocol handler.
 
-## Current stage
+## Current implementation
 
-The project currently builds a minimal in-process COM server skeleton:
+The DLL currently provides:
 
-- exports `DllGetClassObject` and `DllCanUnloadNow`;
-- exposes a stable CLSID for the Splanner provider;
-- implements a class factory and reference-counted COM object.
+- COM class factory and DLL entry points (`DllGetClassObject`,
+  `DllCanUnloadNow`);
+- reference-counted `ISearchProtocol` implementation;
+- URL accessor creation and release through `CreateAccessor` and
+  `CloseAccessor`;
+- reference-counted `IUrlAccessor` objects;
+- safe module lifetime accounting for protocol objects, accessors, class
+  factories, and explicit server locks.
 
-The object currently exposes only `IUnknown`. It is **not yet a functional
-Windows Search protocol handler** and is not registered with Windows Search.
+The current `IUrlAccessor` implementation is an interface skeleton. Metadata
+retrieval, content streams, security information, and filter binding return
+`E_NOTIMPL` until the Splanner data source and property filter are implemented.
+The provider is not yet registered with Windows Search and does not yet produce
+searchable Splanner results.
 
 ## Build
 
@@ -28,5 +36,6 @@ The resulting DLL is written to `build/Release/SplannerSearchProvider.dll`.
 
 ## Next implementation step
 
-Implement the Windows Search protocol interfaces (`ISearchProtocol` and
-`IUrlAccessor`), then add the protocol registration and URL enumeration.
+Implement the Splanner item metadata and an `IFilter` that exposes goal and task
+properties to the Windows Search indexer. Then connect the accessor to the
+SQLite data source and add protocol registration.
