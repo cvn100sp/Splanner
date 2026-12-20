@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Base64
+import com.sun.jna.NativeLibrary
 
 /**
  * Registers the native Splanner protocol handler for the current Windows user.
@@ -33,6 +34,7 @@ object WindowsSearchProviderRegistration {
         runCatching {
             val dll = extractProviderDll()
             registerComServer(dll)
+            registerCrawlScope(dll)
         }.onFailure {
             System.err.println("Unable to register Splanner Windows Search provider: ${it.message}")
         }
@@ -71,6 +73,18 @@ object WindowsSearchProviderRegistration {
         }
 
         return destination.canonicalFile
+    }
+
+    private fun registerCrawlScope(dll: File) {
+        val library = NativeLibrary.getInstance(dll.absolutePath)
+        val result = try {
+            library.getFunction("SplannerRegisterSearchRoot").invokeInt(emptyArray())
+        } finally {
+            library.close()
+        }
+        check(result >= 0) {
+            "ISearchCrawlScopeManager registration failed with HRESULT 0x${result.toUInt().toString(16)}"
+        }
     }
 
     private fun registerComServer(dll: File) {
