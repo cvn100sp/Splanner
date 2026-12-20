@@ -24,6 +24,12 @@ namespace
         {0xb2, 0x6d, 0x71, 0x9c, 0x34, 0xe8, 0x52, 0xa0}
     };
 
+    // PKEY_Title and PKEY_Comment share the SummaryInformation property set.
+    constexpr GUID GUID_SUMMARY_INFORMATION{
+        0xf29f85e0, 0x4ff9, 0x1068,
+        {0xab, 0x91, 0x08, 0x00, 0x2b, 0x27, 0xb3, 0xd9}
+    };
+
     constexpr char SNAPSHOT_MAGIC[] = "SPIDX001";
     volatile LONG g_objectCount = 0;
     volatile LONG g_lockCount = 0;
@@ -217,8 +223,8 @@ namespace
             chunk->breakType = CHUNK_EOP;
             chunk->flags = CHUNK_TEXT;
             chunk->locale = GetUserDefaultLCID();
-            chunk->attribute.guidPropSet = GUID_NULL;
-            chunk->attribute.psProperty.propid = 0;
+            chunk->attribute.guidPropSet = GUID_SUMMARY_INFORMATION;
+            chunk->attribute.psProperty.propid = chunkIndex_ == 0 ? 2 : 6;
             chunk->idChunkSource = 0;
             chunk->cwcStartSource = 0;
             chunk->cwcLenSource = 0;
