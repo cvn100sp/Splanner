@@ -469,7 +469,7 @@ namespace
     };
 }
 
-extern "C" __declspec(dllexport) HRESULT STDAPICALLTYPE DllGetClassObject(
+extern "C" HRESULT STDAPICALLTYPE SplannerDllGetClassObject(
     REFCLSID classId,
     REFIID interfaceId,
     void** object
@@ -498,7 +498,7 @@ extern "C" __declspec(dllexport) HRESULT STDAPICALLTYPE DllGetClassObject(
     return result;
 }
 
-extern "C" __declspec(dllexport) HRESULT STDAPICALLTYPE DllCanUnloadNow()
+extern "C" HRESULT STDAPICALLTYPE SplannerDllCanUnloadNow()
 {
     return InterlockedCompareExchange(&g_objectCount, 0, 0) == 0 &&
            InterlockedCompareExchange(&g_lockCount, 0, 0) == 0
