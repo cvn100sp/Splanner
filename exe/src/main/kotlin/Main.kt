@@ -47,6 +47,7 @@ fun main(args: Array<String>) = application {
 
     if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
         WindowsUriHandler.register()
+        WindowsSearchProviderRegistration.register()
     }
 
     Window(
