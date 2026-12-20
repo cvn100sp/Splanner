@@ -12,6 +12,9 @@
 #include <string>
 #include <vector>
 
+using namespace std;
+using namespace filesystem;
+
 namespace
 {
     constexpr CLSID CLSID_SplannerSearchProvider{
@@ -42,8 +45,8 @@ namespace
     struct SearchItem
     {
         int32_t id = 0;
-        std::wstring title;
-        std::wstring description;
+        wstring title;
+        wstring description;
     };
 
     HRESULT UnlockServer() noexcept
@@ -58,7 +61,7 @@ namespace
         return E_UNEXPECTED;
     }
 
-    bool ReadU32(std::istream& stream, uint32_t& value)
+    bool ReadU32(istream& stream, uint32_t& value)
     {
         unsigned char bytes[4]{};
         if (!stream.read(reinterpret_cast<char*>(bytes), sizeof(bytes))) return false;
@@ -69,12 +72,12 @@ namespace
         return true;
     }
 
-    bool ReadUtf8(std::istream& stream, std::wstring& value)
+    bool ReadUtf8(istream& stream, wstring& value)
     {
         uint32_t length = 0;
         if (!ReadU32(stream, length) || length > 16 * 1024 * 1024) return false;
 
-        std::string utf8(length, '\0');
+        string utf8(length, '\0');
         if (length != 0 && !stream.read(utf8.data(), length)) return false;
         if (utf8.empty())
         {
@@ -93,12 +96,12 @@ namespace
             static_cast<int>(utf8.size()), value.data(), required) == required;
     }
 
-    std::filesystem::path SnapshotPath()
+    path SnapshotPath()
     {
         wchar_t profile[MAX_PATH]{};
         const DWORD length = GetEnvironmentVariableW(L"USERPROFILE", profile, MAX_PATH);
         if (length == 0 || length >= MAX_PATH) return {};
-        return std::filesystem::path(profile) / L"com.windows.splanner" / L"search-index.bin";
+        return path(profile) / L"com.windows.splanner" / L"search-index.bin";
     }
 
     bool LoadSearchItem(int32_t requestedId, SearchItem& item)
@@ -106,12 +109,12 @@ namespace
         const auto path = SnapshotPath();
         if (path.empty()) return false;
 
-        std::ifstream stream(path, std::ios::binary);
+        ifstream stream(path, ios::binary);
         if (!stream) return false;
 
         char magic[sizeof(SNAPSHOT_MAGIC) - 1]{};
         if (!stream.read(magic, sizeof(magic)) ||
-            !std::equal(std::begin(magic), std::end(magic), std::begin(SNAPSHOT_MAGIC)))
+            !equal(begin(magic), end(magic), begin(SNAPSHOT_MAGIC)))
             return false;
 
         uint32_t count = 0;
@@ -129,7 +132,7 @@ namespace
             candidate.id = static_cast<int32_t>(id);
             if (candidate.id == requestedId)
             {
-                item = std::move(candidate);
+                item = move(candidate);
                 return true;
             }
         }
@@ -158,7 +161,7 @@ namespace
         return true;
     }
 
-    HRESULT CopyString(const std::wstring& value, WCHAR* buffer, DWORD bufferSize, DWORD* length)
+    HRESULT CopyString(const wstring& value, WCHAR* buffer, DWORD bufferSize, DWORD* length)
     {
         if (length == nullptr) return E_POINTER;
         *length = static_cast<DWORD>(value.size());
@@ -167,7 +170,7 @@ namespace
             if (buffer != nullptr && bufferSize > 0) buffer[0] = L'\0';
             return HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER);
         }
-        std::copy(value.begin(), value.end(), buffer);
+        copy(value.begin(), value.end(), buffer);
         buffer[value.size()] = L'\0';
         return S_OK;
     }
@@ -241,13 +244,13 @@ namespace
         HRESULT STDMETHODCALLTYPE GetText(ULONG* characterCount, WCHAR* buffer) override
         {
             if (!characterCount || !buffer) return E_POINTER;
-            const std::wstring& text = chunkIndex_ == 1 ? title_ : description_;
+            const wstring& text = chunkIndex_ == 1 ? title_ : description_;
             const ULONG capacity = *characterCount;
-            const size_t remaining = text.size() - std::min(textOffset_, text.size());
-            const size_t copied = std::min<size_t>(capacity, remaining);
+            const size_t remaining = text.size() - min(textOffset_, text.size());
+            const size_t copied = min<size_t>(capacity, remaining);
             if (copied != 0)
             {
-                std::copy_n(text.data() + textOffset_, copied, buffer);
+                copy_n(text.data() + textOffset_, copied, buffer);
                 textOffset_ += copied;
             }
             *characterCount = static_cast<ULONG>(copied);
@@ -271,8 +274,8 @@ namespace
 
     private:
         volatile LONG references_ = 1;
-        std::wstring title_;
-        std::wstring description_;
+        wstring title_;
+        wstring description_;
         ULONG chunkIndex_ = 0;
         size_t textOffset_ = 0;
     };
@@ -280,8 +283,8 @@ namespace
     class UrlAccessor final : public IUrlAccessor
     {
     public:
-        UrlAccessor(std::wstring url, SearchItem item)
-            : url_(std::move(url)), item_(std::move(item))
+        UrlAccessor(wstring url, SearchItem item)
+            : url_(move(url)), item_(move(item))
         {
             InterlockedIncrement(&g_objectCount);
         }
@@ -419,7 +422,7 @@ namespace
         {
             if (!filter) return E_POINTER;
             *filter = nullptr;
-            auto* instance = new (std::nothrow) SplannerFilter(item_);
+            auto* instance = new (nothrow) SplannerFilter(item_);
             if (!instance) return E_OUTOFMEMORY;
             *filter = instance;
             return S_OK;
@@ -427,7 +430,7 @@ namespace
 
     private:
         volatile LONG references_ = 1;
-        std::wstring url_;
+        wstring url_;
         SearchItem item_;
     };
 
@@ -481,7 +484,7 @@ namespace
             if (!LoadSearchItem(goalId, item))
                 return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
 
-            auto* instance = new (std::nothrow) UrlAccessor(url, std::move(item));
+            auto* instance = new (nothrow) UrlAccessor(url, move(item));
             if (!instance) return E_OUTOFMEMORY;
             *accessor = instance;
             return S_OK;
@@ -536,7 +539,7 @@ namespace
             *object = nullptr;
             if (outer) return CLASS_E_NOAGGREGATION;
 
-            auto* instance = new (std::nothrow) SearchProvider();
+            auto* instance = new (nothrow) SearchProvider();
             if (!instance) return E_OUTOFMEMORY;
             const HRESULT result = instance->QueryInterface(iid, object);
             instance->Release();
@@ -566,7 +569,7 @@ extern "C" HRESULT STDAPICALLTYPE SplannerDllGetClassObject(
     *object = nullptr;
     if (classId != CLSID_SplannerSearchProvider) return CLASS_E_CLASSNOTAVAILABLE;
 
-    auto* factory = new (std::nothrow) SearchProviderClassFactory();
+    auto* factory = new (nothrow) SearchProviderClassFactory();
     if (!factory) return E_OUTOFMEMORY;
     const HRESULT result = factory->QueryInterface(iid, object);
     factory->Release();
