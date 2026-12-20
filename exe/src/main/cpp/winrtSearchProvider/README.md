@@ -64,6 +64,9 @@ service context, where the current user's snapshot is not available. The
 indexer must enumerate all children on each crawl so it can also detect
 deleted goals.
 
+Registration success and failures are appended to
+`%USERPROFILE%\\com.windows.splanner\\logs\\windows-search-registration.log`.
+
 The current filter indexes goal title and description only. Tasks are not
 separate search documents. Snapshot updates are written by the application;
 automatic incremental change notifications are not implemented yet, so
