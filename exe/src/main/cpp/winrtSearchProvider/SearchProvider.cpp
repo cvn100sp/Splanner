@@ -2,6 +2,9 @@
 #include <objbase.h>
 #include <searchapi.h>
 #include <filter.h>
+#include <propkey.h>
+#include <propsys.h>
+#include <sddl.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -104,6 +107,33 @@ namespace
         return path(profile) / L"com.windows.splanner" / L"search-index.bin";
     }
 
+    bool LoadSearchItems(vector<SearchItem>& items)
+    {
+        const auto path = SnapshotPath();
+        if (path.empty()) return false;
+        ifstream stream(path, ios::binary);
+        if (!stream) return false;
+        char magic[sizeof(SNAPSHOT_MAGIC) - 1]{};
+        if (!stream.read(magic, sizeof(magic)) ||
+            !equal(begin(magic), end(magic), begin(SNAPSHOT_MAGIC))) return false;
+        uint32_t count = 0;
+        if (!ReadU32(stream, count) || count > 100000) return false;
+        items.clear();
+        items.reserve(count);
+        for (uint32_t index = 0; index < count; ++index)
+        {
+            uint32_t id = 0;
+            SearchItem item;
+            if (!ReadU32(stream, id) ||
+                !ReadUtf8(stream, item.title) ||
+                !ReadUtf8(stream, item.description)) return false;
+            item.id = static_cast<int32_t>(id);
+            if (item.id <= 0) return false;
+            items.push_back(move(item));
+        }
+        return true;
+    }
+
     bool LoadSearchItem(int32_t requestedId, SearchItem& item)
     {
         const auto path = SnapshotPath();
@@ -139,16 +169,38 @@ namespace
         return false;
     }
 
+    bool IsGoalsRootUrl(const wchar_t* url)
+    {
+        if (url == nullptr || _wcsnicmp(url, L"splanner://", 10) != 0) return false;
+        wstring value(url);
+        while (!value.empty() && value.back() == L'/') value.pop_back();
+        constexpr wchar_t suffix[] = L"/localhost/goal";
+        constexpr size_t suffixLength = _countof(suffix) - 1;
+        if (value.size() >= suffixLength &&
+            _wcsicmp(value.c_str() + value.size() - suffixLength, suffix) == 0)
+            return true;
+        return _wcsicmp(value.c_str(), L"splanner://goal") == 0;
+    }
+
     bool ParseGoalUrl(const wchar_t* url, int32_t& goalId)
     {
-        if (url == nullptr) return false;
-        constexpr wchar_t prefix[] = L"splanner://goal/";
-        constexpr size_t prefixLength = _countof(prefix) - 1;
-        if (_wcsnicmp(url, prefix, prefixLength) != 0) return false;
-
-        const wchar_t* digits = url + prefixLength;
+        if (url == nullptr || _wcsnicmp(url, L"splanner://", 10) != 0) return false;
+        constexpr wchar_t sidPath[] = L"/localhost/goal/";
+        constexpr size_t sidPathLength = _countof(sidPath) - 1;
+        const wchar_t* marker = wcsstr(url + 10, sidPath);
+        const wchar_t* digits = nullptr;
+        if (marker != nullptr)
+        {
+            digits = marker + sidPathLength;
+        }
+        else
+        {
+            constexpr wchar_t legacyPrefix[] = L"splanner://goal/";
+            constexpr size_t legacyLength = _countof(legacyPrefix) - 1;
+            if (_wcsnicmp(url, legacyPrefix, legacyLength) != 0) return false;
+            digits = url + legacyLength;
+        }
         if (*digits == L'\0') return false;
-
         uint64_t value = 0;
         for (const wchar_t* current = digits; *current; ++current)
         {
@@ -179,7 +231,13 @@ namespace
     {
     public:
         explicit SplannerFilter(const SearchItem& item)
-            : title_(item.title), description_(item.description)
+            : title_(item.title), description_(item.description), directory_(false)
+        {
+            InterlockedIncrement(&g_objectCount);
+        }
+
+        explicit SplannerFilter(vector<wstring> childUrls)
+            : childUrls_(move(childUrls)), directory_(true)
         {
             InterlockedIncrement(&g_objectCount);
         }
@@ -218,12 +276,28 @@ namespace
             *flags = 0;
             chunkIndex_ = 0;
             textOffset_ = 0;
+            valueRead_ = false;
             return S_OK;
         }
 
         HRESULT STDMETHODCALLTYPE GetChunk(STAT_CHUNK* chunk) override
         {
             if (!chunk) return E_POINTER;
+            if (directory_)
+            {
+                if (chunkIndex_ >= childUrls_.size()) return SP_FILTER_E_END_OF_CHUNKS;
+                *chunk = {};
+                chunk->idChunk = chunkIndex_ + 1;
+                chunk->breakType = CHUNK_NO_BREAK;
+                chunk->flags = CHUNK_VALUE;
+                chunk->locale = GetUserDefaultLCID();
+                chunk->attribute.guidPropSet = PKEY_Search_UrlToIndex.fmtid;
+                chunk->attribute.psProperty.ulKind = PRSPEC_PROPID;
+                chunk->attribute.psProperty.propid = PKEY_Search_UrlToIndex.pid;
+                ++chunkIndex_;
+                valueRead_ = false;
+                return S_OK;
+            }
             if (chunkIndex_ >= 2) return SP_FILTER_E_END_OF_CHUNKS;
 
             *chunk = {};
@@ -244,6 +318,7 @@ namespace
         HRESULT STDMETHODCALLTYPE GetText(ULONG* characterCount, WCHAR* buffer) override
         {
             if (!characterCount || !buffer) return E_POINTER;
+            if (directory_) return E_NOTIMPL;
             const wstring& text = chunkIndex_ == 1 ? title_ : description_;
             const ULONG capacity = *characterCount;
             const size_t remaining = text.size() - min(textOffset_, text.size());
@@ -261,7 +336,24 @@ namespace
         {
             if (!value) return E_POINTER;
             *value = nullptr;
-            return SP_FILTER_E_NO_MORE_VALUES;
+            if (!directory_ || valueRead_) return SP_FILTER_E_NO_MORE_VALUES;
+            const wstring& url = childUrls_[chunkIndex_ - 1];
+            auto* property = static_cast<PROPVARIANT*>(CoTaskMemAlloc(sizeof(PROPVARIANT)));
+            if (!property) return E_OUTOFMEMORY;
+            PropVariantInit(property);
+            const size_t bytes = (url.size() + 1) * sizeof(WCHAR);
+            property->pwszVal = static_cast<PWSTR>(CoTaskMemAlloc(bytes));
+            if (!property->pwszVal)
+            {
+                CoTaskMemFree(property);
+                return E_OUTOFMEMORY;
+            }
+            copy(url.begin(), url.end(), property->pwszVal);
+            property->pwszVal[url.size()] = L'\0';
+            property->vt = VT_LPWSTR;
+            *value = property;
+            valueRead_ = true;
+            return S_OK;
         }
 
         HRESULT STDMETHODCALLTYPE BindRegion(
@@ -276,6 +368,9 @@ namespace
         volatile LONG references_ = 1;
         wstring title_;
         wstring description_;
+        vector<wstring> childUrls_;
+        bool directory_ = false;
+        bool valueRead_ = false;
         ULONG chunkIndex_ = 0;
         size_t textOffset_ = 0;
     };
@@ -284,8 +379,20 @@ namespace
     {
     public:
         UrlAccessor(wstring url, SearchItem item)
-            : url_(move(url)), item_(move(item))
+            : url_(move(url)), item_(move(item)), directory_(false)
         {
+            InterlockedIncrement(&g_objectCount);
+        }
+
+        UrlAccessor(wstring url, vector<SearchItem> children)
+            : url_(move(url)), item_{0, L"Splanner goals", L""}, directory_(true)
+        {
+            while (!url_.empty() && url_.back() == L'/') url_.pop_back();
+            childUrls_.reserve(children.size());
+            for (const auto& child : children)
+                childUrls_.push_back(url_ + L"/" + to_wstring(child.id));
+            InterlockedIncrement(&g_objectCount);
+        }
             InterlockedIncrement(&g_objectCount);
         }
 
@@ -338,12 +445,12 @@ namespace
             return CopyString(L"Splanner", buffer, size, length);
         }
 
-        HRESULT STDMETHODCALLTYPE IsDirectory() override { return S_FALSE; }
+        HRESULT STDMETHODCALLTYPE IsDirectory() override { return directory_ ? S_OK : S_FALSE; }
 
         HRESULT STDMETHODCALLTYPE GetSize(ULONGLONG* size) override
         {
             if (!size) return E_POINTER;
-            *size = static_cast<ULONGLONG>(
+            *size = directory_ ? 0 : static_cast<ULONGLONG>(
                 (item_.title.size() + item_.description.size()) * sizeof(wchar_t));
             return S_OK;
         }
@@ -422,7 +529,9 @@ namespace
         {
             if (!filter) return E_POINTER;
             *filter = nullptr;
-            auto* instance = new (nothrow) SplannerFilter(item_);
+            auto* instance = directory_
+                ? new (nothrow) SplannerFilter(childUrls_)
+                : new (nothrow) SplannerFilter(item_);
             if (!instance) return E_OUTOFMEMORY;
             *filter = instance;
             return S_OK;
@@ -432,6 +541,8 @@ namespace
         volatile LONG references_ = 1;
         wstring url_;
         SearchItem item_;
+        vector<wstring> childUrls_;
+        bool directory_ = false;
     };
 
     class SearchProvider final : public ISearchProtocol
@@ -476,6 +587,17 @@ namespace
         {
             if (!accessor) return E_POINTER;
             *accessor = nullptr;
+
+            if (IsGoalsRootUrl(url))
+            {
+                vector<SearchItem> children;
+                if (!LoadSearchItems(children))
+                    return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
+                auto* instance = new (nothrow) UrlAccessor(url, move(children));
+                if (!instance) return E_OUTOFMEMORY;
+                *accessor = instance;
+                return S_OK;
+            }
 
             int32_t goalId = 0;
             if (!ParseGoalUrl(url, goalId)) return E_INVALIDARG;
@@ -580,4 +702,97 @@ extern "C" HRESULT STDAPICALLTYPE SplannerDllCanUnloadNow()
 {
     return InterlockedCompareExchange(&g_objectCount, 0, 0) == 0 &&
            InterlockedCompareExchange(&g_lockCount, 0, 0) == 0 ? S_OK : S_FALSE;
+}
+
+extern "C" __declspec(dllexport) HRESULT WINAPI SplannerRegisterSearchRoot()
+{
+    HRESULT initialization = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    const bool uninitialize = SUCCEEDED(initialization);
+    if (FAILED(initialization) && initialization != RPC_E_CHANGED_MODE)
+        return initialization;
+
+    HRESULT result = E_FAIL;
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
+    {
+        result = HRESULT_FROM_WIN32(GetLastError());
+        goto cleanup;
+    }
+
+    DWORD required = 0;
+    GetTokenInformation(token, TokenUser, nullptr, 0, &required);
+    if (required == 0)
+    {
+        result = HRESULT_FROM_WIN32(GetLastError());
+        CloseHandle(token);
+        token = nullptr;
+        goto cleanup;
+    }
+
+    {
+        vector<unsigned char> tokenBuffer(required);
+        if (!GetTokenInformation(token, TokenUser, tokenBuffer.data(), required, &required))
+        {
+            result = HRESULT_FROM_WIN32(GetLastError());
+            CloseHandle(token);
+            token = nullptr;
+            goto cleanup;
+        }
+        CloseHandle(token);
+        token = nullptr;
+
+        LPWSTR sidText = nullptr;
+        if (!ConvertSidToStringSidW(
+                reinterpret_cast<TOKEN_USER*>(tokenBuffer.data())->User.Sid, &sidText))
+        {
+            result = HRESULT_FROM_WIN32(GetLastError());
+            goto cleanup;
+        }
+
+        const wstring rootUrl = wstring(L"splanner://") + sidText + L"/localhost/goal/";
+        LocalFree(sidText);
+
+        ISearchManager* manager = nullptr;
+        ISearchCatalogManager* catalog = nullptr;
+        ISearchCrawlScopeManager* scope = nullptr;
+        ISearchRoot* root = nullptr;
+
+        result = CoCreateInstance(
+            __uuidof(CSearchManager), nullptr, CLSCTX_LOCAL_SERVER,
+            IID_PPV_ARGS(&manager));
+        if (SUCCEEDED(result))
+            result = manager->GetCatalog(L"SystemIndex", &catalog);
+        if (SUCCEEDED(result))
+            result = catalog->GetCrawlScopeManager(&scope);
+        if (SUCCEEDED(result))
+            result = CoCreateInstance(
+                __uuidof(CSearchRoot), nullptr, CLSCTX_INPROC_SERVER,
+                IID_PPV_ARGS(&root));
+        if (SUCCEEDED(result))
+            result = root->put_RootURL(rootUrl.c_str());
+        if (SUCCEEDED(result))
+            result = root->put_IsHierarchical(TRUE);
+        if (SUCCEEDED(result))
+            result = root->put_FollowDirectories(TRUE);
+        if (SUCCEEDED(result))
+            result = root->put_ProvidesNotifications(FALSE);
+        if (SUCCEEDED(result))
+            result = root->put_UseNotificationsOnly(FALSE);
+        if (SUCCEEDED(result))
+            result = scope->AddRoot(root);
+        if (SUCCEEDED(result))
+            result = scope->AddHierarchicalScope(rootUrl.c_str(), TRUE, TRUE, TRUE);
+        if (SUCCEEDED(result))
+            result = scope->SaveAll();
+
+        if (root) root->Release();
+        if (scope) scope->Release();
+        if (catalog) catalog->Release();
+        if (manager) manager->Release();
+    }
+
+cleanup:
+    if (token) CloseHandle(token);
+    if (uninitialize) CoUninitialize();
+    return result;
 }
