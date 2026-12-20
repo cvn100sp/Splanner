@@ -80,7 +80,7 @@ object WindowsSearchProviderRegistration {
         val result = try {
             library.getFunction("SplannerRegisterSearchRoot").invokeInt(emptyArray<Any>())
         } finally {
-            library.dispose()
+            library.close()
         }
         check(result >= 0) {
             "ISearchCrawlScopeManager registration failed with HRESULT 0x${result.toUInt().toString(16)}"
