@@ -358,11 +358,31 @@ namespace
             return CopyString(item_.title, buffer, size, length);
         }
 
-        HRESULT STDMETHODCALLTYPE GetSecurityDescriptor(BYTE*, DWORD, DWORD* length) override
+        HRESULT STDMETHODCALLTYPE GetSecurityDescriptor(
+            BYTE* buffer, DWORD bufferSize, DWORD* length) override
         {
             if (!length) return E_POINTER;
             *length = 0;
-            return E_NOTIMPL;
+
+            const auto snapshot = SnapshotPath();
+            if (snapshot.empty()) return HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND);
+
+            constexpr SECURITY_INFORMATION information =
+                OWNER_SECURITY_INFORMATION |
+                GROUP_SECURITY_INFORMATION |
+                DACL_SECURITY_INFORMATION;
+
+            DWORD required = 0;
+            const BOOL succeeded = GetFileSecurityW(
+                snapshot.c_str(),
+                information,
+                reinterpret_cast<PSECURITY_DESCRIPTOR>(buffer),
+                bufferSize,
+                &required
+            );
+            *length = required;
+            if (!succeeded) return HRESULT_FROM_WIN32(GetLastError());
+            return S_OK;
         }
 
         HRESULT STDMETHODCALLTYPE GetRedirectedURL(WCHAR* buffer, DWORD size, DWORD* length) override
@@ -374,7 +394,7 @@ namespace
         {
             if (!classId) return E_POINTER;
             *classId = CLSID_NULL;
-            return E_NOTIMPL;
+            return S_OK;
         }
 
         HRESULT STDMETHODCALLTYPE BindToStream(IStream** stream) override
