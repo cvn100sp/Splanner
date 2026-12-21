@@ -334,7 +334,9 @@ object notifySend {
                     "goal_due_tomorrow" -> post_notification(
                         goal.id, "Срок цели завтра", goal.title,
                         type = type,
-                        eventKey = "$type:${goal.id}:$deadlineAt"
+                        // Новый ключ позволяет повторно проверить напоминание,
+                        // если прежняя запись уже была помечена как отправленная.
+                        eventKey = "$type:${goal.id}:$deadlineAt:v2"
                     )
                     "goal_due_in_2_days" -> post_notification(
                         goal.id, "Срок цели через 2 дня", goal.title,
