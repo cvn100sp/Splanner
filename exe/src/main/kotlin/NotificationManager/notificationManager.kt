@@ -338,20 +338,27 @@ object notifySend {
                 }
             }
 
+            val taskNotificationDays = (
+                SettingsProvider.getProperty("task_notification_days") ?: 1
+            ).coerceIn(0, 30)
+
             goal.tasks.filter { !it.completed && it.deadline != null }.forEach { task ->
                 val deadline = task.deadline!!
                 val deadlineAt = deadline.atTime(task.deadlineTime ?: LocalTime.of(12, 0))
                 val type = when {
                     deadlineAt.isBefore(now) -> "task_overdue"
-                    deadline == today -> "task_due_today"
-                    deadline == today.plusDays(1) -> "task_due_tomorrow"
+                    deadline == today.plusDays(taskNotificationDays.toLong()) ->
+                        "task_due_in_${taskNotificationDays}_days"
                     else -> null
                 } ?: return@forEach
 
                 val title = when (type) {
                     "task_overdue" -> "Задача просрочена"
-                    "task_due_today" -> "Срок задачи сегодня"
-                    else -> "Срок задачи завтра"
+                    else -> when (taskNotificationDays) {
+                        0 -> "Срок задачи сегодня"
+                        1 -> "Срок задачи завтра"
+                        else -> "Срок задачи через $taskNotificationDays дн."
+                    }
                 }
                 post_notification(
                     id = task.id,
