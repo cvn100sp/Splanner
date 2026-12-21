@@ -51,8 +51,9 @@ void PrintCatalogState(ISearchCatalogManager* catalog, const wchar_t* label)
     }
 }
 
-int wmain()
+int wmain(int argc, wchar_t** argv)
 {
+    const bool statusOnly = argc > 1 && _wcsicmp(argv[1], L"--status-only") == 0;
     HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     PrintHR(L"CoInitializeEx", hr);
 
@@ -151,14 +152,22 @@ int wmain()
         }
     }
 
-    // Capture catalog activity before and after requesting the crawl.
-    PrintCatalogState(catalog, L"Catalog state BEFORE reindex");
+    if (statusOnly)
+    {
+        // Observe the catalog without queuing another crawl.
+        PrintCatalogState(catalog, L"Catalog state (status only)");
+    }
+    else
+    {
+        // Capture catalog activity before and after requesting the crawl.
+        PrintCatalogState(catalog, L"Catalog state BEFORE reindex");
 
-    // ReindexSearchRoot requires this URL to be a registered search root.
-    hr = catalog->ReindexSearchRoot(rootUrl);
-    PrintHR(L"ReindexSearchRoot(Splanner)", hr);
+        // ReindexSearchRoot requires this URL to be a registered search root.
+        hr = catalog->ReindexSearchRoot(rootUrl);
+        PrintHR(L"ReindexSearchRoot(Splanner)", hr);
 
-    PrintCatalogState(catalog, L"Catalog state AFTER reindex");
+        PrintCatalogState(catalog, L"Catalog state AFTER reindex");
+    }
 
 cleanup:
     if (roots) roots->Release();
