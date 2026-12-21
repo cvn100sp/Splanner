@@ -310,12 +310,13 @@ object notifySend {
 
             goal.deadline?.let { deadline ->
                 val deadlineAt = deadline.atTime(goal.deadlineTime ?: LocalTime.of(12, 0))
+                val daysUntilDeadline = java.time.temporal.ChronoUnit.DAYS.between(today, deadline)
+
                 val type = when {
-                    deadline.isBefore(today) ||
-                            (deadline == today && deadlineAt.isBefore(now)) ->
-                        "goal_overdue"
-                    deadline == today -> "goal_deadline"
-                    deadline == today.plusDays(1) -> "goal_due_tomorrow"
+                    deadlineAt.isBefore(now) -> "goal_overdue"
+                    daysUntilDeadline == 0L -> "goal_deadline"
+                    daysUntilDeadline == 1L -> "goal_due_tomorrow"
+                    daysUntilDeadline == 2L -> "goal_due_in_2_days"
                     else -> null
                 }
 
@@ -332,6 +333,11 @@ object notifySend {
                     )
                     "goal_due_tomorrow" -> post_notification(
                         goal.id, "Срок цели завтра", goal.title,
+                        type = type,
+                        eventKey = "$type:${goal.id}:$deadlineAt"
+                    )
+                    "goal_due_in_2_days" -> post_notification(
+                        goal.id, "Срок цели через 2 дня", goal.title,
                         type = type,
                         eventKey = "$type:${goal.id}:$deadlineAt"
                     )
