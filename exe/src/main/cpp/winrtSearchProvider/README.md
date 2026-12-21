@@ -53,7 +53,8 @@ The entry point uses the Windows Search COM API:
 - creates an `ISearchRoot`, marks it hierarchical, and adds it with
   `AddRoot`;
 - adds a default inclusion rule for the root with `AddDefaultScopeRule` and
-  commits changes with `SaveAll`.
+  commits changes with `SaveAll`;
+- requests an incremental crawl with `ReindexSearchRoot`, queuing the registered root for indexing.
 
 The protocol handler treats the SID-scoped root URL as a directory. Its
 container `IFilter` enumerates every active goal URL through

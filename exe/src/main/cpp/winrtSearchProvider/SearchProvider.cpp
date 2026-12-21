@@ -778,6 +778,8 @@ extern "C" HRESULT WINAPI SplannerRegisterSearchRoot()
         result = scope->AddDefaultScopeRule(rootUrl.c_str(), TRUE, 0);
     if (SUCCEEDED(result))
         result = scope->SaveAll();
+    if (SUCCEEDED(result))
+        result = catalog->ReindexSearchRoot(rootUrl.c_str());
 
 cleanup:
     if (root) root->Release();
