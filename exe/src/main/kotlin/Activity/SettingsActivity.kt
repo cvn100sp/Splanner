@@ -49,6 +49,12 @@ fun SettingsScreen(onBack: () -> Unit) {
         )
     }
 
+    var taskNotificationDays by remember {
+        mutableIntStateOf(
+            (SettingsProvider.getProperty("task_notification_days") ?: 1).coerceIn(0, 30)
+        )
+    }
+
     var confirmDelete by remember {
         mutableStateOf(
             SettingsProvider.getProperty("confirm_delete") != 0
@@ -138,6 +144,21 @@ fun SettingsScreen(onBack: () -> Unit) {
                     SettingsProvider.setProperty(
                         "notifications",
                         if (it) 1 else 0
+                    )
+                }
+            )
+
+            SettingsInt(
+                title = "За какой срок уведомлять о задаче",
+                description = "За сколько дней до срока задачи отправлять напоминание",
+                value = taskNotificationDays,
+                minValue = 0,
+                maxValue = 30,
+                onValueChange = {
+                    taskNotificationDays = it
+                    SettingsProvider.setProperty(
+                        "task_notification_days",
+                        it
                     )
                 }
             )
