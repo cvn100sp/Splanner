@@ -24,30 +24,20 @@ int wmain()
     ISearchCrawlScopeManager* scope = nullptr;
 
     const CLSID CLSID_SearchManager =
-	{
-	    0x7D096C5F,
-	    0xAC08,
-	    0x4F1F,
-	    { 0xBE, 0xB7, 0x5C, 0x22, 0xC5, 0x17, 0xCE, 0x39 }
-	};
+    {
+        0x7D096C5F,
+        0xAC08,
+        0x4F1F,
+        { 0xBE, 0xB7, 0x5C, 0x22, 0xC5, 0x17, 0xCE, 0x39 }
+    };
 
-	CoCreateInstance(
-	    CLSID_SearchManager,
-	    nullptr,
-	    CLSCTX_LOCAL_SERVER,
-	    IID_PPV_ARGS(&manager)
-	);
-	hr = CoCreateInstance(
-	    CLSID_SearchManager,
-	    nullptr,
-	    CLSCTX_LOCAL_SERVER,
-	    IID_PPV_ARGS(&manager)
-	);
+    hr = CoCreateInstance(
+        CLSID_SearchManager,
+        nullptr,
+        CLSCTX_LOCAL_SERVER,
+        IID_PPV_ARGS(&manager)
+    );
 
-	PrintHR(L"CoCreateInstance(SearchManager)", hr);
-
-	if (FAILED(hr))
-    goto cleanup;
     PrintHR(L"CoCreateInstance(SearchManager)", hr);
 
     if (FAILED(hr))
