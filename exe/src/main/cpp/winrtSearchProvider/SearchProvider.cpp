@@ -535,28 +535,10 @@ namespace
         HRESULT STDMETHODCALLTYPE GetSecurityDescriptor(
             BYTE* buffer, DWORD bufferSize, DWORD* length) override
         {
-            if (!length) return E_POINTER;
-            *length = 0;
-
-            const auto snapshot = SnapshotPath();
-            if (snapshot.empty()) return HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND);
-
-            constexpr SECURITY_INFORMATION information =
-                OWNER_SECURITY_INFORMATION |
-                GROUP_SECURITY_INFORMATION |
-                DACL_SECURITY_INFORMATION;
-
-            DWORD required = 0;
-            const BOOL succeeded = GetFileSecurityW(
-                snapshot.c_str(),
-                information,
-                reinterpret_cast<PSECURITY_DESCRIPTOR>(buffer),
-                bufferSize,
-                &required
-            );
-            *length = required;
-            if (!succeeded) return HRESULT_FROM_WIN32(GetLastError());
-            return S_OK;
+            // The protocol URL contains the user's SID. Windows Search invokes
+            // this handler in that user's security context, so a custom
+            // security descriptor must not be supplied for this item.
+            return E_NOTIMPL;
         }
 
         HRESULT STDMETHODCALLTYPE GetRedirectedURL(WCHAR* buffer, DWORD size, DWORD* length) override
