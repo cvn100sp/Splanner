@@ -1,6 +1,6 @@
 LIBRARY SplannerSearchProvider
 
 EXPORTS
-    DllGetClassObject=SplannerDllGetClassObject
-    DllCanUnloadNow=SplannerDllCanUnloadNow
+    DllGetClassObject=SplannerDllGetClassObject PRIVATE
+    DllCanUnloadNow=SplannerDllCanUnloadNow PRIVATE
     SplannerRegisterSearchRoot
