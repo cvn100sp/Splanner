@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <new>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace std;
@@ -219,48 +220,103 @@ namespace
         return false;
     }
 
+    bool EqualsIgnoreCase(wstring_view value, const wchar_t* expected) noexcept
+    {
+        const size_t expectedLength = wcslen(expected);
+        return value.size() == expectedLength &&
+            _wcsnicmp(value.data(), expected, expectedLength) == 0;
+    }
+
+    // Accept only URL shapes emitted by Splanner:
+    // splanner://{SID}/localhost/goal[/<positive-id>]
+    // The old splanner://goal[/<positive-id>] form remains supported.
+    bool ParseGoalsUrl(const wchar_t* url, bool rootOnly, int32_t* goalId)
+    {
+        if (url == nullptr) return false;
+
+        constexpr wchar_t scheme[] = L"splanner://";
+        constexpr size_t schemeLength = _countof(scheme) - 1;
+        const wstring_view full(url);
+        if (full.size() <= schemeLength ||
+            _wcsnicmp(full.data(), scheme, schemeLength) != 0)
+            return false;
+
+        const wstring_view remainder = full.substr(schemeLength);
+        const size_t slash = remainder.find(L'/');
+        const wstring_view authority = remainder.substr(0, slash);
+        if (authority.empty()) return false;
+
+        const bool legacy = EqualsIgnoreCase(authority, L"goal");
+        if (!legacy)
+        {
+            // Canonical authority must contain a valid SID enclosed in braces.
+            if (authority.size() < 5 || authority.front() != L'{' ||
+                authority.back() != L'}' || authority.size() > 190)
+                return false;
+
+            wstring sid(authority.substr(1, authority.size() - 2));
+            PSID parsedSid = nullptr;
+            if (!ConvertStringSidToSidW(sid.data(), &parsedSid))
+                return false;
+            LocalFree(parsedSid);
+        }
+
+        wstring_view path;
+        if (slash == wstring_view::npos)
+        {
+            if (!legacy || !rootOnly) return false;
+        }
+        else
+        {
+            path = remainder.substr(slash);
+        }
+
+        constexpr wchar_t goalPath[] = L"/localhost/goal";
+        constexpr size_t goalPathLength = _countof(goalPath) - 1;
+        if (!legacy)
+        {
+            if (path.size() < goalPathLength ||
+                _wcsnicmp(path.data(), goalPath, goalPathLength) != 0)
+                return false;
+            path.remove_prefix(goalPathLength);
+        }
+        else if (!path.empty())
+        {
+            if (path.front() != L'/') return false;
+            path.remove_prefix(1);
+        }
+
+        // A root may have one optional trailing slash, but no query or fragment.
+        if (rootOnly)
+            return path.empty() || (path.size() == 1 && path.front() == L'/');
+
+        if (path.empty() || path.front() != L'/') return false;
+        path.remove_prefix(1);
+        if (path.empty()) return false;
+
+        uint32_t value = 0;
+        for (const wchar_t character : path)
+        {
+            if (character < L'0' || character > L'9') return false;
+            const uint32_t digit = static_cast<uint32_t>(character - L'0');
+            if (value > (static_cast<uint32_t>(INT32_MAX) - digit) / 10)
+                return false;
+            value = value * 10 + digit;
+        }
+
+        if (value == 0) return false;
+        if (goalId != nullptr) *goalId = static_cast<int32_t>(value);
+        return true;
+    }
+
     bool IsGoalsRootUrl(const wchar_t* url)
     {
-        if (url == nullptr || _wcsnicmp(url, L"splanner://", 11) != 0) return false;
-        wstring value(url);
-        while (!value.empty() && value.back() == L'/') value.pop_back();
-        constexpr wchar_t suffix[] = L"/localhost/goal";
-        constexpr size_t suffixLength = _countof(suffix) - 1;
-        if (value.size() >= suffixLength &&
-            _wcsicmp(value.c_str() + value.size() - suffixLength, suffix) == 0)
-            return true;
-        return _wcsicmp(value.c_str(), L"splanner://goal") == 0;
+        return ParseGoalsUrl(url, true, nullptr);
     }
 
     bool ParseGoalUrl(const wchar_t* url, int32_t& goalId)
     {
-        if (url == nullptr || _wcsnicmp(url, L"splanner://", 11) != 0) return false;
-        constexpr wchar_t sidPath[] = L"/localhost/goal/";
-        constexpr size_t sidPathLength = _countof(sidPath) - 1;
-        const wchar_t* marker = wcsstr(url + 11, sidPath);
-        const wchar_t* digits = nullptr;
-        if (marker != nullptr)
-        {
-            digits = marker + sidPathLength;
-        }
-        else
-        {
-            constexpr wchar_t legacyPrefix[] = L"splanner://goal/";
-            constexpr size_t legacyLength = _countof(legacyPrefix) - 1;
-            if (_wcsnicmp(url, legacyPrefix, legacyLength) != 0) return false;
-            digits = url + legacyLength;
-        }
-        if (*digits == L'\0') return false;
-        uint64_t value = 0;
-        for (const wchar_t* current = digits; *current; ++current)
-        {
-            if (*current < L'0' || *current > L'9') return false;
-            value = value * 10 + static_cast<unsigned>(*current - L'0');
-            if (value > INT32_MAX) return false;
-        }
-        if (value == 0) return false;
-        goalId = static_cast<int32_t>(value);
-        return true;
+        return ParseGoalsUrl(url, false, &goalId);
     }
 
     HRESULT CopyString(const wstring& value, WCHAR* buffer, DWORD bufferSize, DWORD* length)
