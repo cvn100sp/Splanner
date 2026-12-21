@@ -31,6 +31,9 @@ int wmain()
         { 0xBE, 0xB7, 0x5C, 0x22, 0xC5, 0x17, 0xCE, 0x39 }
     };
 
+    const wchar_t* rootUrl =
+        L"splanner://S-1-5-21-757306850-4102904907-4125920651-1001/localhost/goal/";
+
     hr = CoCreateInstance(
         CLSID_SearchManager,
         nullptr,
@@ -57,7 +60,7 @@ int wmain()
 
     {
         const wchar_t* urls[] = {
-            L"splanner://S-1-5-21-757306850-4102904907-4125920651-1001/localhost/goal/",
+            rootUrl,
             L"splanner://S-1-5-21-757306850-4102904907-4125920651-1001/localhost/goal/test"
         };
 
@@ -71,8 +74,15 @@ int wmain()
             std::wcout << L"Included: "
                        << (included ? L"TRUE" : L"FALSE")
                        << std::endl << std::endl;
+
+            if (FAILED(hr))
+                goto cleanup;
         }
     }
+
+    // Request an incremental crawl of the registered Splanner search root.
+    hr = catalog->ReindexSearchRoot(rootUrl);
+    PrintHR(L"ReindexSearchRoot(Splanner)", hr);
 
 cleanup:
     if (scope) scope->Release();
@@ -80,5 +90,5 @@ cleanup:
     if (manager) manager->Release();
 
     CoUninitialize();
-    return 0;
+    return FAILED(hr) ? 1 : 0;
 }
