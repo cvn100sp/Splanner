@@ -28,11 +28,6 @@ namespace
         {0x9f, 0x10, 0x2c, 0x5e, 0x6a, 0x7b, 0x8c, 0x90}
     };
 
-    constexpr CLSID CLSID_SplannerFilter{
-        0x6a5e3c91, 0x2f47, 0x4a81,
-        {0xb2, 0x6d, 0x71, 0x9c, 0x34, 0xe8, 0x52, 0xa0}
-    };
-
     // PKEY_Title and PKEY_Comment share the SummaryInformation property set.
     constexpr GUID GUID_SUMMARY_INFORMATION{
         0xf29f85e0, 0x4ff9, 0x1068,
@@ -491,8 +486,11 @@ namespace
         HRESULT STDMETHODCALLTYPE GetCLSID(CLSID* classId) override
         {
             if (!classId) return E_POINTER;
-            *classId = CLSID_SplannerFilter;
-            return S_OK;
+
+            // This method identifies the document type, not the IFilter
+            // implementation returned by BindToFilter(). Splanner does not
+            // register a separate document-type handler CLSID.
+            return E_NOTIMPL;
         }
 
         HRESULT STDMETHODCALLTYPE GetHost(WCHAR* buffer, DWORD size, DWORD* length) override
