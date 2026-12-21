@@ -22,6 +22,7 @@ int wmain()
     ISearchManager* manager = nullptr;
     ISearchCatalogManager* catalog = nullptr;
     ISearchCrawlScopeManager* scope = nullptr;
+    IEnumSearchRoots* roots = nullptr;
 
     const CLSID CLSID_SearchManager =
     {
@@ -40,23 +41,54 @@ int wmain()
         CLSCTX_LOCAL_SERVER,
         IID_PPV_ARGS(&manager)
     );
-
     PrintHR(L"CoCreateInstance(SearchManager)", hr);
-
     if (FAILED(hr))
         goto cleanup;
 
     hr = manager->GetCatalog(L"SystemIndex", &catalog);
     PrintHR(L"GetCatalog(SystemIndex)", hr);
-
     if (FAILED(hr))
         goto cleanup;
 
     hr = catalog->GetCrawlScopeManager(&scope);
     PrintHR(L"GetCrawlScopeManager", hr);
-
     if (FAILED(hr))
         goto cleanup;
+
+    // Enumerate the actual registered search roots, not just inclusion rules.
+    hr = scope->EnumerateRoots(&roots);
+    PrintHR(L"EnumerateRoots", hr);
+    if (SUCCEEDED(hr) && roots)
+    {
+        ULONG index = 0;
+        for (;;)
+        {
+            ISearchRoot* root = nullptr;
+            ULONG fetched = 0;
+            HRESULT nextHr = roots->Next(1, &root, &fetched);
+
+            if (nextHr == S_FALSE || fetched == 0)
+                break;
+
+            if (FAILED(nextHr))
+            {
+                PrintHR(L"IEnumSearchRoots::Next", nextHr);
+                break;
+            }
+
+            LPWSTR url = nullptr;
+            HRESULT urlHr = root->get_RootURL(&url);
+            PrintHR(L"ISearchRoot::get_RootURL", urlHr);
+
+            std::wcout << L"Root[" << index++ << L"]: "
+                       << ((SUCCEEDED(urlHr) && url) ? url : L"(unavailable)")
+                       << std::endl;
+
+            if (url)
+                CoTaskMemFree(url);
+            root->Release();
+        }
+    }
 
     {
         const wchar_t* urls[] = {
@@ -68,7 +100,6 @@ int wmain()
         {
             BOOL included = FALSE;
             hr = scope->IncludedInCrawlScope(url, &included);
-
             PrintHR(L"IncludedInCrawlScope", hr);
             std::wcout << L"URL: " << url << std::endl;
             std::wcout << L"Included: "
@@ -80,11 +111,12 @@ int wmain()
         }
     }
 
-    // Request an incremental crawl of the registered Splanner search root.
+    // ReindexSearchRoot requires this URL to be a registered search root.
     hr = catalog->ReindexSearchRoot(rootUrl);
     PrintHR(L"ReindexSearchRoot(Splanner)", hr);
 
 cleanup:
+    if (roots) roots->Release();
     if (scope) scope->Release();
     if (catalog) catalog->Release();
     if (manager) manager->Release();
