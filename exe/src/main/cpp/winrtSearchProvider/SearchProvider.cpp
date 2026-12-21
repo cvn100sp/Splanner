@@ -828,7 +828,7 @@ extern "C" HRESULT WINAPI SplannerRegisterSearchRoot()
         goto cleanup;
     }
 
-    rootUrl = wstring(L"splanner://") + sidText + L"/localhost/goal/";
+    rootUrl = wstring(L"splanner://{") + sidText + L"}/localhost/goal/";
 
     result = CoCreateInstance(
         __uuidof(CSearchManager), nullptr, CLSCTX_LOCAL_SERVER,
@@ -852,7 +852,16 @@ extern "C" HRESULT WINAPI SplannerRegisterSearchRoot()
     if (SUCCEEDED(result))
         result = root->put_UseNotificationsOnly(FALSE);
     if (SUCCEEDED(result))
+    {
+        // Migrate the previously generated URL, which omitted the SID braces.
+        const wstring legacyRootUrl =
+            wstring(L"splanner://") + sidText + L"/localhost/goal/";
+        const HRESULT removeLegacy = scope->RemoveRoot(legacyRootUrl.c_str());
+        LogSearchEvent(L"Registration.RemoveLegacyRoot",
+            L"root=%s result=%s", legacyRootUrl.c_str(), HrText(removeLegacy));
+
         result = scope->AddRoot(root);
+    }
     if (SUCCEEDED(result))
         result = scope->AddDefaultScopeRule(rootUrl.c_str(), TRUE, 0);
     if (SUCCEEDED(result))
