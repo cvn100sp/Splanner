@@ -1,0 +1,94 @@
+#include <windows.h>
+#include <searchapi.h>
+#include <iostream>
+#include <iomanip>
+
+void PrintHR(const wchar_t* name, HRESULT hr)
+{
+    std::wcout << name << L": 0x"
+               << std::hex << std::uppercase
+               << static_cast<unsigned long>(hr)
+               << std::dec << std::endl;
+}
+
+int wmain()
+{
+    HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    PrintHR(L"CoInitializeEx", hr);
+
+    if (FAILED(hr))
+        return 1;
+
+    ISearchManager* manager = nullptr;
+    ISearchCatalogManager* catalog = nullptr;
+    ISearchCrawlScopeManager* scope = nullptr;
+
+    const CLSID CLSID_SearchManager =
+	{
+	    0x7D096C5F,
+	    0xAC08,
+	    0x4F1F,
+	    { 0xBE, 0xB7, 0x5C, 0x22, 0xC5, 0x17, 0xCE, 0x39 }
+	};
+
+	CoCreateInstance(
+	    CLSID_SearchManager,
+	    nullptr,
+	    CLSCTX_LOCAL_SERVER,
+	    IID_PPV_ARGS(&manager)
+	);
+	hr = CoCreateInstance(
+	    CLSID_SearchManager,
+	    nullptr,
+	    CLSCTX_LOCAL_SERVER,
+	    IID_PPV_ARGS(&manager)
+	);
+
+	PrintHR(L"CoCreateInstance(SearchManager)", hr);
+
+	if (FAILED(hr))
+    goto cleanup;
+    PrintHR(L"CoCreateInstance(SearchManager)", hr);
+
+    if (FAILED(hr))
+        goto cleanup;
+
+    hr = manager->GetCatalog(L"SystemIndex", &catalog);
+    PrintHR(L"GetCatalog(SystemIndex)", hr);
+
+    if (FAILED(hr))
+        goto cleanup;
+
+    hr = catalog->GetCrawlScopeManager(&scope);
+    PrintHR(L"GetCrawlScopeManager", hr);
+
+    if (FAILED(hr))
+        goto cleanup;
+
+    {
+        const wchar_t* urls[] = {
+            L"splanner://S-1-5-21-757306850-4102904907-4125920651-1001/localhost/goal/",
+            L"splanner://S-1-5-21-757306850-4102904907-4125920651-1001/localhost/goal/test"
+        };
+
+        for (const auto url : urls)
+        {
+            BOOL included = FALSE;
+            hr = scope->IncludedInCrawlScope(url, &included);
+
+            PrintHR(L"IncludedInCrawlScope", hr);
+            std::wcout << L"URL: " << url << std::endl;
+            std::wcout << L"Included: "
+                       << (included ? L"TRUE" : L"FALSE")
+                       << std::endl << std::endl;
+        }
+    }
+
+cleanup:
+    if (scope) scope->Release();
+    if (catalog) catalog->Release();
+    if (manager) manager->Release();
+
+    CoUninitialize();
+    return 0;
+}
