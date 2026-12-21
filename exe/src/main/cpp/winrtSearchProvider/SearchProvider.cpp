@@ -280,10 +280,9 @@ namespace
                 return false;
             path.remove_prefix(goalPathLength);
         }
-        else if (!path.empty())
+        else if (!path.empty() && path.front() != L'/')
         {
-            if (path.front() != L'/') return false;
-            path.remove_prefix(1);
+            return false;
         }
 
         // A root may have one optional trailing slash, but no query or fragment.
