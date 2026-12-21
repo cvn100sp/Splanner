@@ -11,6 +11,46 @@ void PrintHR(const wchar_t* name, HRESULT hr)
                << std::dec << std::endl;
 }
 
+void PrintCatalogState(ISearchCatalogManager* catalog, const wchar_t* label)
+{
+    std::wcout << L"\\n=== " << label << L" ===" << std::endl;
+
+    CatalogStatus status = CATALOG_STATUS_IDLE;
+    CatalogPausedReason pausedReason = CATALOG_PAUSED_REASON_NONE;
+    HRESULT hr = catalog->GetCatalogStatus(&status, &pausedReason);
+    PrintHR(L"GetCatalogStatus", hr);
+
+    if (SUCCEEDED(hr))
+    {
+        std::wcout << L"CatalogStatus: "
+                   << static_cast<int>(status) << std::endl;
+        std::wcout << L"CatalogPausedReason: "
+                   << static_cast<int>(pausedReason) << std::endl;
+    }
+
+    LPWSTR currentUrl = nullptr;
+    hr = catalog->URLBeingIndexed(&currentUrl);
+    PrintHR(L"URLBeingIndexed", hr);
+    std::wcout << L"CurrentURL: "
+               << (currentUrl ? currentUrl : L"(none)") << std::endl;
+    if (currentUrl)
+        CoTaskMemFree(currentUrl);
+
+    LONG incremental = 0;
+    LONG notifications = 0;
+    LONG highPriority = 0;
+    hr = catalog->NumberOfItemsToIndex(
+        &incremental, &notifications, &highPriority);
+    PrintHR(L"NumberOfItemsToIndex", hr);
+
+    if (SUCCEEDED(hr))
+    {
+        std::wcout << L"IncrementalCount: " << incremental << std::endl;
+        std::wcout << L"NotificationQueue: " << notifications << std::endl;
+        std::wcout << L"HighPriorityQueue: " << highPriority << std::endl;
+    }
+}
+
 int wmain()
 {
     HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -111,9 +151,14 @@ int wmain()
         }
     }
 
+    // Capture catalog activity before and after requesting the crawl.
+    PrintCatalogState(catalog, L"Catalog state BEFORE reindex");
+
     // ReindexSearchRoot requires this URL to be a registered search root.
     hr = catalog->ReindexSearchRoot(rootUrl);
     PrintHR(L"ReindexSearchRoot(Splanner)", hr);
+
+    PrintCatalogState(catalog, L"Catalog state AFTER reindex");
 
 cleanup:
     if (roots) roots->Release();
