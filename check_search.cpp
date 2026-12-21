@@ -74,7 +74,7 @@ int wmain(int argc, wchar_t** argv)
     };
 
     const wchar_t* rootUrl =
-        L"splanner://S-1-5-21-757306850-4102904907-4125920651-1001/localhost/goal/";
+        L"splanner://{S-1-5-21-757306850-4102904907-4125920651-1001}/localhost/goal/";
 
     hr = CoCreateInstance(
         CLSID_SearchManager,
