@@ -12,6 +12,8 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <cstdarg>
+#include <cstdio>
 #include <new>
 #include <string>
 #include <vector>
@@ -45,6 +47,58 @@ namespace
     constexpr char SNAPSHOT_MAGIC[] = "SPIDX001";
     volatile LONG g_objectCount = 0;
     volatile LONG g_lockCount = 0;
+
+    // Best-effort diagnostics; logging must never break COM activation or crawling.
+    void LogSearchEvent(const wchar_t* eventName, const wchar_t* format = L"", ...) noexcept
+    {
+        try
+        {
+            wchar_t profile[MAX_PATH]{};
+            const DWORD profileLength = GetEnvironmentVariableW(L"USERPROFILE", profile, MAX_PATH);
+            if (profileLength == 0 || profileLength >= MAX_PATH) return;
+            const path directory = path(profile) / L"com.windows.splanner" / L"logs";
+            create_directories(directory);
+            const path logPath = directory / L"windows-search-provider.log";
+
+            SYSTEMTIME now{};
+            GetLocalTime(&now);
+            wchar_t detail[2048]{};
+            va_list arguments;
+            va_start(arguments, format);
+            _vsnwprintf_s(detail, _countof(detail), _TRUNCATE, format, arguments);
+            va_end(arguments);
+
+            wchar_t line[3072]{};
+            _snwprintf_s(line, _countof(line), _TRUNCATE,
+                L"%04u-%02u-%02u %02u:%02u:%02u.%03u pid=%lu tid=%lu [%s] %s\r\n",
+                now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute,
+                now.wSecond, now.wMilliseconds, GetCurrentProcessId(),
+                GetCurrentThreadId(), eventName ? eventName : L"event", detail);
+            OutputDebugStringW(line);
+
+            const int byteCount = WideCharToMultiByte(CP_UTF8, 0, line, -1, nullptr, 0, nullptr, nullptr);
+            if (byteCount <= 1) return;
+            string utf8(static_cast<size_t>(byteCount), '\0');
+            WideCharToMultiByte(CP_UTF8, 0, line, -1, utf8.data(), byteCount, nullptr, nullptr);
+
+            HANDLE file = CreateFileW(logPath.c_str(), FILE_APPEND_DATA,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+            if (file == INVALID_HANDLE_VALUE) return;
+            DWORD written = 0;
+            WriteFile(file, utf8.data(), static_cast<DWORD>(byteCount - 1), &written, nullptr);
+            CloseHandle(file);
+        }
+        catch (...) { }
+    }
+
+    const wchar_t* HrText(HRESULT value) noexcept
+    {
+        static thread_local wchar_t buffer[16];
+        _snwprintf_s(buffer, _countof(buffer), _TRUNCATE, L"0x%08lX",
+            static_cast<unsigned long>(value));
+        return buffer;
+    }
 
     struct SearchItem
     {
@@ -278,6 +332,7 @@ namespace
             chunkIndex_ = 0;
             textOffset_ = 0;
             valueRead_ = false;
+            LogSearchEvent(L"Filter.Init", L"directory=%d", directory_ ? 1 : 0);
             return S_OK;
         }
 
@@ -529,6 +584,8 @@ namespace
         {
             if (!filter) return E_POINTER;
             *filter = nullptr;
+            LogSearchEvent(L"Accessor.BindToFilter", L"directory=%d url=%s",
+                directory_ ? 1 : 0, url_.c_str());
             auto* instance = directory_
                 ? new (nothrow) SplannerFilter(childUrls_)
                 : new (nothrow) SplannerFilter(item_);
@@ -578,6 +635,7 @@ namespace
 
         HRESULT STDMETHODCALLTYPE Init(TIMEOUT_INFO*, IProtocolHandlerSite*, PROXY_INFO*) override
         {
+            LogSearchEvent(L"Protocol.Init", L"Windows Search initialized protocol handler");
             return S_OK;
         }
 
@@ -587,12 +645,17 @@ namespace
         {
             if (!accessor) return E_POINTER;
             *accessor = nullptr;
+            LogSearchEvent(L"Protocol.CreateAccessor", L"url=%s", url ? url : L"(null)");
 
             if (IsGoalsRootUrl(url))
             {
                 vector<SearchItem> children;
                 if (!LoadSearchItems(children))
+                {
+                    LogSearchEvent(L"Protocol.CreateAccessor", L"root snapshot load failed");
                     return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
+                }
+                LogSearchEvent(L"Protocol.CreateAccessor", L"root snapshot loaded; itemCount=%zu", children.size());
                 auto* instance = new (nothrow) UrlAccessor(url, move(children));
                 if (!instance) return E_OUTOFMEMORY;
                 *accessor = instance;
@@ -600,11 +663,20 @@ namespace
             }
 
             int32_t goalId = 0;
-            if (!ParseGoalUrl(url, goalId)) return E_INVALIDARG;
+            if (!ParseGoalUrl(url, goalId))
+            {
+                LogSearchEvent(L"Protocol.CreateAccessor", L"invalid goal URL: %s", url ? url : L"(null)");
+                return E_INVALIDARG;
+            }
 
             SearchItem item;
             if (!LoadSearchItem(goalId, item))
+            {
+                LogSearchEvent(L"Protocol.CreateAccessor", L"goal not found; id=%ld", static_cast<long>(goalId));
                 return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
+            }
+            LogSearchEvent(L"Protocol.CreateAccessor", L"goal loaded; id=%ld title=%s",
+                static_cast<long>(goalId), item.title.c_str());
 
             auto* instance = new (nothrow) UrlAccessor(url, move(item));
             if (!instance) return E_OUTOFMEMORY;
@@ -660,6 +732,7 @@ namespace
             if (!object) return E_POINTER;
             *object = nullptr;
             if (outer) return CLASS_E_NOAGGREGATION;
+            LogSearchEvent(L"COM.CreateInstance", L"provider instance requested");
 
             auto* instance = new (nothrow) SearchProvider();
             if (!instance) return E_OUTOFMEMORY;
@@ -689,7 +762,12 @@ extern "C" HRESULT STDAPICALLTYPE SplannerDllGetClassObject(
 {
     if (!object) return E_POINTER;
     *object = nullptr;
-    if (classId != CLSID_SplannerSearchProvider) return CLASS_E_CLASSNOTAVAILABLE;
+    if (classId != CLSID_SplannerSearchProvider)
+    {
+        LogSearchEvent(L"COM.DllGetClassObject", L"unknown CLSID requested");
+        return CLASS_E_CLASSNOTAVAILABLE;
+    }
+    LogSearchEvent(L"COM.DllGetClassObject", L"Splanner provider CLSID requested");
 
     auto* factory = new (nothrow) SearchProviderClassFactory();
     if (!factory) return E_OUTOFMEMORY;
@@ -712,6 +790,7 @@ extern "C" HRESULT WINAPI SplannerRegisterSearchRoot()
         return initialization;
 
     HRESULT result = E_FAIL;
+    LogSearchEvent(L"Registration.Start", L"CoInitializeEx result=%s", HrText(initialization));
     HANDLE token = nullptr;
     DWORD required = 0;
     vector<unsigned char> tokenBuffer;
@@ -780,6 +859,9 @@ extern "C" HRESULT WINAPI SplannerRegisterSearchRoot()
         result = scope->SaveAll();
     if (SUCCEEDED(result))
         result = catalog->ReindexSearchRoot(rootUrl.c_str());
+
+    LogSearchEvent(L"Registration.Finish", L"root=%s result=%s",
+        rootUrl.empty() ? L"(not created)" : rootUrl.c_str(), HrText(result));
 
 cleanup:
     if (root) root->Release();
