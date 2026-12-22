@@ -52,38 +52,80 @@ object WindowsSearchProviderRegistration {
     }
 
     private fun extractProviderDll(): File {
-        val destination = File(sandboxDir, "native/SplannerSearchProvider.dll")
+        val nativeDirectory = File(sandboxDir, "native")
+        val destination = File(nativeDirectory, "SplannerSearchProvider.dll")
         val resourceBytes = WindowsSearchProviderRegistration::class.java
             .getResourceAsStream(RESOURCE_PATH)
             ?.use { it.readBytes() }
             ?: error("Packaged resource not found: $RESOURCE_PATH")
 
-        Files.createDirectories(destination.toPath().parent)
+        Files.createDirectories(nativeDirectory.toPath())
 
-        val isCurrent = destination.isFile &&
-            runCatching { Files.readAllBytes(destination.toPath()).contentEquals(resourceBytes) }
-                .getOrDefault(false)
+        fun matches(file: File): Boolean =
+            file.isFile &&
+                runCatching { Files.readAllBytes(file.toPath()).contentEquals(resourceBytes) }
+                    .getOrDefault(false)
 
-        if (!isCurrent) {
-            val temporary = File(destination.parentFile, destination.name + ".tmp")
-            Files.write(temporary.toPath(), resourceBytes)
+        fun moveIntoPlace(temporary: File, target: File) {
             try {
                 Files.move(
                     temporary.toPath(),
-                    destination.toPath(),
+                    target.toPath(),
                     StandardCopyOption.REPLACE_EXISTING,
                     StandardCopyOption.ATOMIC_MOVE
                 )
             } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
                 Files.move(
                     temporary.toPath(),
-                    destination.toPath(),
+                    target.toPath(),
                     StandardCopyOption.REPLACE_EXISTING
                 )
             }
         }
 
-        return destination.canonicalFile
+        if (matches(destination)) return destination.canonicalFile
+
+        val temporary = File(nativeDirectory, destination.name + ".tmp")
+        Files.write(temporary.toPath(), resourceBytes)
+
+        val replacementFailure = runCatching {
+            moveIntoPlace(temporary, destination)
+        }.exceptionOrNull()
+
+        if (replacementFailure == null) {
+            writeRegistrationLog("Updated provider DLL: ${destination.absolutePath}")
+            return destination.canonicalFile
+        }
+
+        // SearchProtocolHost.exe may still have the previous DLL mapped.
+        // A loaded module can prevent replacing its file on Windows. Use an
+        // immutable, content-addressed filename and register that path instead.
+        runCatching { Files.deleteIfExists(temporary.toPath()) }
+
+        val hash = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(resourceBytes)
+            .joinToString("") { it.toUByte().toString(16).padStart(2, '0') }
+        val versioned = File(nativeDirectory, "SplannerSearchProvider-$hash.dll")
+
+        if (!matches(versioned)) {
+            val versionedTemporary = File(nativeDirectory, versioned.name + ".tmp")
+            Files.write(versionedTemporary.toPath(), resourceBytes)
+            try {
+                moveIntoPlace(versionedTemporary, versioned)
+            } catch (error: Exception) {
+                runCatching { Files.deleteIfExists(versionedTemporary.toPath()) }
+                throw IllegalStateException(
+                    "Unable to install the updated Windows Search provider DLL",
+                    error
+                )
+            }
+        }
+
+        writeRegistrationLog(
+            "Provider DLL is in use or could not be replaced: ${replacementFailure.message}. " +
+                "Using versioned DLL: ${versioned.absolutePath}"
+        )
+        return versioned.canonicalFile
     }
 
     private fun registerCrawlScope(dll: File) {

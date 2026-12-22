@@ -34,6 +34,11 @@ object SplannerUriHandler {
         RegexOption.IGNORE_CASE
     )
 
+    private val windowsSearchTaskPattern = Regex(
+        """^splanner://(?:\{S-1-[0-9]+(?:-[0-9]+)*\}|%7BS-1-[0-9]+(?:-[0-9]+)*%7D)/localhost/task/([0-9]+)/([0-9]+)$""",
+        RegexOption.IGNORE_CASE
+    )
+
     private fun positiveId(value: String): Int? =
         value.toIntOrNull()?.takeIf { it > 0 }
 
@@ -41,7 +46,8 @@ object SplannerUriHandler {
      * Supported links:
      *   splanner://goal/{goalId}
      *   splanner://task/{goalId}/{taskId}
-     *   splanner://{userSid}/localhost/goal/{goalId} (Windows Search result)
+     *   splanner://{userSid}/localhost/goal/{goalId} (Windows Search goal result)
+     *   splanner://{userSid}/localhost/task/{goalId}/{taskId} (Windows Search task result)
      *
      * Only positive 32-bit decimal IDs and the exact supported URL shapes
      * are accepted. Query strings, fragments, ports and extra path segments
@@ -50,6 +56,12 @@ object SplannerUriHandler {
     fun parse(value: String): SplannerUriTarget? {
         windowsSearchGoalPattern.matchEntire(value)?.let { match ->
             return positiveId(match.groupValues[1])?.let(SplannerUriTarget::Goal)
+        }
+
+        windowsSearchTaskPattern.matchEntire(value)?.let { match ->
+            val goalId = positiveId(match.groupValues[1]) ?: return null
+            val taskId = positiveId(match.groupValues[2]) ?: return null
+            return SplannerUriTarget.Task(goalId, taskId)
         }
 
         goalPattern.matchEntire(value)?.let { match ->
