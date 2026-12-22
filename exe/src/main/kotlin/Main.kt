@@ -45,7 +45,7 @@ fun shareTaskWithWindows(goal: Goal, task: GoalTask) {
     val text = buildString {
         appendLine(title)
         appendLine()
-        appendLine("Цель: \${goal.title}")
+        appendLine("Цель: ${goal.title}")
 
         if (task.description.isNotBlank()) {
             appendLine()
@@ -53,7 +53,7 @@ fun shareTaskWithWindows(goal: Goal, task: GoalTask) {
         }
 
         appendLine()
-        appendLine("Статус: \${if (task.completed) "Выполнена" else "Не выполнена"}")
+        appendLine("Статус: ${if (task.completed) "Выполнена" else "Не выполнена"}")
 
         task.deadline?.let { date ->
             val dateText = date.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))
