@@ -10,7 +10,7 @@ object WindowsHelloManager {
 
     init {
         val dllStream = WindowsHelloManager::class.java
-            .getResourceAsStream("/native/windows-x64/windowshello.dll")
+            .getResourceAsStream("/windows-x64/windowshello.dll")
             ?: error("Windows Hello DLL not found in resources")
 
         val tempDll = Files.createTempFile("windowshello-", ".dll")
