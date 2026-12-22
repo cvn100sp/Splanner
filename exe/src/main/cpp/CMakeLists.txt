@@ -23,6 +23,9 @@ target_link_libraries(windowshello PRIVATE
 set_target_properties(windowshello PROPERTIES
     PREFIX ""
     OUTPUT_NAME "windowshello"
+    # Visual Studio appends the active configuration (for example, Release).
+    # Gradle packages this DLL from build/Release/windowshello.dll.
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
 )
 
 # Windows Search protocol handler
