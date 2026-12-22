@@ -654,12 +654,12 @@ namespace
         }
 
         HRESULT STDMETHODCALLTYPE BindRegion(
-            FILTERREGION, REFIID, void** object) override
+            FILTERREGION region, REFIID, void** object) override
         {
             if (!object) { LogSearchEvent(L"Filter.BindRegion", L"null output result=%s", HrText(E_POINTER)); return E_POINTER; }
             *object = nullptr;
             LogSearchEvent(L"Filter.BindRegion", L"region={%lu,%lu,%lu,%lu} result=%s",
-                region.idChunk, region.cwcStart, region.cwcExtent, region._reserved, HrText(E_NOTIMPL));
+                region.idChunk, region.cwcStart, region.cwcExtent, 0UL, HrText(E_NOTIMPL));
             return E_NOTIMPL;
         }
 
@@ -844,7 +844,7 @@ namespace
         }
 
         HRESULT STDMETHODCALLTYPE GetSecurityDescriptor(
-            BYTE*, DWORD, DWORD* length) override
+            BYTE* buffer, DWORD size, DWORD* length) override
         {
             if (!length) { LogSearchEvent(L"Accessor.GetSecurityDescriptor", L"null length result=%s", HrText(E_POINTER)); return E_POINTER; }
             *length = 0;
