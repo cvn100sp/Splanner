@@ -2,6 +2,7 @@ package com.windows.splanner
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.window.Window
@@ -12,6 +13,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.sun.jna.Native
 import com.sun.jna.Pointer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 var notificationOpenHandler: ((Int, Int?) -> Unit)? = null
@@ -71,6 +74,15 @@ fun main(args: Array<String>) = application {
 
 @Composable
 private fun AppNavHost(navController: NavHostController) {
+    // goalsRefreshKey is the central invalidation signal for goal-list changes.
+    // Keep the snapshot in sync even when the mutation came from another screen
+    // or a notification action.
+    LaunchedEffect(goalsRefreshKey) {
+        withContext(Dispatchers.IO) {
+            WindowsSearchIndex.sync()
+        }
+    }
+
     SideEffect {
         notificationOpenHandler = { goalId, taskId ->
             navController.navigate(Routes.MAIN) {
