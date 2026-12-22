@@ -131,3 +131,34 @@ compose.resources {
     packageOfResClass = "com.windows.resources"
     generateResClass = always
 }
+
+tasks.register("runExe") {
+    group = "distribution"
+    description = "Builds and launches the Windows EXE installer."
+
+    dependsOn("packageExe")
+
+    doLast {
+        val binariesDir = layout.buildDirectory
+            .dir("compose/binaries")
+            .get()
+            .asFile
+
+        val installer = binariesDir.walkTopDown()
+            .filter {
+                val path = it.absolutePath.replace('\\', '/')
+                it.isFile &&
+                    it.extension.equals("exe", ignoreCase = true) &&
+                    !path.contains("/main/app/")
+            }
+            .maxByOrNull { it.lastModified() }
+            ?: error("Windows EXE installer not found in $binariesDir")
+
+        logger.lifecycle("Launching installer: ${installer.absolutePath}")
+	
+	//ProcessBuilder("winget","uninstall","Splanner").start().waitFor()
+        ProcessBuilder(installer.absolutePath)
+            .directory(installer.parentFile)
+            .start().waitFor()
+    }
+}
