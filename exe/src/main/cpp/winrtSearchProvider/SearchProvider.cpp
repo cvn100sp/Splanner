@@ -227,19 +227,42 @@ namespace
             _wcsnicmp(value.data(), expected, expectedLength) == 0;
     }
 
-    // Accept only URL shapes emitted by Splanner:
-    // splanner://{SID}/localhost/goal[/<positive-id>]
-    // The old splanner://goal[/<positive-id>] form remains supported.
+    // Windows Search may hand the protocol handler a canonicalized URL.
+    // Accept both literal and percent-encoded braces around the SID, and
+    // tolerate a trailing slash on an individual goal URL.
     bool ParseGoalsUrl(const wchar_t* url, bool rootOnly, int32_t* goalId)
     {
         if (url == nullptr) return false;
 
+        wstring normalized(url);
+        if (normalized.empty()) return false;
+
+        // Braces are sometimes escaped by URL canonicalizers. Decode only
+        // these authority delimiters; do not decode slashes or arbitrary data.
+        for (size_t position = 0; position + 2 < normalized.size(); ++position)
+        {
+            if (normalized[position] != L'%') continue;
+            const wchar_t a = towupper(normalized[position + 1]);
+            const wchar_t b = towupper(normalized[position + 2]);
+            if (a == L'7' && b == L'B')
+            {
+                normalized.replace(position, 3, L"{");
+            }
+            else if (a == L'7' && b == L'D')
+            {
+                normalized.replace(position, 3, L"}");
+            }
+        }
+
         constexpr wchar_t scheme[] = L"splanner://";
         constexpr size_t schemeLength = _countof(scheme) - 1;
-        const wstring_view full(url);
+        const wstring_view full(normalized);
         if (full.size() <= schemeLength ||
             _wcsnicmp(full.data(), scheme, schemeLength) != 0)
             return false;
+
+        // Query strings and fragments are not part of Splanner item identity.
+        if (full.find_first_of(L"?#") != wstring_view::npos) return false;
 
         const wstring_view remainder = full.substr(schemeLength);
         const size_t slash = remainder.find(L'/');
@@ -249,14 +272,20 @@ namespace
         const bool legacy = EqualsIgnoreCase(authority, L"goal");
         if (!legacy)
         {
-            // Canonical authority must contain a valid SID enclosed in braces.
-            if (authority.size() < 5 || authority.front() != L'{' ||
-                authority.back() != L'}' || authority.size() > 190)
-                return false;
+            // Accept both {SID} and SID. The registered root uses {SID};
+            // the unbraced form is retained for URLs emitted by older builds.
+            wstring_view sidView = authority;
+            if (sidView.size() >= 2 && sidView.front() == L'{' &&
+                sidView.back() == L'}')
+            {
+                sidView.remove_prefix(1);
+                sidView.remove_suffix(1);
+            }
+            if (sidView.empty() || sidView.size() > 184) return false;
 
-            wstring sid(authority.substr(1, authority.size() - 2));
+            wstring sid(sidView);
             PSID parsedSid = nullptr;
-            if (!ConvertStringSidToSidW(sid.data(), &parsedSid))
+            if (!ConvertStringSidToSidW(sid.c_str(), &parsedSid))
                 return false;
             LocalFree(parsedSid);
         }
@@ -280,17 +309,16 @@ namespace
                 return false;
             path.remove_prefix(goalPathLength);
         }
-        else if (!path.empty() && path.front() != L'/')
-        {
-            return false;
-        }
 
-        // A root may have one optional trailing slash, but no query or fragment.
         if (rootOnly)
             return path.empty() || (path.size() == 1 && path.front() == L'/');
 
         if (path.empty() || path.front() != L'/') return false;
         path.remove_prefix(1);
+        // Some URL canonicalizers preserve a trailing slash for hierarchical
+        // URLs even when the final segment is a goal ID.
+        if (!path.empty() && path.back() == L'/')
+            path.remove_suffix(1);
         if (path.empty()) return false;
 
         uint32_t value = 0;
@@ -669,8 +697,12 @@ namespace
             {
                 *object = static_cast<ISearchProtocol*>(this);
                 AddRef();
+                LogSearchEvent(L"Protocol.QueryInterface", L"ISearchProtocol accepted");
                 return S_OK;
             }
+            wchar_t requestedIid[64]{};
+            StringFromGUID2(iid, requestedIid, _countof(requestedIid));
+            LogSearchEvent(L"Protocol.QueryInterface", L"unsupported IID=%s", requestedIid);
             return E_NOINTERFACE;
         }
 
@@ -790,6 +822,10 @@ namespace
             auto* instance = new (nothrow) SearchProvider();
             if (!instance) return E_OUTOFMEMORY;
             const HRESULT result = instance->QueryInterface(iid, object);
+            wchar_t requestedIid[64]{};
+            StringFromGUID2(iid, requestedIid, _countof(requestedIid));
+            LogSearchEvent(L"COM.CreateInstance.Result",
+                L"iid=%s result=%s", requestedIid, HrText(result));
             instance->Release();
             return result;
         }
