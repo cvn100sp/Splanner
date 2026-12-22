@@ -533,7 +533,12 @@ namespace
             if (!chunk) return E_POINTER;
             if (directory_)
             {
-                if (chunkIndex_ >= childUrls_.size()) return SP_FILTER_E_END_OF_CHUNKS;
+                if (chunkIndex_ >= childUrls_.size())
+                {
+                    LogSearchEvent(L"Filter.GetChunk", L"directory=1 end index=%lu childCount=%zu",
+                        static_cast<unsigned long>(chunkIndex_), childUrls_.size());
+                    return SP_FILTER_E_END_OF_CHUNKS;
+                }
                 *chunk = {};
                 chunk->idChunk = chunkIndex_ + 1;
                 chunk->breakType = CHUNK_NO_BREAK;
@@ -542,6 +547,11 @@ namespace
                 chunk->attribute.guidPropSet = PKEY_Search_UrlToIndex.fmtid;
                 chunk->attribute.psProperty.ulKind = PRSPEC_PROPID;
                 chunk->attribute.psProperty.propid = PKEY_Search_UrlToIndex.pid;
+                LogSearchEvent(L"Filter.GetChunk",
+                    L"directory=1 chunk=%lu property=%lu url=%s",
+                    static_cast<unsigned long>(chunk->idChunk),
+                    static_cast<unsigned long>(chunk->attribute.psProperty.propid),
+                    childUrls_[chunkIndex_].c_str());
                 ++chunkIndex_;
                 valueRead_ = false;
                 return S_OK;
@@ -585,8 +595,17 @@ namespace
         {
             if (!value) return E_POINTER;
             *value = nullptr;
-            if (!directory_ || valueRead_) return SP_FILTER_E_NO_MORE_VALUES;
+            if (!directory_ || valueRead_)
+            {
+                LogSearchEvent(L"Filter.GetValue",
+                    L"no more values directory=%d valueRead=%d chunkIndex=%lu",
+                    directory_ ? 1 : 0, valueRead_ ? 1 : 0,
+                    static_cast<unsigned long>(chunkIndex_));
+                return SP_FILTER_E_NO_MORE_VALUES;
+            }
             const wstring& url = childUrls_[chunkIndex_ - 1];
+            LogSearchEvent(L"Filter.GetValue", L"begin chunk=%lu url=%s",
+                static_cast<unsigned long>(chunkIndex_), url.c_str());
             auto* property = static_cast<PROPVARIANT*>(CoTaskMemAlloc(sizeof(PROPVARIANT)));
             if (!property) return E_OUTOFMEMORY;
             PropVariantInit(property);
@@ -602,6 +621,8 @@ namespace
             property->vt = VT_LPWSTR;
             *value = property;
             valueRead_ = true;
+            LogSearchEvent(L"Filter.GetValue", L"success chunk=%lu url=%s",
+                static_cast<unsigned long>(chunkIndex_), url.c_str());
             return S_OK;
         }
 
