@@ -94,4 +94,4 @@ cmake -S . -B build -A x64
 cmake --build build --config Release
 ```
 
-The resulting DLL is written to `build/Release/SplannerSearchProvider.dll`.
+The resulting DLL is written to `build/winrtSearchProvider/Release/SplannerSearchProvider.dll` when using the Visual Studio multi-configuration generator invoked by the Gradle build.
