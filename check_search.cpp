@@ -130,9 +130,9 @@ int wmain(int argc, wchar_t** argv)
     };
 
     const wchar_t* currentRoot =
-        L"splanner://{S-1-5-21-757306850-4102904907-4125920651-1001}/localhost/goal/";
+        L"splanner://{S-1-5-21-757306850-4102904907-4125920651-1001}/localhost/";
     const wchar_t* legacyRoot =
-        L"splanner://S-1-5-21-757306850-4102904907-4125920651-1001/localhost/goal/";
+        L"splanner://S-1-5-21-757306850-4102904907-4125920651-1001/localhost/";
 
     hr = CoCreateInstance(CLSID_SearchManager, nullptr, CLSCTX_LOCAL_SERVER, IID_PPV_ARGS(&manager));
     PrintHR(L"CoCreateInstance(SearchManager)", hr);
@@ -178,8 +178,10 @@ int wmain(int argc, wchar_t** argv)
 
     CheckUrl(scope, currentRoot);
     CheckUrl(scope, L"splanner://{S-1-5-21-757306850-4102904907-4125920651-1001}/localhost/goal/1");
+    CheckUrl(scope, L"splanner://{S-1-5-21-757306850-4102904907-4125920651-1001}/localhost/task/1/1");
     CheckUrl(scope, legacyRoot);
     CheckUrl(scope, L"splanner://S-1-5-21-757306850-4102904907-4125920651-1001/localhost/goal/1");
+    CheckUrl(scope, L"splanner://S-1-5-21-757306850-4102904907-4125920651-1001/localhost/task/1/1");
 
     if (statusOnly)
     {
