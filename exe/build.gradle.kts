@@ -156,7 +156,7 @@ tasks.register("runExe") {
 
         logger.lifecycle("Launching installer: ${installer.absolutePath}")
 	
-	//ProcessBuilder("winget","uninstall","Splanner").start().waitFor()
+	ProcessBuilder("winget","uninstall","Splanner").start().waitFor()
         ProcessBuilder(installer.absolutePath)
             .directory(installer.parentFile)
             .start().waitFor()
