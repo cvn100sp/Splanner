@@ -19,7 +19,7 @@ object WindowsSearchProviderRegistration {
     private const val PROVIDER_CLSID = "{8b6a1d20-7a31-4e2d-9f10-2c5e6a7b8c90}"
     private const val VERSION_INDEPENDENT_PROG_ID = "Splanner.SearchProtocolHandler"
     private const val VERSION_DEPENDENT_PROG_ID = "Splanner.SearchProtocolHandler.1"
-    private const val RESOURCE_PATH = "/native/windows-x64/SplannerSearchProvider.dll"
+    private const val RESOURCE_PATH = "/windows-x64/SplannerSearchProvider.dll"
 
     fun register() {
         if (!System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) return
