@@ -642,30 +642,16 @@ namespace
         }
 
         HRESULT STDMETHODCALLTYPE GetSecurityDescriptor(
-            BYTE* buffer, DWORD bufferSize, DWORD* length) override
+            BYTE*, DWORD, DWORD* length) override
         {
             if (!length) return E_POINTER;
             *length = 0;
 
-            const auto snapshot = SnapshotPath();
-            if (snapshot.empty()) return HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND);
-
-            constexpr SECURITY_INFORMATION information =
-                OWNER_SECURITY_INFORMATION |
-                GROUP_SECURITY_INFORMATION |
-                DACL_SECURITY_INFORMATION;
-
-            DWORD required = 0;
-            const BOOL succeeded = GetFileSecurityW(
-                snapshot.c_str(),
-                information,
-                reinterpret_cast<PSECURITY_DESCRIPTOR>(buffer),
-                bufferSize,
-                &required
-            );
-            *length = required;
-            if (!succeeded) return HRESULT_FROM_WIN32(GetLastError());
-            return S_OK;
+            // The registered Splanner root URL contains the user's SID.
+            // Windows Search invokes this protocol handler in that user's
+            // security context, so the protocol handler must not provide an
+            // explicit security descriptor.
+            return E_NOTIMPL;
         }
 
         HRESULT STDMETHODCALLTYPE GetRedirectedURL(WCHAR* buffer, DWORD size, DWORD* length) override
