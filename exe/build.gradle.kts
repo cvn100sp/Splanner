@@ -77,7 +77,7 @@ val copyWindowsHello by tasks.registering(Copy::class) {
 
     into(
         generatedNativeResources.map {
-            it.dir("native/windows-x64")
+            it.dir("windows-x64")
         }
     )
 }
@@ -89,7 +89,7 @@ val copyWindowsSearchProvider by tasks.registering(Copy::class) {
 
     into(
         generatedNativeResources.map {
-            it.dir("native/windows-x64")
+            it.dir("windows-x64")
         }
     )
 }
