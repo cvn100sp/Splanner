@@ -70,21 +70,10 @@ sourceSets {
     }
 }
 
-val copyWindowsHello by tasks.registering(Copy::class) {
+val copyWindowsNativeDlls by tasks.registering(Copy::class) {
     dependsOn(buildWindowsHello)
 
     from(windowsHelloDll)
-
-    into(
-        generatedNativeResources.map {
-            it.dir("windows-x64")
-        }
-    )
-}
-
-val copyWindowsSearchProvider by tasks.registering(Copy::class) {
-    dependsOn(buildWindowsHello)
-
     from(windowsSearchProviderDll)
 
     into(
@@ -97,7 +86,7 @@ val copyWindowsSearchProvider by tasks.registering(Copy::class) {
 // autotests
 tasks.named("processResources") {
     if (isWindows) {
-        dependsOn(copyWindowsHello, copyWindowsSearchProvider)
+        dependsOn(copyWindowsNativeDlls)
     }
 }
 
