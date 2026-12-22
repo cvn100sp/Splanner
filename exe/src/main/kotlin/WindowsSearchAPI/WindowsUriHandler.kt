@@ -1,9 +1,7 @@
 package com.windows.splanner
 
-import java.net.URI
 import java.nio.charset.StandardCharsets
 import java.util.Base64
-import java.util.Locale
 
 sealed interface SplannerUriTarget {
     val goalId: Int
@@ -13,52 +11,58 @@ sealed interface SplannerUriTarget {
 }
 
 object SplannerUriHandler {
+    private val goalPattern = Regex(
+        """^splanner://goal/([0-9]+)$""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private val taskPattern = Regex(
+        """^splanner://task/([0-9]+)/([0-9]+)$""",
+        RegexOption.IGNORE_CASE
+    )
+
+    /*
+     * Windows Search emits a literal braced SID in the authority:
+     * splanner://{S-1-5-21-...}/localhost/goal/{goalId}
+     *
+     * Some URL dispatch paths may percent-encode the braces, so both forms
+     * are accepted. Do not route this through java.net.URI: raw braces are
+     * not valid RFC URI authority characters and URI parsing rejects them.
+     */
+    private val windowsSearchGoalPattern = Regex(
+        """^splanner://(?:\{S-1-[0-9]+(?:-[0-9]+)*\}|%7BS-1-[0-9]+(?:-[0-9]+)*%7D)/localhost/goal/([0-9]+)$""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private fun positiveId(value: String): Int? =
+        value.toIntOrNull()?.takeIf { it > 0 }
+
     /**
      * Supported links:
      *   splanner://goal/{goalId}
      *   splanner://task/{goalId}/{taskId}
      *   splanner://{userSid}/localhost/goal/{goalId} (Windows Search result)
      *
-     * Only positive numeric IDs are accepted. Query strings, fragments,
-     * credentials, ports and unrelated schemes are rejected.
+     * Only positive 32-bit decimal IDs and the exact supported URL shapes
+     * are accepted. Query strings, fragments, ports and extra path segments
+     * are rejected by the anchored patterns.
      */
     fun parse(value: String): SplannerUriTarget? {
-        val uri = runCatching { URI(value) }.getOrNull() ?: return null
-
-        if (!uri.scheme.equals("splanner", ignoreCase = true)) return null
-        if (uri.rawUserInfo != null || uri.port != -1) return null
-        if (uri.rawQuery != null || uri.rawFragment != null) return null
-
-        val segments = uri.rawPath
-            ?.split('/')
-            ?.filter(String::isNotEmpty)
-            ?: return null
-
-        fun positiveId(segment: String): Int? =
-            segment.toIntOrNull()?.takeIf { it > 0 }
-
-        val host = uri.host?.lowercase(Locale.ROOT) ?: return null
-        return when (host) {
-            "goal" -> {
-                if (segments.size != 1) return null
-                positiveId(segments[0])?.let(SplannerUriTarget::Goal)
-            }
-            "task" -> {
-                if (segments.size != 2) return null
-                val goalId = positiveId(segments[0]) ?: return null
-                val taskId = positiveId(segments[1]) ?: return null
-                SplannerUriTarget.Task(goalId, taskId)
-            }
-            else -> {
-                // Windows Search adds the current user's SID before localhost
-                // so the protocol handler runs in that user's security context.
-                if (!host.startsWith("s-1-") || segments.size != 3 ||
-                    !segments[0].equals("localhost", ignoreCase = true) ||
-                    !segments[1].equals("goal", ignoreCase = true)
-                ) return null
-                positiveId(segments[2])?.let(SplannerUriTarget::Goal)
-            }
+        windowsSearchGoalPattern.matchEntire(value)?.let { match ->
+            return positiveId(match.groupValues[1])?.let(SplannerUriTarget::Goal)
         }
+
+        goalPattern.matchEntire(value)?.let { match ->
+            return positiveId(match.groupValues[1])?.let(SplannerUriTarget::Goal)
+        }
+
+        taskPattern.matchEntire(value)?.let { match ->
+            val goalId = positiveId(match.groupValues[1]) ?: return null
+            val taskId = positiveId(match.groupValues[2]) ?: return null
+            return SplannerUriTarget.Task(goalId, taskId)
+        }
+
+        return null
     }
 }
 
