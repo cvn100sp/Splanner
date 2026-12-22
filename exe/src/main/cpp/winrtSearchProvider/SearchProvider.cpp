@@ -517,20 +517,42 @@ namespace
         }
 
         HRESULT STDMETHODCALLTYPE Init(
-            ULONG, ULONG, const FULLPROPSPEC*, ULONG* flags) override
+            ULONG flagsIn, ULONG attributeCount, const FULLPROPSPEC* attributes, ULONG* flagsOut) override
         {
-            if (!flags) return E_POINTER;
-            *flags = 0;
+            LogSearchEvent(L"Filter.Init.Enter",
+                L"directory=%d flagsIn=0x%08lX attributeCount=%lu attributes=%p flagsOut=%p",
+                directory_ ? 1 : 0, flagsIn, attributeCount, attributes, flagsOut);
+            if (!flagsOut) {
+                LogSearchEvent(L"Filter.Init.Exit", L"result=%s", HrText(E_POINTER));
+                return E_POINTER;
+            }
+            for (ULONG i = 0; attributes && i < attributeCount; ++i) {
+                wchar_t guid[64]{};
+                StringFromGUID2(attributes[i].guidPropSet, guid, _countof(guid));
+                if (attributes[i].psProperty.ulKind == PRSPEC_PROPID)
+                    LogSearchEvent(L"Filter.Init.Attribute", L"index=%lu guid=%s kind=PROPID id=%lu",
+                        i, guid, attributes[i].psProperty.propid);
+                else if (attributes[i].psProperty.ulKind == PRSPEC_LPWSTR)
+                    LogSearchEvent(L"Filter.Init.Attribute", L"index=%lu guid=%s kind=LPWSTR name=%s",
+                        i, guid, attributes[i].psProperty.lpwstr);
+                else
+                    LogSearchEvent(L"Filter.Init.Attribute", L"index=%lu guid=%s kind=%u",
+                        i, guid, attributes[i].psProperty.ulKind);
+            }
+            *flagsOut = 0;
             chunkIndex_ = 0;
             textOffset_ = 0;
             valueRead_ = false;
-            LogSearchEvent(L"Filter.Init", L"directory=%d", directory_ ? 1 : 0);
+            LogSearchEvent(L"Filter.Init.Exit", L"directory=%d flagsOut=0 result=%s",
+                directory_ ? 1 : 0, HrText(S_OK));
             return S_OK;
         }
 
         HRESULT STDMETHODCALLTYPE GetChunk(STAT_CHUNK* chunk) override
         {
-            if (!chunk) return E_POINTER;
+            if (!chunk) { LogSearchEvent(L"Filter.GetChunk", L"null output result=%s", HrText(E_POINTER)); return E_POINTER; }
+            LogSearchEvent(L"Filter.GetChunk.Enter", L"directory=%d index=%lu childCount=%zu",
+                directory_ ? 1 : 0, static_cast<unsigned long>(chunkIndex_), childUrls_.size());
             if (directory_)
             {
                 if (chunkIndex_ >= childUrls_.size())
@@ -576,8 +598,10 @@ namespace
 
         HRESULT STDMETHODCALLTYPE GetText(ULONG* characterCount, WCHAR* buffer) override
         {
-            if (!characterCount || !buffer) return E_POINTER;
-            if (directory_) return E_NOTIMPL;
+            if (!characterCount || !buffer) { LogSearchEvent(L"Filter.GetText", L"invalid pointers count=%p buffer=%p", characterCount, buffer); return E_POINTER; }
+            LogSearchEvent(L"Filter.GetText.Enter", L"directory=%d chunkIndex=%lu requested=%lu offset=%zu",
+                directory_ ? 1 : 0, static_cast<unsigned long>(chunkIndex_), *characterCount, textOffset_);
+            if (directory_) { LogSearchEvent(L"Filter.GetText.Exit", L"result=%s", HrText(E_NOTIMPL)); return E_NOTIMPL; }
             const wstring& text = chunkIndex_ == 1 ? title_ : description_;
             const ULONG capacity = *characterCount;
             const size_t remaining = text.size() - min(textOffset_, text.size());
@@ -588,7 +612,10 @@ namespace
                 textOffset_ += copied;
             }
             *characterCount = static_cast<ULONG>(copied);
-            return copied == 0 ? SP_FILTER_E_NO_MORE_TEXT : S_OK;
+            const HRESULT result = copied == 0 ? SP_FILTER_E_NO_MORE_TEXT : S_OK;
+            LogSearchEvent(L"Filter.GetText.Exit", L"copied=%zu newOffset=%zu result=%s",
+                copied, textOffset_, HrText(result));
+            return result;
         }
 
         HRESULT STDMETHODCALLTYPE GetValue(PROPVARIANT** value) override
@@ -629,8 +656,10 @@ namespace
         HRESULT STDMETHODCALLTYPE BindRegion(
             FILTERREGION, REFIID, void** object) override
         {
-            if (!object) return E_POINTER;
+            if (!object) { LogSearchEvent(L"Filter.BindRegion", L"null output result=%s", HrText(E_POINTER)); return E_POINTER; }
             *object = nullptr;
+            LogSearchEvent(L"Filter.BindRegion", L"region={%lu,%lu,%lu,%lu} result=%s",
+                region.idChunk, region.cwcStart, region.cwcExtent, region._reserved, HrText(E_NOTIMPL));
             return E_NOTIMPL;
         }
 
@@ -724,31 +753,44 @@ namespace
 
         HRESULT STDMETHODCALLTYPE GetDocFormat(WCHAR* buffer, DWORD size, DWORD* length) override
         {
-            return CopyString(L"text/plain", buffer, size, length);
+            const HRESULT hr = CopyString(L"text/plain", buffer, size, length);
+            LogSearchEvent(L"Accessor.GetDocFormat", L"directory=%d url=%s buffer=%p size=%lu length=%p chars=%lu result=%s",
+                directory_ ? 1 : 0, url_.c_str(), buffer, size, length,
+                length ? *length : 0, HrText(hr));
+            return hr;
         }
 
         HRESULT STDMETHODCALLTYPE GetCLSID(CLSID* classId) override
         {
-            if (!classId) return E_POINTER;
-
-            // This method identifies the document type, not the IFilter
-            // implementation returned by BindToFilter(). Splanner does not
-            // register a separate document-type handler CLSID.
+            if (!classId) { LogSearchEvent(L"Accessor.GetCLSID", L"null output result=%s", HrText(E_POINTER)); return E_POINTER; }
+            LogSearchEvent(L"Accessor.GetCLSID", L"directory=%d url=%s result=%s",
+                directory_ ? 1 : 0, url_.c_str(), HrText(E_NOTIMPL));
             return E_NOTIMPL;
         }
 
         HRESULT STDMETHODCALLTYPE GetHost(WCHAR* buffer, DWORD size, DWORD* length) override
         {
-            return CopyString(L"Splanner", buffer, size, length);
+            const HRESULT hr = CopyString(L"Splanner", buffer, size, length);
+            LogSearchEvent(L"Accessor.GetHost", L"url=%s buffer=%p size=%lu length=%p chars=%lu result=%s",
+                url_.c_str(), buffer, size, length, length ? *length : 0, HrText(hr));
+            return hr;
         }
 
-        HRESULT STDMETHODCALLTYPE IsDirectory() override { return directory_ ? S_OK : S_FALSE; }
+        HRESULT STDMETHODCALLTYPE IsDirectory() override
+        {
+            const HRESULT hr = directory_ ? S_OK : S_FALSE;
+            LogSearchEvent(L"Accessor.IsDirectory", L"url=%s directory=%d result=%s",
+                url_.c_str(), directory_ ? 1 : 0, HrText(hr));
+            return hr;
+        }
 
         HRESULT STDMETHODCALLTYPE GetSize(ULONGLONG* size) override
         {
             if (!size) return E_POINTER;
             *size = directory_ ? 0 : static_cast<ULONGLONG>(
                 (item_.title.size() + item_.description.size()) * sizeof(wchar_t));
+            LogSearchEvent(L"Accessor.GetSize", L"directory=%d url=%s size=%llu result=%s",
+                directory_ ? 1 : 0, url_.c_str(), *size, HrText(S_OK));
             return S_OK;
         }
 
@@ -804,8 +846,10 @@ namespace
         HRESULT STDMETHODCALLTYPE GetSecurityDescriptor(
             BYTE*, DWORD, DWORD* length) override
         {
-            if (!length) return E_POINTER;
+            if (!length) { LogSearchEvent(L"Accessor.GetSecurityDescriptor", L"null length result=%s", HrText(E_POINTER)); return E_POINTER; }
             *length = 0;
+            LogSearchEvent(L"Accessor.GetSecurityDescriptor", L"url=%s buffer=%p size=%lu result=%s",
+                url_.c_str(), buffer, size, HrText(E_NOTIMPL));
 
             // The registered Splanner root URL contains the user's SID.
             // Windows Search invokes this protocol handler in that user's
@@ -823,29 +867,33 @@ namespace
 
         HRESULT STDMETHODCALLTYPE GetSecurityProvider(CLSID* classId) override
         {
-            if (!classId) return E_POINTER;
+            if (!classId) { LogSearchEvent(L"Accessor.GetSecurityProvider", L"null output result=%s", HrText(E_POINTER)); return E_POINTER; }
             *classId = CLSID_NULL;
+            LogSearchEvent(L"Accessor.GetSecurityProvider", L"url=%s classId=CLSID_NULL result=%s",
+                url_.c_str(), HrText(S_OK));
             return S_OK;
         }
 
         HRESULT STDMETHODCALLTYPE BindToStream(IStream** stream) override
         {
-            if (!stream) return E_POINTER;
+            if (!stream) { LogSearchEvent(L"Accessor.BindToStream", L"null output result=%s", HrText(E_POINTER)); return E_POINTER; }
             *stream = nullptr;
+            LogSearchEvent(L"Accessor.BindToStream", L"url=%s result=%s", url_.c_str(), HrText(E_NOTIMPL));
             return E_NOTIMPL;
         }
 
         HRESULT STDMETHODCALLTYPE BindToFilter(IFilter** filter) override
         {
-            if (!filter) return E_POINTER;
+            if (!filter) { LogSearchEvent(L"Accessor.BindToFilter", L"null output url=%s result=%s", url_.c_str(), HrText(E_POINTER)); return E_POINTER; }
             *filter = nullptr;
-            LogSearchEvent(L"Accessor.BindToFilter", L"directory=%d url=%s",
-                directory_ ? 1 : 0, url_.c_str());
+            LogSearchEvent(L"Accessor.BindToFilter.Enter", L"directory=%d url=%s childCount=%zu",
+                directory_ ? 1 : 0, url_.c_str(), childUrls_.size());
             auto* instance = directory_
                 ? new (nothrow) SplannerFilter(childUrls_)
                 : new (nothrow) SplannerFilter(item_);
-            if (!instance) return E_OUTOFMEMORY;
+            if (!instance) { LogSearchEvent(L"Accessor.BindToFilter.Exit", L"result=%s", HrText(E_OUTOFMEMORY)); return E_OUTOFMEMORY; }
             *filter = instance;
+            LogSearchEvent(L"Accessor.BindToFilter.Exit", L"filter=%p result=%s", instance, HrText(S_OK));
             return S_OK;
         }
 
@@ -892,19 +940,22 @@ namespace
             return static_cast<ULONG>(remaining);
         }
 
-        HRESULT STDMETHODCALLTYPE Init(TIMEOUT_INFO*, IProtocolHandlerSite*, PROXY_INFO*) override
+        HRESULT STDMETHODCALLTYPE Init(TIMEOUT_INFO* timeout, IProtocolHandlerSite* site, PROXY_INFO* proxy) override
         {
-            LogSearchEvent(L"Protocol.Init", L"Windows Search initialized protocol handler");
+            LogSearchEvent(L"Protocol.Init", L"timeout=%p site=%p proxy=%p result=%s",
+                timeout, site, proxy, HrText(S_OK));
             return S_OK;
         }
 
         HRESULT STDMETHODCALLTYPE CreateAccessor(
-            LPCWSTR url, AUTHENTICATION_INFO*, INCREMENTAL_ACCESS_INFO*,
-            ITEM_INFO*, IUrlAccessor** accessor) override
+            LPCWSTR url, AUTHENTICATION_INFO* authentication, INCREMENTAL_ACCESS_INFO* incremental,
+            ITEM_INFO* itemInfo, IUrlAccessor** accessor) override
         {
             if (!accessor) return E_POINTER;
             *accessor = nullptr;
-            LogSearchEvent(L"Protocol.CreateAccessor", L"url=%s", url ? url : L"(null)");
+            LogSearchEvent(L"Protocol.CreateAccessor.Enter",
+                L"url=%s authentication=%p incremental=%p itemInfo=%p output=%p",
+                url ? url : L"(null)", authentication, incremental, itemInfo, accessor);
 
             if (IsCatalogRootUrl(url))
             {
@@ -956,12 +1007,18 @@ namespace
 
         HRESULT STDMETHODCALLTYPE CloseAccessor(IUrlAccessor* accessor) override
         {
-            if (!accessor) return E_POINTER;
+            if (!accessor) { LogSearchEvent(L"Protocol.CloseAccessor", L"null accessor result=%s", HrText(E_POINTER)); return E_POINTER; }
+            LogSearchEvent(L"Protocol.CloseAccessor", L"accessor=%p", accessor);
             accessor->Release();
+            LogSearchEvent(L"Protocol.CloseAccessor.Exit", L"result=%s", HrText(S_OK));
             return S_OK;
         }
 
-        HRESULT STDMETHODCALLTYPE ShutDown() override { return S_OK; }
+        HRESULT STDMETHODCALLTYPE ShutDown() override
+        {
+            LogSearchEvent(L"Protocol.ShutDown", L"provider shutdown");
+            return S_OK;
+        }
 
     private:
         volatile LONG references_ = 1;
