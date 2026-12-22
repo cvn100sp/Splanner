@@ -35,6 +35,43 @@ private object Routes {
 }
 private var hwnd: Long = 0L
 
+fun shareTaskWithWindows(goal: Goal, task: GoalTask) {
+    if (hwnd == 0L) {
+        showMessage("Не удалось определить окно Splanner")
+        return
+    }
+
+    val title = task.title.ifBlank { "Задача" }
+    val text = buildString {
+        appendLine(title)
+        appendLine()
+        appendLine("Цель: \${goal.title}")
+
+        if (task.description.isNotBlank()) {
+            appendLine()
+            appendLine(task.description)
+        }
+
+        appendLine()
+        appendLine("Статус: \${if (task.completed) "Выполнена" else "Не выполнена"}")
+
+        task.deadline?.let { date ->
+            val dateText = date.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+            val timeText = task.deadlineTime?.format(
+                java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+            ) ?: "12:00"
+            appendLine("Срок: $dateText $timeText")
+        }
+
+        append("Создано в Splanner")
+    }
+
+    if (!WindowsHelloManager.shareText(hwnd, title, text)) {
+        showMessage("Не удалось открыть меню «Поделиться»")
+    }
+}
+
+
 fun main(args: Array<String>) = application {
     sandboxDir.mkdirs()
     GoalsDatabase.initialize()
