@@ -41,7 +41,7 @@ namespace
     constexpr HRESULT SP_FILTER_E_NO_MORE_TEXT = static_cast<HRESULT>(0x80041701L);
     constexpr HRESULT SP_FILTER_E_NO_MORE_VALUES = static_cast<HRESULT>(0x80041702L);
 
-    constexpr char SNAPSHOT_MAGIC[] = "SPIDX001";
+    constexpr char SNAPSHOT_MAGIC[] = "SPIDX002";
     volatile LONG g_objectCount = 0;
     volatile LONG g_lockCount = 0;
 
@@ -97,9 +97,17 @@ namespace
         return buffer;
     }
 
+    enum class SearchItemKind : uint32_t
+    {
+        Goal = 1,
+        Task = 2
+    };
+
     struct SearchItem
     {
-        int32_t id = 0;
+        SearchItemKind kind = SearchItemKind::Goal;
+        int32_t goalId = 0;
+        int32_t taskId = 0; // Zero for a goal record.
         wstring title;
         wstring description;
     };
@@ -159,39 +167,80 @@ namespace
         return path(profile) / L"com.windows.splanner" / L"search-index.bin";
     }
 
+    bool ReadSearchItem(istream& stream, SearchItem& item)
+    {
+        uint32_t kind = 0;
+        uint32_t goalId = 0;
+        uint32_t taskId = 0;
+
+        if (!ReadU32(stream, kind) ||
+            !ReadU32(stream, goalId) ||
+            !ReadU32(stream, taskId) ||
+            !ReadUtf8(stream, item.title) ||
+            !ReadUtf8(stream, item.description))
+            return false;
+
+        if (goalId == 0 || goalId > static_cast<uint32_t>(INT32_MAX) ||
+            taskId > static_cast<uint32_t>(INT32_MAX))
+            return false;
+
+        if (kind == static_cast<uint32_t>(SearchItemKind::Goal))
+        {
+            if (taskId != 0) return false;
+            item.kind = SearchItemKind::Goal;
+        }
+        else if (kind == static_cast<uint32_t>(SearchItemKind::Task))
+        {
+            if (taskId == 0) return false;
+            item.kind = SearchItemKind::Task;
+        }
+        else
+        {
+            return false;
+        }
+
+        item.goalId = static_cast<int32_t>(goalId);
+        item.taskId = static_cast<int32_t>(taskId);
+        return true;
+    }
+
     bool LoadSearchItems(vector<SearchItem>& items)
     {
-        const auto path = SnapshotPath();
-        if (path.empty()) return false;
-        ifstream stream(path, ios::binary);
+        const auto snapshot = SnapshotPath();
+        if (snapshot.empty()) return false;
+
+        ifstream stream(snapshot, ios::binary);
         if (!stream) return false;
+
         char magic[sizeof(SNAPSHOT_MAGIC) - 1]{};
         if (!stream.read(magic, sizeof(magic)) ||
-            !equal(begin(magic), end(magic), begin(SNAPSHOT_MAGIC))) return false;
+            !equal(begin(magic), end(magic), begin(SNAPSHOT_MAGIC)))
+            return false;
+
         uint32_t count = 0;
         if (!ReadU32(stream, count) || count > 100000) return false;
+
         items.clear();
         items.reserve(count);
         for (uint32_t index = 0; index < count; ++index)
         {
-            uint32_t id = 0;
             SearchItem item;
-            if (!ReadU32(stream, id) ||
-                !ReadUtf8(stream, item.title) ||
-                !ReadUtf8(stream, item.description)) return false;
-            item.id = static_cast<int32_t>(id);
-            if (item.id <= 0) return false;
+            if (!ReadSearchItem(stream, item)) return false;
             items.push_back(move(item));
         }
         return true;
     }
 
-    bool LoadSearchItem(int32_t requestedId, SearchItem& item)
+    bool LoadSearchItem(
+        SearchItemKind requestedKind,
+        int32_t requestedGoalId,
+        int32_t requestedTaskId,
+        SearchItem& item)
     {
-        const auto path = SnapshotPath();
-        if (path.empty()) return false;
+        const auto snapshot = SnapshotPath();
+        if (snapshot.empty()) return false;
 
-        ifstream stream(path, ios::binary);
+        ifstream stream(snapshot, ios::binary);
         if (!stream) return false;
 
         char magic[sizeof(SNAPSHOT_MAGIC) - 1]{};
@@ -204,15 +253,12 @@ namespace
 
         for (uint32_t index = 0; index < count; ++index)
         {
-            uint32_t id = 0;
             SearchItem candidate;
-            if (!ReadU32(stream, id) ||
-                !ReadUtf8(stream, candidate.title) ||
-                !ReadUtf8(stream, candidate.description))
-                return false;
+            if (!ReadSearchItem(stream, candidate)) return false;
 
-            candidate.id = static_cast<int32_t>(id);
-            if (candidate.id == requestedId)
+            if (candidate.kind == requestedKind &&
+                candidate.goalId == requestedGoalId &&
+                candidate.taskId == requestedTaskId)
             {
                 item = move(candidate);
                 return true;
@@ -228,123 +274,190 @@ namespace
             _wcsnicmp(value.data(), expected, expectedLength) == 0;
     }
 
-    // Windows Search may hand the protocol handler a canonicalized URL.
-    // Accept both literal and percent-encoded braces around the SID, and
-    // tolerate a trailing slash on an individual goal URL.
-    bool ParseGoalsUrl(const wchar_t* url, bool rootOnly, int32_t* goalId)
+    bool SplitSplannerUrl(
+        const wchar_t* url,
+        wstring& normalized,
+        wstring_view& authority,
+        wstring_view& urlPath)
     {
-        if (url == nullptr) return false;
+        if (!url) return false;
 
-        wstring normalized(url);
+        normalized.assign(url);
         if (normalized.empty()) return false;
 
-        // Braces are sometimes escaped by URL canonicalizers. Decode only
-        // these authority delimiters; do not decode slashes or arbitrary data.
+        // URL canonicalizers may escape braces around the SID.
         for (size_t position = 0; position + 2 < normalized.size(); ++position)
         {
             if (normalized[position] != L'%') continue;
+
             const wchar_t a = towupper(normalized[position + 1]);
             const wchar_t b = towupper(normalized[position + 2]);
             if (a == L'7' && b == L'B')
-            {
                 normalized.replace(position, 3, L"{");
-            }
             else if (a == L'7' && b == L'D')
-            {
                 normalized.replace(position, 3, L"}");
-            }
         }
 
         constexpr wchar_t scheme[] = L"splanner://";
         constexpr size_t schemeLength = _countof(scheme) - 1;
         const wstring_view full(normalized);
         if (full.size() <= schemeLength ||
-            _wcsnicmp(full.data(), scheme, schemeLength) != 0)
+            _wcsnicmp(full.data(), scheme, schemeLength) != 0 ||
+            full.find_first_of(L"?#") != wstring_view::npos)
             return false;
-
-        // Query strings and fragments are not part of Splanner item identity.
-        if (full.find_first_of(L"?#") != wstring_view::npos) return false;
 
         const wstring_view remainder = full.substr(schemeLength);
         const size_t slash = remainder.find(L'/');
-        const wstring_view authority = remainder.substr(0, slash);
-        if (authority.empty()) return false;
+        authority = remainder.substr(0, slash);
+        urlPath = slash == wstring_view::npos
+            ? wstring_view{}
+            : remainder.substr(slash);
 
-        const bool legacy = EqualsIgnoreCase(authority, L"goal");
-        if (!legacy)
+        return !authority.empty();
+    }
+
+    bool IsSidAuthority(wstring_view authority)
+    {
+        if (authority.size() >= 2 &&
+            authority.front() == L'{' &&
+            authority.back() == L'}')
         {
-            // Accept both {SID} and SID. The registered root uses {SID};
-            // the unbraced form is retained for URLs emitted by older builds.
-            wstring_view sidView = authority;
-            if (sidView.size() >= 2 && sidView.front() == L'{' &&
-                sidView.back() == L'}')
-            {
-                sidView.remove_prefix(1);
-                sidView.remove_suffix(1);
-            }
-            if (sidView.empty() || sidView.size() > 184) return false;
-
-            wstring sid(sidView);
-            PSID parsedSid = nullptr;
-            if (!ConvertStringSidToSidW(sid.c_str(), &parsedSid))
-                return false;
-            LocalFree(parsedSid);
+            authority.remove_prefix(1);
+            authority.remove_suffix(1);
         }
 
-        wstring_view path;
-        if (slash == wstring_view::npos)
-        {
-            if (!legacy || !rootOnly) return false;
-        }
-        else
-        {
-            path = remainder.substr(slash);
-        }
+        if (authority.empty() || authority.size() > 184) return false;
 
-        constexpr wchar_t goalPath[] = L"/localhost/goal";
-        constexpr size_t goalPathLength = _countof(goalPath) - 1;
-        if (!legacy)
-        {
-            if (path.size() < goalPathLength ||
-                _wcsnicmp(path.data(), goalPath, goalPathLength) != 0)
-                return false;
-            path.remove_prefix(goalPathLength);
-        }
+        const wstring sid(authority);
+        PSID parsedSid = nullptr;
+        if (!ConvertStringSidToSidW(sid.c_str(), &parsedSid))
+            return false;
 
-        if (rootOnly)
-            return path.empty() || (path.size() == 1 && path.front() == L'/');
-
-        if (path.empty() || path.front() != L'/') return false;
-        path.remove_prefix(1);
-        // Some URL canonicalizers preserve a trailing slash for hierarchical
-        // URLs even when the final segment is a goal ID.
-        if (!path.empty() && path.back() == L'/')
-            path.remove_suffix(1);
-        if (path.empty()) return false;
-
-        uint32_t value = 0;
-        for (const wchar_t character : path)
-        {
-            if (character < L'0' || character > L'9') return false;
-            const uint32_t digit = static_cast<uint32_t>(character - L'0');
-            if (value > (static_cast<uint32_t>(INT32_MAX) - digit) / 10)
-                return false;
-            value = value * 10 + digit;
-        }
-
-        if (value == 0) return false;
-        if (goalId != nullptr) *goalId = static_cast<int32_t>(value);
+        LocalFree(parsedSid);
         return true;
     }
 
-    bool IsGoalsRootUrl(const wchar_t* url)
+    bool ParsePositiveId(wstring_view text, int32_t& value)
     {
-        return ParseGoalsUrl(url, true, nullptr);
+        if (text.empty()) return false;
+
+        uint32_t parsed = 0;
+        for (const wchar_t character : text)
+        {
+            if (character < L'0' || character > L'9') return false;
+            const uint32_t digit = static_cast<uint32_t>(character - L'0');
+            if (parsed > (static_cast<uint32_t>(INT32_MAX) - digit) / 10)
+                return false;
+            parsed = parsed * 10 + digit;
+        }
+
+        if (parsed == 0) return false;
+        value = static_cast<int32_t>(parsed);
+        return true;
     }
 
-    bool ParseGoalUrl(const wchar_t* url, int32_t& goalId)
+    bool ParseSearchItemRoute(
+        wstring_view route,
+        SearchItemKind& kind,
+        int32_t& goalId,
+        int32_t& taskId)
     {
-        return ParseGoalsUrl(url, false, &goalId);
+        if (!route.empty() && route.back() == L'/')
+            route.remove_suffix(1);
+
+        const size_t firstSlash = route.find(L'/');
+        if (firstSlash == wstring_view::npos) return false;
+
+        const wstring_view itemType = route.substr(0, firstSlash);
+        wstring_view ids = route.substr(firstSlash + 1);
+
+        if (EqualsIgnoreCase(itemType, L"goal"))
+        {
+            kind = SearchItemKind::Goal;
+            taskId = 0;
+            return ids.find(L'/') == wstring_view::npos &&
+                ParsePositiveId(ids, goalId);
+        }
+
+        if (!EqualsIgnoreCase(itemType, L"task"))
+            return false;
+
+        const size_t secondSlash = ids.find(L'/');
+        if (secondSlash == wstring_view::npos ||
+            ids.find(L'/', secondSlash + 1) != wstring_view::npos)
+            return false;
+
+        kind = SearchItemKind::Task;
+        return ParsePositiveId(ids.substr(0, secondSlash), goalId) &&
+            ParsePositiveId(ids.substr(secondSlash + 1), taskId);
+    }
+
+    // The catalog itself is a directory. Keep accepting the previous
+    // /localhost/goal/ root while Windows Search finishes migrating it.
+    bool IsCatalogRootUrl(const wchar_t* url)
+    {
+        wstring normalized;
+        wstring_view authority;
+        wstring_view urlPath;
+        if (!SplitSplannerUrl(url, normalized, authority, urlPath) ||
+            !IsSidAuthority(authority))
+            return false;
+
+        while (!urlPath.empty() && urlPath.back() == L'/')
+            urlPath.remove_suffix(1);
+
+        return EqualsIgnoreCase(urlPath, L"/localhost") ||
+            EqualsIgnoreCase(urlPath, L"/localhost/goal");
+    }
+
+    bool ParseSearchItemUrl(
+        const wchar_t* url,
+        SearchItemKind& kind,
+        int32_t& goalId,
+        int32_t& taskId)
+    {
+        wstring normalized;
+        wstring_view authority;
+        wstring_view urlPath;
+        if (!SplitSplannerUrl(url, normalized, authority, urlPath))
+            return false;
+
+        if (IsSidAuthority(authority))
+        {
+            constexpr wchar_t catalogPrefix[] = L"/localhost/";
+            constexpr size_t catalogPrefixLength = _countof(catalogPrefix) - 1;
+            if (urlPath.size() < catalogPrefixLength ||
+                _wcsnicmp(urlPath.data(), catalogPrefix, catalogPrefixLength) != 0)
+                return false;
+
+            return ParseSearchItemRoute(
+                urlPath.substr(catalogPrefixLength), kind, goalId, taskId);
+        }
+
+        // Keep compatibility with the app-facing, non-SID URI contract.
+        if (EqualsIgnoreCase(authority, L"goal"))
+        {
+            if (urlPath.empty() || urlPath.front() != L'/') return false;
+            kind = SearchItemKind::Goal;
+            taskId = 0;
+            return ParsePositiveId(urlPath.substr(1), goalId);
+        }
+
+        if (EqualsIgnoreCase(authority, L"task"))
+        {
+            if (urlPath.empty() || urlPath.front() != L'/') return false;
+            const wstring_view ids = urlPath.substr(1);
+            const size_t slash = ids.find(L'/');
+            if (slash == wstring_view::npos ||
+                ids.find(L'/', slash + 1) != wstring_view::npos)
+                return false;
+
+            kind = SearchItemKind::Task;
+            return ParsePositiveId(ids.substr(0, slash), goalId) &&
+                ParsePositiveId(ids.substr(slash + 1), taskId);
+        }
+
+        return false;
     }
 
     HRESULT CopyString(const wstring& value, WCHAR* buffer, DWORD bufferSize, DWORD* length)
@@ -521,12 +634,38 @@ namespace
         }
 
         UrlAccessor(wstring url, vector<SearchItem> children)
-            : url_(move(url)), item_{0, L"Splanner goals", L""}, directory_(true)
+            : url_(move(url)),
+              item_{SearchItemKind::Goal, 0, 0, L"Splanner", L""},
+              directory_(true)
         {
             while (!url_.empty() && url_.back() == L'/') url_.pop_back();
+
+            // Older builds registered /localhost/goal/ as the root. Normalize
+            // that root to the common /localhost catalog before creating item URLs.
+            constexpr wchar_t oldRootSuffix[] = L"/goal";
+            constexpr size_t oldRootSuffixLength = _countof(oldRootSuffix) - 1;
+            if (url_.size() >= oldRootSuffixLength &&
+                _wcsicmp(url_.c_str() + url_.size() - oldRootSuffixLength,
+                         oldRootSuffix) == 0)
+            {
+                url_.resize(url_.size() - oldRootSuffixLength);
+            }
+
             childUrls_.reserve(children.size());
             for (const auto& child : children)
-                childUrls_.push_back(url_ + L"/" + to_wstring(child.id));
+            {
+                if (child.kind == SearchItemKind::Goal)
+                {
+                    childUrls_.push_back(
+                        url_ + L"/goal/" + to_wstring(child.goalId));
+                }
+                else
+                {
+                    childUrls_.push_back(
+                        url_ + L"/task/" + to_wstring(child.goalId) +
+                        L"/" + to_wstring(child.taskId));
+                }
+            }
             InterlockedIncrement(&g_objectCount);
         }
 
@@ -744,36 +883,47 @@ namespace
             *accessor = nullptr;
             LogSearchEvent(L"Protocol.CreateAccessor", L"url=%s", url ? url : L"(null)");
 
-            if (IsGoalsRootUrl(url))
+            if (IsCatalogRootUrl(url))
             {
                 vector<SearchItem> children;
                 if (!LoadSearchItems(children))
                 {
-                    LogSearchEvent(L"Protocol.CreateAccessor", L"root snapshot load failed");
+                    LogSearchEvent(L"Protocol.CreateAccessor", L"catalog snapshot load failed");
                     return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
                 }
-                LogSearchEvent(L"Protocol.CreateAccessor", L"root snapshot loaded; itemCount=%zu", children.size());
+                LogSearchEvent(L"Protocol.CreateAccessor", L"catalog snapshot loaded; itemCount=%zu", children.size());
                 auto* instance = new (nothrow) UrlAccessor(url, move(children));
                 if (!instance) return E_OUTOFMEMORY;
                 *accessor = instance;
                 return S_OK;
             }
 
+            SearchItemKind kind = SearchItemKind::Goal;
             int32_t goalId = 0;
-            if (!ParseGoalUrl(url, goalId))
+            int32_t taskId = 0;
+            if (!ParseSearchItemUrl(url, kind, goalId, taskId))
             {
-                LogSearchEvent(L"Protocol.CreateAccessor", L"invalid goal URL: %s", url ? url : L"(null)");
+                LogSearchEvent(L"Protocol.CreateAccessor", L"invalid item URL: %s", url ? url : L"(null)");
                 return E_INVALIDARG;
             }
 
             SearchItem item;
-            if (!LoadSearchItem(goalId, item))
+            if (!LoadSearchItem(kind, goalId, taskId, item))
             {
-                LogSearchEvent(L"Protocol.CreateAccessor", L"goal not found; id=%ld", static_cast<long>(goalId));
+                LogSearchEvent(L"Protocol.CreateAccessor",
+                    L"item not found; kind=%u goalId=%ld taskId=%ld",
+                    static_cast<unsigned>(kind),
+                    static_cast<long>(goalId),
+                    static_cast<long>(taskId));
                 return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
             }
-            LogSearchEvent(L"Protocol.CreateAccessor", L"goal loaded; id=%ld title=%s",
-                static_cast<long>(goalId), item.title.c_str());
+
+            LogSearchEvent(L"Protocol.CreateAccessor",
+                L"item loaded; kind=%u goalId=%ld taskId=%ld title=%s",
+                static_cast<unsigned>(item.kind),
+                static_cast<long>(item.goalId),
+                static_cast<long>(item.taskId),
+                item.title.c_str());
 
             auto* instance = new (nothrow) UrlAccessor(url, move(item));
             if (!instance) return E_OUTOFMEMORY;
@@ -929,7 +1079,7 @@ extern "C" HRESULT WINAPI SplannerRegisterSearchRoot()
         goto cleanup;
     }
 
-    rootUrl = wstring(L"splanner://{") + sidText + L"}/localhost/goal/";
+    rootUrl = wstring(L"splanner://{") + sidText + L"}/localhost/";
 
     result = CoCreateInstance(
         __uuidof(CSearchManager), nullptr, CLSCTX_LOCAL_SERVER,
@@ -954,7 +1104,15 @@ extern "C" HRESULT WINAPI SplannerRegisterSearchRoot()
         result = root->put_UseNotificationsOnly(FALSE);
     if (SUCCEEDED(result))
     {
-        // Migrate the previously generated URL, which omitted the SID braces.
+        // Remove the previous goal-only root and its scope rules. The new
+        // catalog root enumerates both goal and task documents as separate items.
+        const wstring previousRootUrl =
+            wstring(L"splanner://{") + sidText + L"}/localhost/goal/";
+        const HRESULT removePrevious = scope->RemoveRoot(previousRootUrl.c_str());
+        LogSearchEvent(L"Registration.RemovePreviousRoot",
+            L"root=%s result=%s", previousRootUrl.c_str(), HrText(removePrevious));
+
+        // Also remove the unbraced legacy root created by older builds.
         const wstring legacyRootUrl =
             wstring(L"splanner://") + sidText + L"/localhost/goal/";
         const HRESULT removeLegacy = scope->RemoveRoot(legacyRootUrl.c_str());
