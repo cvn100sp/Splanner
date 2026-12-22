@@ -793,9 +793,11 @@ namespace
             return E_NOTIMPL;
         }
 
-        HRESULT STDMETHODCALLTYPE GetRedirectedURL(WCHAR* buffer, DWORD size, DWORD* length) override
+        HRESULT STDMETHODCALLTYPE GetRedirectedURL(WCHAR*, DWORD, DWORD*) override
         {
-            return CopyString(url_, buffer, size, length);
+            // GetRedirectedURL is intended for HTTP content sources.
+            // Splanner uses stable local protocol URLs and does not redirect them.
+            return E_NOTIMPL;
         }
 
         HRESULT STDMETHODCALLTYPE GetSecurityProvider(CLSID* classId) override
