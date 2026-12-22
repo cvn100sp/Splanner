@@ -6,16 +6,31 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /**
- * Publishes the active-goal catalog for the out-of-process Windows Search COM
- * handler. The SQLite database remains the source of truth.
+ * Publishes searchable goal and task items for the out-of-process Windows
+ * Search COM handler. SQLite remains the source of truth; this file is the
+ * small IPC snapshot shared with SearchProtocolHost.exe.
  *
  * Binary format (big-endian):
- *   8-byte magic "SPIDX001", uint32 count,
- *   repeated: uint32 id, uint32 UTF-8 title length + title,
- *             uint32 UTF-8 description length + description.
+ *   8-byte magic "SPIDX002", uint32 item count,
+ *   repeated:
+ *     uint32 kind (1 = goal, 2 = task),
+ *     uint32 goalId,
+ *     uint32 taskId (0 for a goal),
+ *     uint32 UTF-8 title length + title,
+ *     uint32 UTF-8 description length + description.
  */
 object WindowsSearchIndex {
-    private const val MAGIC = "SPIDX001"
+    private const val MAGIC = "SPIDX002"
+    private const val KIND_GOAL = 1
+    private const val KIND_TASK = 2
+
+    private data class SearchRecord(
+        val kind: Int,
+        val goalId: Int,
+        val taskId: Int,
+        val title: String,
+        val description: String
+    )
 
     @Synchronized
     fun sync() {
@@ -26,17 +41,56 @@ object WindowsSearchIndex {
             val goals = GoalsDatabase.load(1).filter { goal ->
                 showCompleted || goal.state != GoalState.COMPLETED
             }
+
+            val records = buildList {
+                goals.forEach { goal ->
+                    add(
+                        SearchRecord(
+                            kind = KIND_GOAL,
+                            goalId = goal.id,
+                            taskId = 0,
+                            title = goal.title,
+                            description = goal.description
+                        )
+                    )
+
+                    goal.tasks.forEach { task ->
+                        val taskDescription = buildString {
+                            if (goal.title.isNotBlank()) {
+                                append("Цель: ")
+                                append(goal.title)
+                            }
+                            if (task.description.isNotBlank()) {
+                                if (isNotEmpty()) append('\n')
+                                append(task.description)
+                            }
+                        }
+                        add(
+                            SearchRecord(
+                                kind = KIND_TASK,
+                                goalId = goal.id,
+                                taskId = task.id,
+                                title = task.title,
+                                description = taskDescription
+                            )
+                        )
+                    }
+                }
+            }
+
             val target = sandboxDir.resolve("search-index.bin")
             val temporary = sandboxDir.resolve("search-index.bin.tmp")
             sandboxDir.mkdirs()
 
             DataOutputStream(BufferedOutputStream(Files.newOutputStream(temporary.toPath()))).use { output ->
                 output.write(MAGIC.toByteArray(Charsets.US_ASCII))
-                output.writeInt(goals.size)
-                goals.forEach { goal ->
-                    output.writeInt(goal.id)
-                    writeText(output, goal.title)
-                    writeText(output, goal.description)
+                output.writeInt(records.size)
+                records.forEach { record ->
+                    output.writeInt(record.kind)
+                    output.writeInt(record.goalId)
+                    output.writeInt(record.taskId)
+                    writeText(output, record.title)
+                    writeText(output, record.description)
                 }
             }
 
