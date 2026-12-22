@@ -595,10 +595,23 @@ namespace
         HRESULT STDMETHODCALLTYPE GetLastModified(FILETIME* modified) override
         {
             if (!modified) return E_POINTER;
+
             WIN32_FILE_ATTRIBUTE_DATA attributes{};
             const auto snapshot = SnapshotPath();
-            if (!snapshot.empty() &&
-                GetFileAttributesExW(snapshot.c_str(), GetFileExInfoStandard, &attributes))
+            BOOL found = FALSE;
+            DWORD error = ERROR_PATH_NOT_FOUND;
+
+            if (!snapshot.empty())
+            {
+                found = GetFileAttributesExW(
+                    snapshot.c_str(),
+                    GetFileExInfoStandard,
+                    &attributes
+                );
+                error = found ? ERROR_SUCCESS : GetLastError();
+            }
+
+            if (found)
             {
                 modified->dwLowDateTime = attributes.ftLastWriteTime.dwLowDateTime;
                 modified->dwHighDateTime = attributes.ftLastWriteTime.dwHighDateTime;
@@ -608,6 +621,18 @@ namespace
                 modified->dwLowDateTime = 0;
                 modified->dwHighDateTime = 0;
             }
+
+            LogSearchEvent(
+                L"Accessor.GetLastModified",
+                L"directory=%d url=%s found=%d error=%lu FILETIME=%08lX:%08lX",
+                directory_ ? 1 : 0,
+                url_.c_str(),
+                found ? 1 : 0,
+                error,
+                modified->dwHighDateTime,
+                modified->dwLowDateTime
+            );
+
             return S_OK;
         }
 
@@ -951,13 +976,30 @@ extern "C" HRESULT WINAPI SplannerRegisterSearchRoot()
             L"root=%s result=%s", legacyRootUrl.c_str(), HrText(removeLegacy));
 
         result = scope->AddRoot(root);
+        LogSearchEvent(L"Registration.AddRoot",
+            L"root=%s result=%s", rootUrl.c_str(), HrText(result));
     }
     if (SUCCEEDED(result))
+    {
+        // Protocol handlers should register application-owned locations as
+        // default scope rules. Keep this exact root URL: pattern URLs are not
+        // appropriate for an inclusion rule here.
         result = scope->AddDefaultScopeRule(rootUrl.c_str(), TRUE, 0);
+        LogSearchEvent(L"Registration.AddDefaultScopeRule",
+            L"root=%s include=TRUE followFlags=0 result=%s",
+            rootUrl.c_str(), HrText(result));
+    }
     if (SUCCEEDED(result))
+    {
         result = scope->SaveAll();
+        LogSearchEvent(L"Registration.SaveAll", L"result=%s", HrText(result));
+    }
     if (SUCCEEDED(result))
+    {
         result = catalog->ReindexSearchRoot(rootUrl.c_str());
+        LogSearchEvent(L"Registration.ReindexSearchRoot",
+            L"root=%s result=%s", rootUrl.c_str(), HrText(result));
+    }
 
     LogSearchEvent(L"Registration.Finish", L"root=%s result=%s",
         rootUrl.empty() ? L"(not created)" : rootUrl.c_str(), HrText(result));
