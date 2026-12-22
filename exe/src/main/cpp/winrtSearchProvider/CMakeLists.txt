@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(SplannerSearchProvider LANGUAGES CXX)
+# This directory is normally added from exe/src/main/cpp. Keep it
+# independently configurable for native-provider-only diagnostics.
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+    project(SplannerSearchProvider LANGUAGES CXX)
+endif()
 
 if(NOT WIN32)
     message(FATAL_ERROR "SplannerSearchProvider is a Windows-only COM component.")
@@ -38,5 +42,7 @@ endif()
 set_target_properties(SplannerSearchProvider PROPERTIES
     PREFIX ""
     OUTPUT_NAME "SplannerSearchProvider"
+    # With the Visual Studio generator used by Gradle, this becomes
+    # build/winrtSearchProvider/Release/SplannerSearchProvider.dll.
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/winrtSearchProvider"
 )
