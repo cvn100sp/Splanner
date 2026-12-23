@@ -1,4 +1,4 @@
-
+ 
 #include <jni.h>
 #include <windows.h>
 #include <userconsentverifierinterop.h>
@@ -246,6 +246,7 @@ Java_com_windows_splanner_WindowsHelloManager_registerJumpListNative(
     }
 
     return static_cast<jint>(hr);
+}
 
 namespace {
 using winrt::Windows::ApplicationModel::DataTransfer::DataTransferManager;
