@@ -1233,7 +1233,21 @@ fun selected_task_foreground_window(
             anyCompleted && goal.state != GoalState.PAUSED -> GoalState.IN_PROGRESS
             else -> goal.state
         }
-        updateGoal(goal.copy(tasks = updatedTasks, state = newState))
+        val updatedGoal = goal.copy(tasks = updatedTasks, state = newState)
+        if (currentTaskWindowMode == 1) {
+            GoalsDatabase.updateTaskCompletion(
+                initialGoal.id,
+                task.id,
+                checked,
+                if (checked) updatedTasks.first { it.id == task.id }.completedAt else null,
+                newState,
+                currentTaskWindowMode
+            )
+            editedGoal = updatedGoal
+            currentTaskWindow = updatedGoal
+        } else {
+            updateGoal(updatedGoal)
+        }
         if (allCompleted && goal.state != GoalState.COMPLETED && newState == GoalState.COMPLETED) {
             showMessage("Цель достигнута. Отличная работа!")
         }
@@ -1995,7 +2009,20 @@ fun selected_task_foreground_window(
                                         state = newState
                                     )
 
-                                    updateGoal(updatedGoal)
+                                    if (currentTaskWindowMode == 1) {
+                                        GoalsDatabase.updateTaskCompletion(
+                                            initialGoal.id,
+                                            task.id,
+                                            checked,
+                                            updatedTasks.first { it.id == task.id }.completedAt,
+                                            newState,
+                                            currentTaskWindowMode
+                                        )
+                                        editedGoal = updatedGoal
+                                        currentTaskWindow = updatedGoal
+                                    } else {
+                                        updateGoal(updatedGoal)
+                                    }
 
                                     if (
                                         allCompleted &&
