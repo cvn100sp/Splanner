@@ -1289,7 +1289,7 @@ fun selected_task_foreground_window(
     val openedTaskFolder = openedTaskFolderId?.let { id ->
         taskFolders.firstOrNull { it.id == id }
     }
-    if (openedTaskFolder != null && !isEditing) {
+    if (openedTaskFolder != null) {
         UX.SpringBoardFolderWindow(
             title = openedTaskFolder.name,
             onDismiss = { openedTaskFolderId = null }
