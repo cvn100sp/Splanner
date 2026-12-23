@@ -76,7 +76,7 @@ object EncryptedSecureStore {
         val offset = if (Native.POINTER_SIZE == 8) 8L else 4L
         val length = output.getInt(0)
         val pointer = output.getPointer(offset) ?: error("DPAPI returned an empty buffer.")
-        try {
+        return try {
             ByteArray(length).also { pointer.read(0, it, 0, length) }
         } finally {
             NativeLibrary.getInstance("kernel32").getFunction("LocalFree")
