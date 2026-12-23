@@ -18,6 +18,8 @@ target_include_directories(windowshello PRIVATE
 
 target_link_libraries(windowshello PRIVATE
     windowsapp
+    shell32
+    propsys
 )
 
 set_target_properties(windowshello PROPERTIES
