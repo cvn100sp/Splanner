@@ -1837,7 +1837,7 @@ fun selected_task_foreground_window(
                 state = scrollState,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (currentTaskWindowMode == 1 && !isEditing) {
+                if (currentTaskWindowMode == 1) {
                     item(key = "springboard-task-folders") {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(
