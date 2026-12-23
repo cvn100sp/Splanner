@@ -108,6 +108,7 @@ object EncryptedSecureStore {
                 legacyDbFile.exists() -> migrateLegacyDatabase(key)
                 else -> SecureVaultPayload().also { savePayload(it, key) }
             }
+            cleanupLegacyFiles()
         }
     }
 
@@ -268,12 +269,17 @@ object EncryptedSecureStore {
         // Persist and verify the encrypted copy before touching the legacy database.
         writeAtomically(vaultFile, encryptVault(migrated, key))
         decryptVault(vaultFile.readBytes(), key)
-        listOf("", "-wal", "-shm").forEach { suffix ->
+        cleanupLegacyFiles()
+        return migrated
+    }
+
+    private fun cleanupLegacyFiles() {
+        // Remove sidecars first; keep the main database until all sidecars are gone.
+        listOf("-wal", "-shm", "").forEach { suffix ->
             val source = File(legacyDbFile.absolutePath + suffix)
             if (source.exists() && !source.delete()) {
-                error("Зашифрованная копия создана, но не удалось удалить старый файл: ${source.name}")
+                error("Зашифрованная копия сохранена, но не удалось удалить старый файл: ${source.name}")
             }
         }
-        return migrated
     }
 }
