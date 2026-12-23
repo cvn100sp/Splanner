@@ -1,45 +1,47 @@
 package com.windows.splanner
 
+import org.sqlite.mc.SQLiteMCSqlCipherConfig
 import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
 
 /**
- * Отдельное хранилище защищённых целей.
+ * SQLCipher-v4-compatible encrypted SQLite database.
  *
- * База не связана с goals.db: её таблицы и идентификаторы независимы.
- * category_id = NULL означает категорию «Без категории».
- *
- * ВАЖНО: на этом этапе SQLite ещё не зашифрована.
- * До подключения шифрования не следует считать данные защищёнными от
- * чтения пользователем, имеющим доступ к файлу базы.
+ * The native engine is SQLite3MultipleCiphers in SQLCipher compatibility mode.
+ * Every connection receives the DPAPI-unwrapped random 256-bit key.
  */
 object SecureGoalsDatabase {
     private val lock = Any()
-    private val databaseFile = File(sandboxDir, "secureGoals.db")
+    private val databaseFile get() = File(sandboxDir, "protected_goals.db")
+    @Volatile private var initialized = false
 
-    @Volatile
-    private var initialized = false
+    private fun openWithKey(key: ByteArray): Connection {
+        val config = SQLiteMCSqlCipherConfig.getV4Defaults()
+            .withRawUnsaltedKey(key)
+            .build()
 
-    private fun rawConnect(): Connection =
-        DriverManager.getConnection("jdbc:sqlite:${databaseFile.absolutePath}").also { db ->
+        return DriverManager.getConnection(
+            "jdbc:sqlite:${databaseFile.absolutePath}",
+            config.toProperties()
+        ).also { db ->
             db.createStatement().use { statement ->
                 statement.execute("PRAGMA foreign_keys = ON")
                 statement.execute("PRAGMA busy_timeout = 5000")
             }
         }
+    }
 
     fun initialize() {
         synchronized(lock) {
             if (initialized) return
-
             databaseFile.parentFile?.mkdirs()
             Class.forName("org.sqlite.JDBC")
 
-            rawConnect().use { db ->
+            val key = EncryptedSecureStore.requireDatabaseKey()
+            openWithKey(key).use { db ->
                 db.createStatement().use { statement ->
                     statement.execute("PRAGMA journal_mode = WAL")
-
                     statement.executeUpdate(
                         """
                         CREATE TABLE IF NOT EXISTS categories (
@@ -49,7 +51,6 @@ object SecureGoalsDatabase {
                         )
                         """.trimIndent()
                     )
-
                     statement.executeUpdate(
                         """
                         CREATE TABLE IF NOT EXISTS goals (
@@ -66,7 +67,6 @@ object SecureGoalsDatabase {
                         )
                         """.trimIndent()
                     )
-
                     statement.executeUpdate(
                         """
                         CREATE TABLE IF NOT EXISTS tasks (
@@ -77,6 +77,7 @@ object SecureGoalsDatabase {
                             completed INTEGER NOT NULL DEFAULT 0,
                             deadline TEXT,
                             deadline_time TEXT,
+                            completed_at TEXT,
                             position INTEGER NOT NULL DEFAULT 0,
                             PRIMARY KEY (goal_id, id),
                             FOREIGN KEY (goal_id) REFERENCES goals(id)
@@ -84,27 +85,28 @@ object SecureGoalsDatabase {
                         )
                         """.trimIndent()
                     )
-
                     statement.executeUpdate(
-                        "CREATE INDEX IF NOT EXISTS idx_secure_goals_category_position ON goals(category_id, position)"
+                        "CREATE INDEX IF NOT EXISTS idx_protected_goals_category_position ON goals(category_id, position)"
                     )
                     statement.executeUpdate(
-                        "CREATE INDEX IF NOT EXISTS idx_secure_tasks_goal_position ON tasks(goal_id, position)"
+                        "CREATE INDEX IF NOT EXISTS idx_protected_tasks_goal_position ON tasks(goal_id, position)"
                     )
-                }
-
-                db.createStatement().use { statement ->
                     statement.execute("PRAGMA user_version = 1")
                 }
             }
-
             initialized = true
         }
     }
 
-    fun connect(): Connection {
-        initialize()
-        return rawConnect()
+    fun connect(): Connection = synchronized(lock) {
+        if (!initialized) initialize()
+        openWithKey(EncryptedSecureStore.requireDatabaseKey())
+    }
+
+    internal fun onLock() {
+        synchronized(lock) {
+            initialized = false
+        }
     }
 
     fun databasePath(): String = databaseFile.absolutePath
