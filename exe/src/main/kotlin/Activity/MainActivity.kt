@@ -1326,12 +1326,28 @@ fun selected_task_foreground_window(
                                             toggleFolderTask(folderTask, checked)
                                         }
                                     )
-                                    Text(
-                                        folderTask.title,
-                                        modifier = Modifier.weight(1f),
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 2
-                                    )
+                                    if (isEditing) {
+                                        OutlinedTextField(
+                                            value = folderTask.title,
+                                            onValueChange = { value ->
+                                                editedGoal = goal.copy(
+                                                    tasks = goal.tasks.map {
+                                                        if (it.id == folderTask.id) it.copy(title = value) else it
+                                                    }
+                                                )
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            label = { Text("Название задачи") },
+                                            singleLine = true
+                                        )
+                                    } else {
+                                        Text(
+                                            folderTask.title,
+                                            modifier = Modifier.weight(1f),
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 2
+                                        )
+                                    }
                                     UX.FolderAssignmentMenu(
                                         currentFolderId = folderTask.folderId,
                                         folders = taskFolderChoices,
@@ -1357,12 +1373,29 @@ fun selected_task_foreground_window(
                                         }
                                     )
                                 }
-                                Text(
-                                    folderTask.description.ifBlank { "Нет описания" },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 3
-                                )
+                                if (isEditing) {
+                                    OutlinedTextField(
+                                        value = folderTask.description,
+                                        onValueChange = { value ->
+                                            editedGoal = goal.copy(
+                                                tasks = goal.tasks.map {
+                                                    if (it.id == folderTask.id) it.copy(description = value) else it
+                                                }
+                                            )
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        label = { Text("Описание задачи") },
+                                        minLines = 2,
+                                        maxLines = 4
+                                    )
+                                } else {
+                                    Text(
+                                        folderTask.description.ifBlank { "Нет описания" },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 3
+                                    )
+                                }
                                 Text(
                                     if (folderTask.completed) "Выполнена" else "Не выполнена",
                                     style = MaterialTheme.typography.labelSmall,
