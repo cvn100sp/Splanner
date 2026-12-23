@@ -182,7 +182,7 @@ Java_com_windows_splanner_WindowsHelloManager_registerJumpListNative(
         };
 
         UINT removedCount = 0;
-        if (removedItems) {
+        if (removedItems.Get() != nullptr) {
             hr = removedItems->GetCount(&removedCount);
             if (FAILED(hr)) break;
         }
