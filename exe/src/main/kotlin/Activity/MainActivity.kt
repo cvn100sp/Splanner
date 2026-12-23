@@ -1211,10 +1211,8 @@ fun selected_task_foreground_window(
             showMessage("Сначала выполните предыдущую задачу")
             return
         }
-        if (!checked && taskIndex < goal.tasks.lastIndex && goal.tasks[taskIndex + 1].completed) {
-            showMessage("Нельзя снять отметку с промежуточной задачи")
-            return
-        }
+        // Для задач внутри папок разрешено снимать отметку
+        // независимо от состояния следующей задачи.
 
         val updatedTasks = goal.tasks.map {
             if (it.id == task.id) {
