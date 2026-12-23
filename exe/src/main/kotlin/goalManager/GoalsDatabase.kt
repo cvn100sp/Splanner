@@ -498,6 +498,41 @@ object GoalsDatabase {
         }
     }
 
+    fun moveTaskToFolder(goalId: Int, taskId: Int, folderId: Int?) {
+        connect().use { db ->
+            db.autoCommit = false
+            try {
+                if (folderId != null) {
+                    db.prepareStatement(
+                        "SELECT 1 FROM task_folders WHERE id = ? AND goal_id = ?"
+                    ).use { statement ->
+                        statement.setInt(1, folderId)
+                        statement.setInt(2, goalId)
+                        statement.executeQuery().use { result ->
+                            require(result.next()) { "Папка задач не найдена" }
+                        }
+                    }
+                }
+
+                db.prepareStatement(
+                    "UPDATE tasks SET folder_id = ? WHERE goal_id = ? AND id = ?"
+                ).use { statement ->
+                    if (folderId == null) statement.setNull(1, java.sql.Types.INTEGER)
+                    else statement.setInt(1, folderId)
+                    statement.setInt(2, goalId)
+                    statement.setInt(3, taskId)
+                    require(statement.executeUpdate() == 1) { "Задача не найдена" }
+                }
+                db.commit()
+            } catch (error: Exception) {
+                db.rollback()
+                throw error
+            } finally {
+                db.autoCommit = true
+            }
+        }
+    }
+
     fun move(id: Int, from: Int, to: Int) {
         requireStorageType(from)
         requireStorageType(to)
