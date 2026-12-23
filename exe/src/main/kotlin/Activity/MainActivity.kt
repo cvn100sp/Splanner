@@ -1459,7 +1459,7 @@ fun selected_task_foreground_window(
                                             GoalState.NOT_STARTED
 
                                         anyCompleted &&
-                                                goal.state == GoalState.NOT_STARTED ->
+                                                goal.state != GoalState.PAUSED ->
                                             GoalState.IN_PROGRESS
 
                                         else -> goal.state

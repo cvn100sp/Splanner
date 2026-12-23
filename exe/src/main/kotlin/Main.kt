@@ -95,7 +95,7 @@ fun main(args: Array<String>) = application {
             notifySend.shutdown()
             exitApplication()
         },
-        title = "Цель. Код будущего"
+        title = "Splanner"
     ) {
         MaterialTheme {
             val navController = rememberNavController()
