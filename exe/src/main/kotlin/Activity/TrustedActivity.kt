@@ -45,6 +45,10 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun TrustedFolderActivity(onBack: () -> Unit) {
+    val closeVault = {
+        EncryptedSecureStore.lock()
+        onBack()
+    }
     var refreshKey by remember { mutableStateOf(0) }
     var selectedCategoryId by remember { mutableStateOf<Int?>(null) }
     var searchQuery by remember { mutableStateOf("") }
@@ -90,7 +94,7 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                     "Назад",
                     Color.Black,
                     Icons.Default.ArrowBackIosNew,
-                    onBack
+                    closeVault
                 )
 
                 Text(
