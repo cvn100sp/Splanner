@@ -1368,6 +1368,21 @@ fun selected_task_foreground_window(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    IconButton(
+                                        onClick = {
+                                            shareTaskWithWindows(goal, folderTask)
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Share,
+                                            contentDescription = "Поделиться задачей"
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
