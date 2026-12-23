@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <iterator>
 
 using namespace winrt;
 using namespace Windows::Foundation;
