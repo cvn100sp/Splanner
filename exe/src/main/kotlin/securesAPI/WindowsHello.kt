@@ -29,6 +29,11 @@ object WindowsHelloManager {
 
     private external fun authenticate(hwnd: Long): Int
     private external fun registerJumpListNative(): Int
+    private external fun shareTextNative(hwnd: Long, title: String, text: String): Boolean
+
+    fun shareText(hwnd: Long, title: String, text: String): Boolean {
+        return shareTextNative(hwnd, title, text)
+    }
 
     suspend fun isTouchIDsuccess(hwnd: Long): Int {
         return withContext(Dispatchers.IO) {

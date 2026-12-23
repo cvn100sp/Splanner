@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -1458,7 +1459,7 @@ fun selected_task_foreground_window(
                                             GoalState.NOT_STARTED
 
                                         anyCompleted &&
-                                                goal.state == GoalState.NOT_STARTED ->
+                                                goal.state != GoalState.PAUSED ->
                                             GoalState.IN_PROGRESS
 
                                         else -> goal.state
@@ -1573,6 +1574,17 @@ fun selected_task_foreground_window(
                                         MaterialTheme.colorScheme.onSurface
                                     }
                                 )
+
+                                IconButton(
+                                    onClick = {
+                                        shareTaskWithWindows(goal, task)
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Share,
+                                        contentDescription = "Поделиться задачей"
+                                    )
+                                }
                             }
                         }
 
