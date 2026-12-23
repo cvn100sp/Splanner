@@ -76,7 +76,6 @@ fun shareTaskWithWindows(goal: Goal, task: GoalTask) {
 fun main(args: Array<String>) = application {
     sandboxDir.mkdirs()
     GoalsDatabase.initialize()
-    SecureGoalsDatabase.initialize()
     SettingsProvider.initialize()
     WindowsSearchIndex.sync()
     NotificationDatabase.initialize()
@@ -212,7 +211,19 @@ private fun AppNavHost(navController: NavHostController) {
                     navController.popBackStack()
                 },
                 onSecureIntent = {
-                    WindowsHelloManager.isTouchIDsuccess(hwnd = hwnd)
+                    val result = WindowsHelloManager.isTouchIDsuccess(hwnd = hwnd)
+                    if (result == 0) {
+                        runCatching { EncryptedSecureStore.unlock() }
+                            .fold(
+                                onSuccess = { 0 },
+                                onFailure = {
+                                    showMessage("Не удалось открыть защищённое хранилище: " + it.message)
+                                    -2
+                                }
+                            )
+                    } else {
+                        result
+                    }
                 },
                 onTrustedFolderOpened = {
                     navController.navigate(Routes.TRUSTEDFOLDER)

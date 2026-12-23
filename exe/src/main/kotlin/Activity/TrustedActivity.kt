@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,13 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun TrustedFolderActivity(onBack: () -> Unit) {
+    DisposableEffect(Unit) {
+        onDispose { EncryptedSecureStore.lock() }
+    }
+    val closeVault = {
+        EncryptedSecureStore.lock()
+        onBack()
+    }
     var refreshKey by remember { mutableStateOf(0) }
     var selectedCategoryId by remember { mutableStateOf<Int?>(null) }
     var searchQuery by remember { mutableStateOf("") }
@@ -90,7 +98,7 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                     "Назад",
                     Color.Black,
                     Icons.Default.ArrowBackIosNew,
-                    onBack
+                    closeVault
                 )
 
                 Text(
