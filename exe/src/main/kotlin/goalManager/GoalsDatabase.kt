@@ -436,12 +436,28 @@ object GoalsDatabase {
                 }
 
                 orphanedFolderIds.forEach { lostFolderId ->
+                    // Имя папки уникально в пределах цели. Учитываем уже существующие
+                    // папки и папки, восстановленные в этой же транзакции.
+                    val baseName = "Восстановленная папка"
+                    var restoredName = baseName
+                    var suffix = 2
+                    while (db.prepareStatement(
+                        "SELECT 1 FROM task_folders WHERE goal_id = ? AND name = ? LIMIT 1"
+                    ).use { statement ->
+                        statement.setInt(1, goalId)
+                        statement.setString(2, restoredName)
+                        statement.executeQuery().use { it.next() }
+                    }) {
+                        restoredName = "$baseName ($suffix)"
+                        suffix++
+                    }
+
                     val newFolderId = db.prepareStatement(
                         "INSERT INTO task_folders(goal_id, name) VALUES (?, ?)",
                         java.sql.Statement.RETURN_GENERATED_KEYS
                     ).use { statement ->
                         statement.setInt(1, goalId)
-                        statement.setString(2, "Восстановленная папка")
+                        statement.setString(2, restoredName)
                         statement.executeUpdate()
                         statement.generatedKeys.use { keys ->
                             if (keys.next()) keys.getInt(1)
@@ -495,6 +511,15 @@ object GoalsDatabase {
         require(normalizedName.isNotEmpty()) { "Введите название папки" }
         return connect().use { db ->
             db.prepareStatement(
+                "SELECT 1 FROM task_folders WHERE goal_id = ? AND name = ? LIMIT 1"
+            ).use { statement ->
+                statement.setInt(1, goalId)
+                statement.setString(2, normalizedName)
+                statement.executeQuery().use { result ->
+                    require(!result.next()) { "Папка с таким названием уже существует" }
+                }
+            }
+            db.prepareStatement(
                 "INSERT INTO task_folders(goal_id, name) VALUES (?, ?)",
                 java.sql.Statement.RETURN_GENERATED_KEYS
             ).use { statement ->
@@ -518,6 +543,20 @@ object GoalsDatabase {
         val normalizedName = name.trim()
         require(normalizedName.isNotEmpty()) { "Введите название папки" }
         connect().use { db ->
+            db.prepareStatement(
+                """
+                SELECT 1 FROM task_folders
+                WHERE goal_id = ? AND name = ? AND id <> ?
+                LIMIT 1
+                """.trimIndent()
+            ).use { statement ->
+                statement.setInt(1, goalId)
+                statement.setString(2, normalizedName)
+                statement.setInt(3, id)
+                statement.executeQuery().use { result ->
+                    require(!result.next()) { "Папка с таким названием уже существует" }
+                }
+            }
             db.prepareStatement(
                 "UPDATE task_folders SET name = ? WHERE id = ? AND goal_id = ?"
             ).use { statement ->
