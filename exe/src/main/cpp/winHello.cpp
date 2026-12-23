@@ -128,6 +128,7 @@ Java_com_windows_splanner_WindowsHelloManager_registerJumpListNative(
 
     HRESULT hr = S_OK;
     bool listStarted = false;
+    ComPtr<ICustomDestinationList> destinationList;
 
     do {
         std::vector<wchar_t> pathBuffer(32768);
@@ -137,13 +138,12 @@ Java_com_windows_splanner_WindowsHelloManager_registerJumpListNative(
                 static_cast<DWORD>(pathBuffer.size())
         );
         if (pathLength == 0 || pathLength >= pathBuffer.size()) {
-            hr = HRESULT_FROM_WIN32(GetLastError());
-            if (SUCCEEDED(hr)) hr = E_FAIL;
+            const DWORD error = GetLastError();
+            hr = error == ERROR_SUCCESS ? E_FAIL : HRESULT_FROM_WIN32(error);
             break;
         }
         const std::wstring executablePath(pathBuffer.data(), pathLength);
 
-        ComPtr<ICustomDestinationList> destinationList;
         hr = CoCreateInstance(
                 CLSID_DestinationList,
                 nullptr,
@@ -152,8 +152,8 @@ Java_com_windows_splanner_WindowsHelloManager_registerJumpListNative(
         );
         if (FAILED(hr)) break;
 
-        // Leave AppUserModelID inferred by the Shell so the list follows
-        // the identity of the existing unpackaged application shortcut.
+        // Keep the Shell's existing application identity; this avoids
+        // assigning an AppUserModelID that differs from the installed shortcut.
         UINT maximumSlots = 0;
         ComPtr<IObjectArray> removedItems;
         hr = destinationList->BeginList(
@@ -180,9 +180,41 @@ Java_com_windows_splanner_WindowsHelloManager_registerJumpListNative(
                 {L"Настройки", L"Открыть настройки Splanner", L"--splanner-action=settings"}
         };
 
+        UINT removedCount = 0;
+        if (removedItems) {
+            hr = removedItems->GetCount(&removedCount);
+            if (FAILED(hr)) break;
+        }
+
+        UINT addedCount = 0;
         for (const auto& task : jumpTasks) {
+            bool wasRemoved = false;
+
+            // Windows returns destinations explicitly removed by the user.
+            // Do not immediately re-add those tasks on the next refresh.
+            for (UINT i = 0; i < removedCount; ++i) {
+                ComPtr<IShellLinkW> removedLink;
+                if (FAILED(removedItems->GetAt(i, IID_PPV_ARGS(&removedLink)))) {
+                    continue;
+                }
+
+                wchar_t removedArguments[2048] = {};
+                if (SUCCEEDED(removedLink->GetArguments(
+                        removedArguments,
+                        static_cast<int>(std::size(removedArguments))
+                )) && std::wstring(removedArguments) == task.arguments) {
+                    wasRemoved = true;
+                    break;
+                }
+            }
+
+            if (wasRemoved || addedCount >= maximumSlots) {
+                continue;
+            }
+
             hr = createJumpTask(executablePath, task, tasks.Get());
             if (FAILED(hr)) break;
+            ++addedCount;
         }
         if (FAILED(hr)) break;
 
@@ -190,8 +222,10 @@ Java_com_windows_splanner_WindowsHelloManager_registerJumpListNative(
         hr = tasks.As(&taskArray);
         if (FAILED(hr)) break;
 
-        hr = destinationList->AddUserTasks(taskArray.Get());
-        if (FAILED(hr)) break;
+        if (addedCount > 0) {
+            hr = destinationList->AddUserTasks(taskArray.Get());
+            if (FAILED(hr)) break;
+        }
 
         hr = destinationList->CommitList();
         if (SUCCEEDED(hr)) {
@@ -199,16 +233,8 @@ Java_com_windows_splanner_WindowsHelloManager_registerJumpListNative(
         }
     } while (false);
 
-    if (listStarted) {
-        // Preserve the previous list if the new one could not be completed.
-        ComPtr<ICustomDestinationList> destinationList;
-        if (SUCCEEDED(CoCreateInstance(
-                CLSID_DestinationList,
-                nullptr,
-                CLSCTX_INPROC_SERVER,
-                IID_PPV_ARGS(&destinationList)))) {
-            destinationList->AbortList();
-        }
+    if (listStarted && destinationList) {
+        destinationList->AbortList();
     }
 
     if (shouldUninitialize) {
