@@ -1353,19 +1353,21 @@ fun selected_task_foreground_window(
                                         folders = taskFolderChoices,
                                         onMove = { folderId ->
                                             runCatching {
-                                                GoalsDatabase.moveTaskToFolder(
-                                                    initialGoal.id,
-                                                    folderTask.id,
-                                                    folderId
-                                                )
+                                                if (!isEditing) {
+                                                    GoalsDatabase.moveTaskToFolder(
+                                                        initialGoal.id,
+                                                        folderTask.id,
+                                                        folderId
+                                                    )
+                                                }
                                             }.onSuccess {
-                                                val updatedGoal = goal.copy(
-                                                    tasks = goal.tasks.map {
+                                                val updatedGoal = editedGoal.copy(
+                                                    tasks = editedGoal.tasks.map {
                                                         if (it.id == folderTask.id) it.copy(folderId = folderId) else it
                                                     }
                                                 )
                                                 editedGoal = updatedGoal
-                                                currentTaskWindow = updatedGoal
+                                                if (!isEditing) currentTaskWindow = updatedGoal
                                                 goalsRefreshKey++
                                             }.onFailure {
                                                 showMessage(it.message ?: "Не удалось переместить задачу")
@@ -1952,7 +1954,7 @@ fun selected_task_foreground_window(
                 }
 
                 items(
-                    items = if (currentTaskWindowMode == 1 && !isEditing) {
+                    items = if (currentTaskWindowMode == 1) {
                         goal.tasks.filter { task ->
                             task.folderId == null || task.folderId !in taskFolders.map { it.id }.toSet()
                         }
@@ -2086,25 +2088,27 @@ fun selected_task_foreground_window(
                                 }
                             )
 
-                            if (currentTaskWindowMode == 1 && !isEditing && taskFolders.isNotEmpty()) {
+                            if (currentTaskWindowMode == 1 && taskFolders.isNotEmpty()) {
                                 UX.FolderAssignmentMenu(
                                     currentFolderId = task.folderId,
                                     folders = taskFolderChoices,
                                     onMove = { folderId ->
                                         runCatching {
-                                            GoalsDatabase.moveTaskToFolder(
-                                                initialGoal.id,
-                                                task.id,
-                                                folderId
-                                            )
+                                            if (!isEditing) {
+                                                GoalsDatabase.moveTaskToFolder(
+                                                    initialGoal.id,
+                                                    task.id,
+                                                    folderId
+                                                )
+                                            }
                                         }.onSuccess {
-                                            val updatedGoal = goal.copy(
-                                                tasks = goal.tasks.map {
+                                            val updatedGoal = editedGoal.copy(
+                                                tasks = editedGoal.tasks.map {
                                                     if (it.id == task.id) it.copy(folderId = folderId) else it
                                                 }
                                             )
                                             editedGoal = updatedGoal
-                                            currentTaskWindow = updatedGoal
+                                            if (!isEditing) currentTaskWindow = updatedGoal
                                             goalsRefreshKey++
                                         }.onFailure {
                                             showMessage(it.message ?: "Не удалось переместить задачу")
