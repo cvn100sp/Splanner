@@ -20,6 +20,8 @@ target_link_libraries(windowshello PRIVATE
     windowsapp
     shell32
     propsys
+    ole32
+    uuid
 )
 
 set_target_properties(windowshello PROPERTIES
