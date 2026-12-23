@@ -53,7 +53,8 @@ fun copyGoal(id: Int) {
             task.copy(
                 id = index + 1,
                 completed = false,
-                completedAt = null
+                completedAt = null,
+                folderId = null
             )
         }
     )

@@ -31,12 +31,16 @@ data class Goal(
     val deadlineTime: LocalTime? = null,
 
     val state: Int = GoalState.NOT_STARTED,
-    val tasks: List<GoalTask> = emptyList()
+    val tasks: List<GoalTask> = emptyList(),
+    val folderId: Int? = null
 ) {
     val progress: Float
         get() = if (tasks.isEmpty()) 0f
         else tasks.count { it.completed }.toFloat() / tasks.size
 }
+
+data class GoalFolder(val id: Int, val name: String)
+data class TaskFolder(val id: Int, val goalId: Int, val name: String)
 
 object GoalState {
     const val NOT_STARTED = 0
@@ -75,7 +79,8 @@ data class GoalTask(
     val deadlineTime: LocalTime? = null,
 
     @Serializable(with = LocalDateTimeSerializer::class)
-    val completedAt: LocalDateTime? = null
+    val completedAt: LocalDateTime? = null,
+    val folderId: Int? = null
 )
 
 @Serializable

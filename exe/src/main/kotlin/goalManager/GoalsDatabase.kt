@@ -53,7 +53,8 @@ object GoalsDatabase {
                             state INTEGER NOT NULL,
                             position INTEGER NOT NULL DEFAULT 0,
                             storage_type INTEGER NOT NULL
-                                CHECK (storage_type IN (1, 2, 3))
+                                CHECK (storage_type IN (1, 2, 3)),
+                            folder_id INTEGER
                         )
                         """.trimIndent()
                     )
@@ -79,6 +80,9 @@ object GoalsDatabase {
                             """.trimIndent()
                         )
                     }
+                    if ("folder_id" !in goalColumns) {
+                        statement.executeUpdate("ALTER TABLE goals ADD COLUMN folder_id INTEGER")
+                    }
 
                     statement.executeUpdate(
                         """
@@ -92,9 +96,28 @@ object GoalsDatabase {
                             deadline_time TEXT,
                             completed_at TEXT,
                             position INTEGER NOT NULL,
+                            folder_id INTEGER,
                             PRIMARY KEY (goal_id, id),
                             FOREIGN KEY (goal_id) REFERENCES goals(id)
                                 ON DELETE CASCADE
+                        )
+                        """.trimIndent()
+                    )
+
+                    statement.executeUpdate(
+                        """
+                        CREATE TABLE IF NOT EXISTS goal_folders (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            name TEXT NOT NULL
+                        )
+                        """.trimIndent()
+                    )
+                    statement.executeUpdate(
+                        """
+                        CREATE TABLE IF NOT EXISTS task_folders (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            goal_id INTEGER NOT NULL,
+                            name TEXT NOT NULL
                         )
                         """.trimIndent()
                     )
@@ -129,10 +152,13 @@ object GoalsDatabase {
                             """.trimIndent()
                         )
                     }
+                    if ("folder_id" !in taskColumns) {
+                        statement.executeUpdate("ALTER TABLE tasks ADD COLUMN folder_id INTEGER")
+                    }
                 }
 
                 db.createStatement().use {
-                    it.execute("PRAGMA user_version = 2")
+                    it.execute("PRAGMA user_version = 3")
                 }
             }
 
@@ -154,7 +180,7 @@ object GoalsDatabase {
 
             db.prepareStatement(
                 """
-                SELECT id, title, description, deadline, deadline_time, state
+                SELECT id, title, description, deadline, deadline_time, state, folder_id
                 FROM goals
                 WHERE storage_type = ?
                 ORDER BY position, id
@@ -171,7 +197,10 @@ object GoalsDatabase {
                             deadline = result.getString("deadline")?.let(LocalDate::parse),
                             deadlineTime = result.getString("deadline_time")?.let(LocalTime::parse),
                             state = result.getInt("state"),
-                            tasks = loadTasks(db, id)
+                            tasks = loadTasks(db, id),
+                            folderId = result.getInt("folder_id").let {
+                                if (result.wasNull()) null else it
+                            }
                         )
                     }
                 }
@@ -186,7 +215,7 @@ object GoalsDatabase {
 
         db.prepareStatement(
             """
-            SELECT id, title, description, completed, deadline, deadline_time, completed_at
+            SELECT id, title, description, completed, deadline, deadline_time, completed_at, folder_id
             FROM tasks
             WHERE goal_id = ?
             ORDER BY position
@@ -202,7 +231,10 @@ object GoalsDatabase {
                         completed = result.getInt("completed") != 0,
                         deadline = result.getString("deadline")?.let(LocalDate::parse),
                         deadlineTime = result.getString("deadline_time")?.let(LocalTime::parse),
-                        completedAt = result.getString("completed_at")?.let(java.time.LocalDateTime::parse)
+                        completedAt = result.getString("completed_at")?.let(java.time.LocalDateTime::parse),
+                        folderId = result.getInt("folder_id").let {
+                            if (result.wasNull()) null else it
+                        }
                     )
                 }
             }
@@ -249,9 +281,9 @@ object GoalsDatabase {
         db.prepareStatement(
             """
             INSERT INTO goals(
-                id, title, description, deadline, deadline_time, state, storage_type, position
+                id, title, description, deadline, deadline_time, state, storage_type, position, folder_id
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 title = excluded.title,
                 description = excluded.description,
@@ -259,7 +291,8 @@ object GoalsDatabase {
                 deadline_time = excluded.deadline_time,
                 state = excluded.state,
                 storage_type = excluded.storage_type,
-                position = excluded.position
+                position = excluded.position,
+                folder_id = excluded.folder_id
             """.trimIndent()
         ).use { statement ->
             statement.setInt(1, goal.id)
@@ -270,6 +303,8 @@ object GoalsDatabase {
             statement.setInt(6, goal.state)
             statement.setInt(7, storageType)
             statement.setInt(8, position)
+            if (goal.folderId == null) statement.setNull(9, java.sql.Types.INTEGER)
+            else statement.setInt(9, goal.folderId)
             statement.executeUpdate()
         }
 
@@ -282,9 +317,9 @@ object GoalsDatabase {
             """
             INSERT INTO tasks(
                 goal_id, id, title, description, completed,
-                deadline, deadline_time, completed_at, position
+                deadline, deadline_time, completed_at, position, folder_id
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """.trimIndent()
         ).use { statement ->
             goal.tasks.forEachIndexed { index, task ->
@@ -297,12 +332,171 @@ object GoalsDatabase {
                 statement.setString(7, task.deadlineTime?.toString())
                 statement.setString(8, if (task.completed) (task.completedAt ?: java.time.LocalDateTime.now()).toString() else null)
                 statement.setInt(9, index)
+                if (task.folderId == null) statement.setNull(10, java.sql.Types.INTEGER)
+                else statement.setInt(10, task.folderId)
                 statement.addBatch()
             }
             statement.executeBatch()
         }
     }
 
+
+    fun loadGoalFolders(): List<GoalFolder> =
+        connect().use { db ->
+            db.prepareStatement("SELECT id, name FROM goal_folders ORDER BY id").use { statement ->
+                statement.executeQuery().use { result ->
+                    buildList {
+                        while (result.next()) {
+                            add(GoalFolder(result.getInt("id"), result.getString("name")))
+                        }
+                    }
+                }
+            }
+        }
+
+    fun createGoalFolder(name: String): Int {
+        val normalizedName = name.trim()
+        require(normalizedName.isNotEmpty()) { "Введите название папки" }
+        return connect().use { db ->
+            db.prepareStatement(
+                "INSERT INTO goal_folders(name) VALUES (?)",
+                java.sql.Statement.RETURN_GENERATED_KEYS
+            ).use { statement ->
+                statement.setString(1, normalizedName)
+                statement.executeUpdate()
+                statement.generatedKeys.use { keys ->
+                    if (keys.next()) keys.getInt(1)
+                    else db.createStatement().use { query ->
+                        query.executeQuery("SELECT last_insert_rowid()").use { result ->
+                            result.next()
+                            result.getInt(1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun renameGoalFolder(id: Int, name: String) {
+        val normalizedName = name.trim()
+        require(normalizedName.isNotEmpty()) { "Введите название папки" }
+        connect().use { db ->
+            db.prepareStatement("UPDATE goal_folders SET name = ? WHERE id = ?").use { statement ->
+                statement.setString(1, normalizedName)
+                statement.setInt(2, id)
+                require(statement.executeUpdate() > 0) { "Папка не найдена" }
+            }
+        }
+    }
+
+    fun deleteGoalFolder(id: Int) {
+        connect().use { db ->
+            db.autoCommit = false
+            try {
+                db.prepareStatement("UPDATE goals SET folder_id = NULL WHERE folder_id = ?").use {
+                    it.setInt(1, id)
+                    it.executeUpdate()
+                }
+                db.prepareStatement("DELETE FROM goal_folders WHERE id = ?").use {
+                    it.setInt(1, id)
+                    it.executeUpdate()
+                }
+                db.commit()
+            } catch (error: Exception) {
+                db.rollback()
+                throw error
+            } finally {
+                db.autoCommit = true
+            }
+        }
+    }
+
+    fun loadTaskFolders(goalId: Int): List<TaskFolder> =
+        connect().use { db ->
+            db.prepareStatement(
+                "SELECT id, goal_id, name FROM task_folders WHERE goal_id = ? ORDER BY id"
+            ).use { statement ->
+                statement.setInt(1, goalId)
+                statement.executeQuery().use { result ->
+                    buildList {
+                        while (result.next()) {
+                            add(TaskFolder(
+                                result.getInt("id"),
+                                result.getInt("goal_id"),
+                                result.getString("name")
+                            ))
+                        }
+                    }
+                }
+            }
+        }
+
+    fun createTaskFolder(goalId: Int, name: String): Int {
+        val normalizedName = name.trim()
+        require(normalizedName.isNotEmpty()) { "Введите название папки" }
+        return connect().use { db ->
+            db.prepareStatement(
+                "INSERT INTO task_folders(goal_id, name) VALUES (?, ?)",
+                java.sql.Statement.RETURN_GENERATED_KEYS
+            ).use { statement ->
+                statement.setInt(1, goalId)
+                statement.setString(2, normalizedName)
+                statement.executeUpdate()
+                statement.generatedKeys.use { keys ->
+                    if (keys.next()) keys.getInt(1)
+                    else db.createStatement().use { query ->
+                        query.executeQuery("SELECT last_insert_rowid()").use { result ->
+                            result.next()
+                            result.getInt(1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun renameTaskFolder(id: Int, goalId: Int, name: String) {
+        val normalizedName = name.trim()
+        require(normalizedName.isNotEmpty()) { "Введите название папки" }
+        connect().use { db ->
+            db.prepareStatement(
+                "UPDATE task_folders SET name = ? WHERE id = ? AND goal_id = ?"
+            ).use { statement ->
+                statement.setString(1, normalizedName)
+                statement.setInt(2, id)
+                statement.setInt(3, goalId)
+                require(statement.executeUpdate() > 0) { "Папка не найдена" }
+            }
+        }
+    }
+
+    fun deleteTaskFolder(id: Int, goalId: Int) {
+        connect().use { db ->
+            db.autoCommit = false
+            try {
+                db.prepareStatement(
+                    "UPDATE tasks SET folder_id = NULL WHERE goal_id = ? AND folder_id = ?"
+                ).use {
+                    it.setInt(1, goalId)
+                    it.setInt(2, id)
+                    it.executeUpdate()
+                }
+                db.prepareStatement(
+                    "DELETE FROM task_folders WHERE id = ? AND goal_id = ?"
+                ).use {
+                    it.setInt(1, id)
+                    it.setInt(2, goalId)
+                    it.executeUpdate()
+                }
+                db.commit()
+            } catch (error: Exception) {
+                db.rollback()
+                throw error
+            } finally {
+                db.autoCommit = true
+            }
+        }
+    }
 
     fun move(id: Int, from: Int, to: Int) {
         requireStorageType(from)
@@ -366,6 +560,10 @@ object GoalsDatabase {
                 statement.setInt(2, storageType)
                 statement.executeUpdate()
             }
+            db.prepareStatement("DELETE FROM task_folders WHERE goal_id = ?").use {
+                it.setInt(1, id)
+                it.executeUpdate()
+            }
         }
         WindowsSearchIndex.sync()
     }
@@ -374,6 +572,15 @@ object GoalsDatabase {
         requireStorageType(storageType)
 
         connect().use { db ->
+            db.prepareStatement(
+                """
+                DELETE FROM task_folders
+                WHERE goal_id IN (SELECT id FROM goals WHERE storage_type = ?)
+                """.trimIndent()
+            ).use { statement ->
+                statement.setInt(1, storageType)
+                statement.executeUpdate()
+            }
             db.prepareStatement(
                 "DELETE FROM goals WHERE storage_type = ?"
             ).use { statement ->

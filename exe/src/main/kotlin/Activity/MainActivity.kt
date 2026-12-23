@@ -31,10 +31,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +54,8 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
@@ -67,6 +74,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -545,6 +553,163 @@ fun MainScreen(
 }
 
 
+
+@Composable
+private fun SpringBoardFolderWindow(
+    title: String,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier
+                .widthIn(min = 420.dp, max = 760.dp)
+                .heightIn(min = 280.dp, max = 660.dp),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 20.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text("Закрыть") }
+                }
+                HorizontalDivider()
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpringBoardFolderTile(
+    name: String,
+    itemCount: Int,
+    onOpen: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var menuExpanded by remember(name) { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .width(140.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
+            .clickable(onClick = onOpen)
+            .padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(68.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Folder,
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            Box {
+                IconButton(onClick = { menuExpanded = true }) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "Действия с папкой")
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Переименовать") },
+                        onClick = {
+                            menuExpanded = false
+                            onRename()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Удалить папку") },
+                        onClick = {
+                            menuExpanded = false
+                            onDelete()
+                        }
+                    )
+                }
+            }
+        }
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1
+        )
+        Text(
+            text = "$itemCount элементов",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun FolderAssignmentMenu(
+    currentFolderId: Int?,
+    folders: List<Pair<Int, String>>,
+    onMove: (Int?) -> Unit
+) {
+    var expanded by remember(currentFolderId) { mutableStateOf(false) }
+
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = "Переместить в папку"
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text("Без папки") },
+                onClick = {
+                    expanded = false
+                    onMove(null)
+                }
+            )
+            folders.forEach { (id, name) ->
+                DropdownMenuItem(
+                    text = { Text(name) },
+                    onClick = {
+                        expanded = false
+                        onMove(id)
+                    }
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun selection_tasks(
     mode: Int,
@@ -572,6 +737,14 @@ fun selection_tasks(
         mutableStateOf(goals)
     }
 
+    val goalFolders = remember(mode, goalsRefreshKey) {
+        if (mode == 1) GoalsDatabase.loadGoalFolders() else emptyList()
+    }
+    var openedGoalFolderId by remember(mode) { mutableStateOf<Int?>(null) }
+    var showGoalFolderDialog by remember(mode) { mutableStateOf(false) }
+    var goalFolderName by remember(mode) { mutableStateOf("") }
+    var editingGoalFolderId by remember(mode) { mutableStateOf<Int?>(null) }
+
     val hasHiddenCompletedGoals =
         SettingsProvider.getProperty("show_completed") == 0 &&
                 goals.any { it.state == GoalState.COMPLETED }
@@ -583,7 +756,8 @@ fun selection_tasks(
                 searchQuery.isBlank() &&
                 statusFilter == null &&
                 deadlineFilter == GoalDeadlineFilter.ALL &&
-                !hasHiddenCompletedGoals
+                !hasHiddenCompletedGoals &&
+                goals.none { it.folderId != null }
 
     val sourceGoals = if (canReorder) reorderedGoals else goals
 
@@ -663,6 +837,43 @@ fun selection_tasks(
 
         else -> sortedGoals
     }
+    val displayedGoals = if (mode == 1) visibleGoals.filter { it.folderId == null } else visibleGoals
+    val folderChoices = goalFolders.map { it.id to it.name }
+
+    if (showGoalFolderDialog) {
+        AlertDialog(
+            onDismissRequest = { showGoalFolderDialog = false },
+            title = {
+                Text(if (editingGoalFolderId == null) "Новая папка" else "Переименовать папку")
+            },
+            text = {
+                OutlinedTextField(
+                    value = goalFolderName,
+                    onValueChange = { goalFolderName = it },
+                    singleLine = true,
+                    label = { Text("Название") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    runCatching {
+                        val id = editingGoalFolderId
+                        if (id == null) GoalsDatabase.createGoalFolder(goalFolderName)
+                        else GoalsDatabase.renameGoalFolder(id, goalFolderName)
+                    }.onSuccess {
+                        showGoalFolderDialog = false
+                        goalsRefreshKey++
+                    }.onFailure {
+                        showMessage(it.message ?: "Не удалось сохранить папку")
+                    }
+                }) { Text("Сохранить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGoalFolderDialog = false }) { Text("Отмена") }
+            }
+        )
+    }
+
     val listState = rememberLazyListState()
     val scrollAnimation = remember { Animatable(0f) }
     val scrollScope = rememberCoroutineScope()
@@ -710,8 +921,62 @@ fun selection_tasks(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (mode == 1) {
+            item(key = "springboard-goal-folders") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Папки",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(Modifier.weight(1f))
+                        OutlinedButton(onClick = {
+                            editingGoalFolderId = null
+                            goalFolderName = ""
+                            showGoalFolderDialog = true
+                        }) {
+                            Text("+ Новая папка")
+                        }
+                    }
+                    goalFolders.chunked(4).forEach { folderRow ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            folderRow.forEach { folder ->
+                                SpringBoardFolderTile(
+                                    name = folder.name,
+                                    itemCount = visibleGoals.count { it.folderId == folder.id },
+                                    onOpen = { openedGoalFolderId = folder.id },
+                                    onRename = {
+                                        editingGoalFolderId = folder.id
+                                        goalFolderName = folder.name
+                                        showGoalFolderDialog = true
+                                    },
+                                    onDelete = {
+                                        runCatching {
+                                            GoalsDatabase.deleteGoalFolder(folder.id)
+                                        }.onSuccess {
+                                            if (openedGoalFolderId == folder.id) openedGoalFolderId = null
+                                            goalsRefreshKey++
+                                        }.onFailure {
+                                            showMessage(it.message ?: "Не удалось удалить папку")
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         items(
-            items = visibleGoals,
+            items = displayedGoals,
             key = { goal -> goal.id }
         ) { goal ->
 
@@ -809,6 +1074,25 @@ fun selection_tasks(
                     )
                 }
 
+                if (mode == 1 && goalFolders.isNotEmpty()) {
+                    FolderAssignmentMenu(
+                        currentFolderId = goal.folderId,
+                        folders = folderChoices,
+                        onMove = { folderId ->
+                            runCatching {
+                                GoalStorage.save(
+                                    GoalStorage.load().map {
+                                        if (it.id == goal.id) it.copy(folderId = folderId) else it
+                                    }
+                                )
+                                goalsRefreshKey++
+                            }.onFailure {
+                                showMessage(it.message ?: "Не удалось переместить цель")
+                            }
+                        }
+                    )
+                }
+
                 if (canReorder) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -863,6 +1147,94 @@ fun selection_tasks(
             }
         }
     }
+
+    val openedGoalFolder = openedGoalFolderId?.let { id ->
+        goalFolders.firstOrNull { it.id == id }
+    }
+    if (openedGoalFolder != null) {
+        SpringBoardFolderWindow(
+            title = openedGoalFolder.name,
+            onDismiss = { openedGoalFolderId = null }
+        ) {
+            val folderGoals = visibleGoals.filter { it.folderId == openedGoalFolder.id }
+            if (folderGoals.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(220.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Папка пуста", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 175.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp),
+                    contentPadding = PaddingValues(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(folderGoals, key = { it.id }) { folderGoal ->
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .clickable {
+                                    openedGoalFolderId = null
+                                    currentTaskWindow = folderGoal
+                                    currentTaskWindowMode = mode
+                                    currentSelection = 0
+                                },
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        folderGoal.title,
+                                        modifier = Modifier.weight(1f),
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 2
+                                    )
+                                    FolderAssignmentMenu(
+                                        currentFolderId = folderGoal.folderId,
+                                        folders = folderChoices,
+                                        onMove = { folderId ->
+                                            runCatching {
+                                                GoalStorage.save(
+                                                    GoalStorage.load().map {
+                                                        if (it.id == folderGoal.id) it.copy(folderId = folderId) else it
+                                                    }
+                                                )
+                                                goalsRefreshKey++
+                                            }.onFailure {
+                                                showMessage(it.message ?: "Не удалось переместить цель")
+                                            }
+                                        }
+                                    )
+                                }
+                                Text(
+                                    folderGoal.description.ifBlank { "Нет описания" },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 3
+                                )
+                                LinearProgressIndicator(
+                                    progress = { folderGoal.progress.coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Text(
+                                    "${folderGoal.tasks.count { it.completed }}/${folderGoal.tasks.size} задач",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 
@@ -906,6 +1278,164 @@ fun selected_task_foreground_window(
     }
 
     val goal = editedGoal
+
+    val taskFolders = remember(initialGoal.id, goalsRefreshKey, currentTaskWindowMode) {
+        if (currentTaskWindowMode == 1) GoalsDatabase.loadTaskFolders(initialGoal.id) else emptyList()
+    }
+    var openedTaskFolderId by remember(initialGoal.id) { mutableStateOf<Int?>(null) }
+    var showTaskFolderDialog by remember(initialGoal.id) { mutableStateOf(false) }
+    var taskFolderName by remember(initialGoal.id) { mutableStateOf("") }
+    var editingTaskFolderId by remember(initialGoal.id) { mutableStateOf<Int?>(null) }
+    val taskFolderChoices = taskFolders.map { it.id to it.name }
+
+    fun toggleFolderTask(task: GoalTask, checked: Boolean) {
+        val taskIndex = goal.tasks.indexOfFirst { it.id == task.id }
+        if (checked && taskIndex > 0 && !goal.tasks[taskIndex - 1].completed) {
+            showMessage("Сначала выполните предыдущую задачу")
+            return
+        }
+        if (!checked && taskIndex < goal.tasks.lastIndex && goal.tasks[taskIndex + 1].completed) {
+            showMessage("Нельзя снять отметку с промежуточной задачи")
+            return
+        }
+
+        val updatedTasks = goal.tasks.map {
+            if (it.id == task.id) {
+                it.copy(
+                    completed = checked,
+                    completedAt = if (checked) LocalDateTime.now() else null
+                )
+            } else it
+        }
+        val allCompleted = updatedTasks.isNotEmpty() && updatedTasks.all { it.completed }
+        val anyCompleted = updatedTasks.any { it.completed }
+        val newState = when {
+            goal.state == GoalState.CANCELLED -> GoalState.CANCELLED
+            allCompleted && SettingsProvider.getProperty("auto_complete") != 0 -> GoalState.COMPLETED
+            !anyCompleted && goal.state != GoalState.NOT_STARTED -> GoalState.NOT_STARTED
+            anyCompleted && goal.state != GoalState.PAUSED -> GoalState.IN_PROGRESS
+            else -> goal.state
+        }
+        updateGoal(goal.copy(tasks = updatedTasks, state = newState))
+        if (allCompleted && goal.state != GoalState.COMPLETED && newState == GoalState.COMPLETED) {
+            showMessage("Цель достигнута. Отличная работа!")
+        }
+        goalsRefreshKey++
+    }
+
+    if (showTaskFolderDialog) {
+        AlertDialog(
+            onDismissRequest = { showTaskFolderDialog = false },
+            title = {
+                Text(if (editingTaskFolderId == null) "Новая папка задач" else "Переименовать папку")
+            },
+            text = {
+                OutlinedTextField(
+                    value = taskFolderName,
+                    onValueChange = { taskFolderName = it },
+                    singleLine = true,
+                    label = { Text("Название") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    runCatching {
+                        val id = editingTaskFolderId
+                        if (id == null) GoalsDatabase.createTaskFolder(initialGoal.id, taskFolderName)
+                        else GoalsDatabase.renameTaskFolder(id, initialGoal.id, taskFolderName)
+                    }.onSuccess {
+                        showTaskFolderDialog = false
+                        goalsRefreshKey++
+                    }.onFailure {
+                        showMessage(it.message ?: "Не удалось сохранить папку")
+                    }
+                }) { Text("Сохранить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTaskFolderDialog = false }) { Text("Отмена") }
+            }
+        )
+    }
+
+    val openedTaskFolder = openedTaskFolderId?.let { id ->
+        taskFolders.firstOrNull { it.id == id }
+    }
+    if (openedTaskFolder != null && !isEditing) {
+        SpringBoardFolderWindow(
+            title = openedTaskFolder.name,
+            onDismiss = { openedTaskFolderId = null }
+        ) {
+            val folderTasks = goal.tasks.filter { it.folderId == openedTaskFolder.id }
+            if (folderTasks.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(220.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Папка пуста", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 175.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp),
+                    contentPadding = PaddingValues(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(folderTasks, key = { it.id }) { folderTask ->
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(
+                                        checked = folderTask.completed,
+                                        onCheckedChange = { checked ->
+                                            toggleFolderTask(folderTask, checked)
+                                        }
+                                    )
+                                    Text(
+                                        folderTask.title,
+                                        modifier = Modifier.weight(1f),
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 2
+                                    )
+                                    FolderAssignmentMenu(
+                                        currentFolderId = folderTask.folderId,
+                                        folders = taskFolderChoices,
+                                        onMove = { folderId ->
+                                            updateGoal(
+                                                goal.copy(
+                                                    tasks = goal.tasks.map {
+                                                        if (it.id == folderTask.id) it.copy(folderId = folderId) else it
+                                                    }
+                                                )
+                                            )
+                                            goalsRefreshKey++
+                                        }
+                                    )
+                                }
+                                Text(
+                                    folderTask.description.ifBlank { "Нет описания" },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 3
+                                )
+                                Text(
+                                    if (folderTask.completed) "Выполнена" else "Не выполнена",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     var stateExpanded by remember {
         mutableStateOf(false)
@@ -1368,8 +1898,76 @@ fun selected_task_foreground_window(
                 state = scrollState,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (currentTaskWindowMode == 1 && !isEditing) {
+                    item(key = "springboard-task-folders") {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "Папки задач",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(Modifier.weight(1f))
+                                OutlinedButton(onClick = {
+                                    editingTaskFolderId = null
+                                    taskFolderName = ""
+                                    showTaskFolderDialog = true
+                                }) {
+                                    Text("+ Новая папка")
+                                }
+                            }
+                            taskFolders.chunked(4).forEach { folderRow ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    folderRow.forEach { folder ->
+                                        SpringBoardFolderTile(
+                                            name = folder.name,
+                                            itemCount = goal.tasks.count { it.folderId == folder.id },
+                                            onOpen = { openedTaskFolderId = folder.id },
+                                            onRename = {
+                                                editingTaskFolderId = folder.id
+                                                taskFolderName = folder.name
+                                                showTaskFolderDialog = true
+                                            },
+                                            onDelete = {
+                                                runCatching {
+                                                    GoalsDatabase.deleteTaskFolder(folder.id, initialGoal.id)
+                                                }.onSuccess {
+                                                    val clearedGoal = goal.copy(
+                                                        tasks = goal.tasks.map {
+                                                            if (it.folderId == folder.id) it.copy(folderId = null) else it
+                                                        }
+                                                    )
+                                                    editedGoal = clearedGoal
+                                                    originalGoal = originalGoal.copy(
+                                                        tasks = originalGoal.tasks.map {
+                                                            if (it.folderId == folder.id) it.copy(folderId = null) else it
+                                                        }
+                                                    )
+                                                    currentTaskWindow = clearedGoal
+                                                    if (openedTaskFolderId == folder.id) openedTaskFolderId = null
+                                                    goalsRefreshKey++
+                                                }.onFailure {
+                                                    showMessage(it.message ?: "Не удалось удалить папку")
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 items(
-                    items = goal.tasks,
+                    items = if (currentTaskWindowMode == 1 && !isEditing) {
+                        goal.tasks.filter { it.folderId == null }
+                    } else goal.tasks,
                     key = { it.id }
                 ) { task ->
 
@@ -1485,6 +2083,23 @@ fun selected_task_foreground_window(
                                     goalsRefreshKey++
                                 }
                             )
+
+                            if (currentTaskWindowMode == 1 && !isEditing && taskFolders.isNotEmpty()) {
+                                FolderAssignmentMenu(
+                                    currentFolderId = task.folderId,
+                                    folders = taskFolderChoices,
+                                    onMove = { folderId ->
+                                        updateGoal(
+                                            goal.copy(
+                                                tasks = goal.tasks.map {
+                                                    if (it.id == task.id) it.copy(folderId = folderId) else it
+                                                }
+                                            )
+                                        )
+                                        goalsRefreshKey++
+                                    }
+                                )
+                            }
 
                             if (isEditing) {
                                 OutlinedTextField(
