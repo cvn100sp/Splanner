@@ -98,14 +98,16 @@ object EncryptedSecureStore {
         return key
     }
 
-    fun initialize() = synchronized(lock) {
-        if (payload != null) return
-        sandboxDir.mkdirs()
-        val key = getKey()
-        payload = when {
-            vaultFile.exists() -> decryptVault(vaultFile.readBytes(), key)
-            legacyDbFile.exists() -> migrateLegacyDatabase(key)
-            else -> SecureVaultPayload().also { savePayload(it, key) }
+    fun initialize() {
+        synchronized(lock) {
+            if (payload != null) return
+            sandboxDir.mkdirs()
+            val key = getKey()
+            payload = when {
+                vaultFile.exists() -> decryptVault(vaultFile.readBytes(), key)
+                legacyDbFile.exists() -> migrateLegacyDatabase(key)
+                else -> SecureVaultPayload().also { savePayload(it, key) }
+            }
         }
     }
 
