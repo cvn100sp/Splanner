@@ -12,8 +12,6 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.security.SecureRandom
-import java.sql.Connection
-import java.sql.DriverManager
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -38,7 +36,6 @@ object EncryptedSecureStore {
 
     private val vaultFile get() = File(sandboxDir, "protected_goals.enc")
     private val keyFile get() = File(sandboxDir, "protected_goals.key")
-    private val legacyDbFile get() = File(sandboxDir, "secureGoals.db")
 
     @Volatile private var payload: SecureVaultPayload? = null
     @Volatile private var aesKey: ByteArray? = null
@@ -103,12 +100,11 @@ object EncryptedSecureStore {
             if (payload != null) return
             sandboxDir.mkdirs()
             val key = getKey()
-            payload = when {
-                vaultFile.exists() -> decryptVault(vaultFile.readBytes(), key)
-                legacyDbFile.exists() -> migrateLegacyDatabase(key)
-                else -> SecureVaultPayload().also { savePayload(it, key) }
+            payload = if (vaultFile.exists()) {
+                decryptVault(vaultFile.readBytes(), key)
+            } else {
+                SecureVaultPayload().also { savePayload(it, key) }
             }
-            cleanupLegacyFiles()
         }
     }
 
@@ -220,66 +216,5 @@ object EncryptedSecureStore {
         aesKey = null
     }
 
-    private fun migrateLegacyDatabase(key: ByteArray): SecureVaultPayload {
-        Class.forName("org.sqlite.JDBC")
-        val connection = DriverManager.getConnection("jdbc:sqlite:${legacyDbFile.absolutePath}")
-        val migrated = connection.use { db ->
-            val categories = db.createStatement().use { st ->
-                st.executeQuery("SELECT id, name, position FROM categories ORDER BY position, id").use { rs ->
-                    buildList {
-                        while (rs.next()) add(SecureCategory(rs.getInt(1), rs.getString(2), rs.getInt(3)))
-                    }
-                }
-            }
-            val entries = db.createStatement().use { st ->
-                st.executeQuery("SELECT id, category_id, title, description, deadline, deadline_time, state, position FROM goals ORDER BY position, id").use { rs ->
-                    buildList {
-                        while (rs.next()) {
-                            val id = rs.getInt("id")
-                            val category = rs.getInt("category_id").let { if (rs.wasNull()) null else it }
-                            val tasks = db.prepareStatement(
-                                "SELECT id, title, description, completed, deadline, deadline_time FROM tasks WHERE goal_id = ? ORDER BY position"
-                            ).use { taskStatement ->
-                                taskStatement.setInt(1, id)
-                                taskStatement.executeQuery().use { tr ->
-                                    buildList {
-                                        while (tr.next()) add(GoalTask(
-                                            id = tr.getInt("id"), title = tr.getString("title"),
-                                            description = tr.getString("description"),
-                                            completed = tr.getInt("completed") != 0,
-                                            deadline = tr.getString("deadline")?.let(java.time.LocalDate::parse),
-                                            deadlineTime = tr.getString("deadline_time")?.let(java.time.LocalTime::parse)
-                                        ))
-                                    }
-                                }
-                            }
-                            add(SecureGoalEntry(Goal(
-                                id = id, title = rs.getString("title"),
-                                description = rs.getString("description"),
-                                deadline = rs.getString("deadline")?.let(java.time.LocalDate::parse),
-                                deadlineTime = rs.getString("deadline_time")?.let(java.time.LocalTime::parse),
-                                state = rs.getInt("state"), tasks = tasks
-                            ), category, rs.getInt("position")))
-                        }
-                    }
-                }
-            }
-            SecureVaultPayload(categories, entries)
-        }
-        // Persist and verify the encrypted copy before touching the legacy database.
-        writeAtomically(vaultFile, encryptVault(migrated, key))
-        decryptVault(vaultFile.readBytes(), key)
-        cleanupLegacyFiles()
-        return migrated
-    }
 
-    private fun cleanupLegacyFiles() {
-        // Remove sidecars first; keep the main database until all sidecars are gone.
-        listOf("-wal", "-shm", "").forEach { suffix ->
-            val source = File(legacyDbFile.absolutePath + suffix)
-            if (source.exists() && !source.delete()) {
-                error("Зашифрованная копия сохранена, но не удалось удалить старый файл: ${source.name}")
-            }
-        }
-    }
 }
