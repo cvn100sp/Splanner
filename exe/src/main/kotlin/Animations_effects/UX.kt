@@ -43,10 +43,12 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,7 +67,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.core.content.pm.ShortcutInfoCompat
 import io.github.alexzhirkevich.compottie.LottieComposition
 import io.github.alexzhirkevich.compottie.LottieCompositionSpec
 import io.github.alexzhirkevich.compottie.rememberLottieAnimatable
@@ -559,13 +560,13 @@ object UX {
     }
 
     @Composable
-    private fun SpringBoardFolderWindow(
+    fun SpringBoardFolderWindow(
         title: String,
         onDismiss: () -> Unit,
         content: @Composable () -> Unit
     ) {
         Dialog(onDismissRequest = onDismiss) {
-            ShortcutInfoCompat.Surface(
+            Surface(
                 modifier = Modifier
                     .widthIn(min = 420.dp, max = 760.dp)
                     .heightIn(min = 280.dp, max = 660.dp),
@@ -599,7 +600,7 @@ object UX {
     }
 
     @Composable
-    private fun SpringBoardFolderTile(
+    fun SpringBoardFolderTile(
         name: String,
         itemCount: Int,
         onOpen: () -> Unit,
@@ -676,7 +677,7 @@ object UX {
     }
 
     @Composable
-    private fun FolderAssignmentMenu(
+    fun FolderAssignmentMenu(
         currentFolderId: Int?,
         folders: List<Pair<Int, String>>,
         onMove: (Int?) -> Unit
