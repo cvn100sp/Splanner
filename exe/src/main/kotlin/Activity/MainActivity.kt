@@ -1905,7 +1905,9 @@ fun selected_task_foreground_window(
 
                 items(
                     items = if (currentTaskWindowMode == 1 && !isEditing) {
-                        goal.tasks.filter { it.folderId == null }
+                        goal.tasks.filter { task ->
+                            task.folderId == null || task.folderId !in taskFolders.map { it.id }.toSet()
+                        }
                     } else goal.tasks,
                     key = { it.id }
                 ) { task ->
