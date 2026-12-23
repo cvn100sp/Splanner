@@ -13,9 +13,9 @@
 #include <vector>
 #include <iterator>
 
-using namespace winrt;
-using namespace Windows::Foundation;
-using namespace Windows::Security::Credentials::UI;
+namespace wf = winrt::Windows::Foundation;
+namespace wsc = winrt::Windows::Security::Credentials::UI;
+
 using Microsoft::WRL::ComPtr;
 
 extern "C"
@@ -26,7 +26,7 @@ Java_com_windows_splanner_WindowsHelloManager_authenticate(
         jlong hwndValue
 ) {
     try {
-        init_apartment(apartment_type::multi_threaded);
+        winrt::init_apartment(winrt::apartment_type::multi_threaded);
         HWND hwnd = reinterpret_cast<HWND>(
                 static_cast<intptr_t>(hwndValue)
         );
@@ -34,21 +34,21 @@ Java_com_windows_splanner_WindowsHelloManager_authenticate(
             return -1;
         }
         //winhello interface
-        auto interop = get_activation_factory<
-                UserConsentVerifier,
+        auto interop = winrt::get_activation_factory<
+                wsc::UserConsentVerifier,
                 IUserConsentVerifierInterop
         >();
 
-        hstring message = L"Touch ID or passcode";
+        winrt::hstring message = L"Touch ID or passcode";
 
         // Request.
-        auto operation = capture<
-                         IAsyncOperation<UserConsentVerificationResult>
+        auto operation = winrt::capture<
+                         wf::IAsyncOperation<wsc::UserConsentVerificationResult>
                          >(
                                  interop,
                                          &IUserConsentVerifierInterop::RequestVerificationForWindowAsync,
                                          hwnd,
-                                         reinterpret_cast<HSTRING>(get_abi(message))
+                                         reinterpret_cast<HSTRING>(winrt::get_abi(message))
                          );
 
         auto result = operation.get();
