@@ -1,9 +1,9 @@
 package com.windows.splanner
 
 import com.sun.jna.Memory
+import com.sun.jna.NativeLibrary
 import com.sun.jna.Native
 import com.sun.jna.Pointer
-import com.sun.jna.platform.win32.Kernel32
 import com.sun.jna.win32.StdCallLibrary
 import com.sun.jna.win32.W32APIOptions
 import kotlinx.serialization.Serializable
@@ -56,14 +56,6 @@ object EncryptedSecureStore {
         Native.load("Crypt32", Crypt32::class.java, W32APIOptions.DEFAULT_OPTIONS)
     }
 
-    private fun blob(bytes: ByteArray): Memory =
-        Memory((if (Native.POINTER_SIZE == 8) 16 else 8).toLong()).also {
-            it.clear()
-            it.setInt(0, bytes.size)
-            it.setPointer(if (Native.POINTER_SIZE == 8) 8 else 4,
-                Memory(bytes.size.toLong()).also { data -> data.write(0, bytes, 0, bytes.size) })
-        }
-
     private fun protect(inputBytes: ByteArray, decrypt: Boolean): ByteArray {
         check(System.getProperty("os.name").startsWith("Windows", true)) {
             "Зашифрованная папка поддерживается только в Windows."
@@ -87,7 +79,8 @@ object EncryptedSecureStore {
         try {
             ByteArray(length).also { pointer.read(0, it, 0, length) }
         } finally {
-            Kernel32.INSTANCE.LocalFree(pointer)
+            NativeLibrary.getInstance("kernel32").getFunction("LocalFree")
+                .invokePointer(arrayOf(pointer))
         }
     }
 
@@ -144,7 +137,12 @@ object EncryptedSecureStore {
         val temp = File(file.parentFile, file.name + ".tmp")
         temp.writeBytes(bytes)
         try {
-            FilesMove.move(temp, file)
+            try {
+                FilesMove.move(temp, file)
+            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                java.nio.file.Files.move(temp.toPath(), file.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
         } finally {
             temp.delete()
         }
@@ -208,7 +206,9 @@ object EncryptedSecureStore {
         (current().entries.maxOfOrNull { it.goal.id } ?: 0) + 1
     }
 
-    fun clearMemory() = synchronized(lock) {
+    fun unlock() = synchronized(lock) { initialize() }
+
+    fun lock() = synchronized(lock) {
         payload = null
         aesKey?.fill(0)
         aesKey = null
@@ -265,7 +265,9 @@ object EncryptedSecureStore {
         decryptVault(vaultFile.readBytes(), key)
         listOf("", "-wal", "-shm").forEach { suffix ->
             val source = File(legacyDbFile.absolutePath + suffix)
-            if (source.exists()) source.renameTo(File(source.absolutePath + ".migrated.bak"))
+            if (source.exists() && !source.delete()) {
+                error("Зашифрованная копия создана, но не удалось удалить старый файл: ${source.name}")
+            }
         }
         return migrated
     }
