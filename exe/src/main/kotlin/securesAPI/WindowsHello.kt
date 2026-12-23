@@ -1,4 +1,3 @@
-
 package com.windows.splanner
 
 import kotlinx.coroutines.Dispatchers
@@ -29,10 +28,17 @@ object WindowsHelloManager {
     }
 
     private external fun authenticate(hwnd: Long): Int
+    private external fun registerJumpListNative(): Int
 
     suspend fun isTouchIDsuccess(hwnd: Long): Int {
         return withContext(Dispatchers.IO) {
             authenticate(hwnd)
+        }
+    }
+
+    suspend fun registerJumpList(): Int {
+        return withContext(Dispatchers.IO) {
+            registerJumpListNative()
         }
     }
 }
