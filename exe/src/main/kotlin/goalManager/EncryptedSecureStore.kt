@@ -167,13 +167,16 @@ object EncryptedSecureStore {
 
     fun entries(categoryId: Int?): List<SecureGoalEntry> = synchronized(lock) {
         current().entries.filter { it.categoryId == categoryId }
-            .sortedBy { it.goal.id }
+            .sortedWith(compareBy<SecureGoalEntry> { it.position }.thenBy { it.goal.id })
     }
 
     fun save(goal: Goal, categoryId: Int?) = synchronized(lock) {
         val old = current()
+        val existing = old.entries.firstOrNull { it.goal.id == goal.id }
+        val position = existing?.position
+            ?: ((old.entries.filter { it.categoryId == categoryId }.maxOfOrNull { it.position } ?: -1) + 1)
         val updated = old.entries.filterNot { it.goal.id == goal.id } +
-            SecureGoalEntry(goal, categoryId)
+            SecureGoalEntry(goal, categoryId, position)
         savePayload(old.copy(entries = updated))
     }
 
@@ -226,7 +229,7 @@ object EncryptedSecureStore {
                 }
             }
             val entries = db.createStatement().use { st ->
-                st.executeQuery("SELECT id, category_id, title, description, deadline, deadline_time, state FROM goals ORDER BY position, id").use { rs ->
+                st.executeQuery("SELECT id, category_id, title, description, deadline, deadline_time, state, position FROM goals ORDER BY position, id").use { rs ->
                     buildList {
                         while (rs.next()) {
                             val id = rs.getInt("id")
@@ -253,7 +256,7 @@ object EncryptedSecureStore {
                                 deadline = rs.getString("deadline")?.let(java.time.LocalDate::parse),
                                 deadlineTime = rs.getString("deadline_time")?.let(java.time.LocalTime::parse),
                                 state = rs.getInt("state"), tasks = tasks
-                            ), category))
+                            ), category, rs.getInt("position")))
                         }
                     }
                 }
