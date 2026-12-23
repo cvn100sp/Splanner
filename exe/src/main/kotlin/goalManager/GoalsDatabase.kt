@@ -498,6 +498,55 @@ object GoalsDatabase {
         }
     }
 
+
+    /**
+     * Обновляет отметку задачи и состояние цели без полной перезаписи списка целей.
+     * Это сохраняет связанные записи папок задач.
+     */
+    fun updateTaskCompletion(
+        goalId: Int,
+        taskId: Int,
+        completed: Boolean,
+        completedAt: java.time.LocalDateTime?,
+        state: Int,
+        storageType: Int
+    ) {
+        requireStorageType(storageType)
+        connect().use { db ->
+            db.autoCommit = false
+            try {
+                db.prepareStatement(
+                    """
+                    UPDATE tasks
+                    SET completed = ?, completed_at = ?
+                    WHERE goal_id = ? AND id = ?
+                    """.trimIndent()
+                ).use { statement ->
+                    statement.setInt(1, if (completed) 1 else 0)
+                    statement.setString(2, completedAt?.toString())
+                    statement.setInt(3, goalId)
+                    statement.setInt(4, taskId)
+                    require(statement.executeUpdate() == 1) { "Задача не найдена" }
+                }
+                db.prepareStatement(
+                    "UPDATE goals SET state = ? WHERE id = ? AND storage_type = ?"
+                ).use { statement ->
+                    statement.setInt(1, state)
+                    statement.setInt(2, goalId)
+                    statement.setInt(3, storageType)
+                    require(statement.executeUpdate() == 1) { "Цель не найдена" }
+                }
+                db.commit()
+            } catch (error: Exception) {
+                db.rollback()
+                throw error
+            } finally {
+                db.autoCommit = true
+            }
+        }
+        WindowsSearchIndex.sync()
+    }
+
     fun moveTaskToFolder(goalId: Int, taskId: Int, folderId: Int?) {
         connect().use { db ->
             db.autoCommit = false
