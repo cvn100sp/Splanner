@@ -6,6 +6,10 @@ project(windowshello LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
+
 find_package(JNI REQUIRED)
 
 add_library(windowshello SHARED
@@ -18,6 +22,10 @@ target_include_directories(windowshello PRIVATE
 
 target_link_libraries(windowshello PRIVATE
     windowsapp
+    shell32
+    propsys
+    ole32
+    uuid
 )
 
 set_target_properties(windowshello PROPERTIES

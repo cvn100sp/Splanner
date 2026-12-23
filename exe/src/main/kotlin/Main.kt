@@ -19,6 +19,7 @@ import java.io.File
 
 var notificationOpenHandler: ((Int, Int?) -> Unit)? = null
 private var pendingUriTarget: SplannerUriTarget? = null
+private var pendingJumpListAction: String? = null
 
 var sandboxDir = File(
     System.getProperty("user.home"),
@@ -84,6 +85,9 @@ fun main(args: Array<String>) = application {
     notifySend.startScheduler()
 
     pendingUriTarget = args.firstNotNullOfOrNull(SplannerUriHandler::parse)
+    pendingJumpListAction = args.firstOrNull {
+        it.startsWith("--splanner-action=")
+    }?.substringAfter("=")
 
     if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
         WindowsUriHandler.register()
@@ -111,6 +115,21 @@ fun main(args: Array<String>) = application {
 
 @Composable
 private fun AppNavHost(navController: NavHostController) {
+    // Register the static Windows task list when the desktop UI is initialized.
+    LaunchedEffect(Unit) {
+        if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+            val result = runCatching {
+                WindowsHelloManager.registerJumpList()
+            }.getOrElse { error ->
+                println("Jump List registration failed: ${error.message}")
+                -1
+            }
+            if (result != 0) {
+                println("Jump List registration returned HRESULT/status: 0x${result.toUInt().toString(16)}")
+            }
+        }
+    }
+
     // goalsRefreshKey is the central invalidation signal for goal-list changes.
     // Keep the snapshot in sync even when the mutation came from another screen
     // or a notification action.
@@ -141,6 +160,27 @@ private fun AppNavHost(navController: NavHostController) {
                 is SplannerUriTarget.Goal -> openGoalFromNotification(target.goalId)
                 is SplannerUriTarget.Task ->
                     openTaskFromNotification(target.goalId, target.taskId)
+            }
+        }
+
+        pendingJumpListAction?.let { action ->
+            pendingJumpListAction = null
+            val destination = when (action) {
+                "create-goal", "main" -> Routes.MAIN
+                "calendar" -> Routes.CALENDARVIEW
+                "reports" -> Routes.REPORTS
+                "settings" -> Routes.SETTINGS
+                else -> null
+            }
+            if (destination != null) {
+                navController.navigate(destination) {
+                    popUpTo(Routes.STARTUP) { inclusive = true }
+                    launchSingleTop = true
+                }
+                if (action == "create-goal") {
+                    currentSelection = 1
+                    showAddGoalDialog = true
+                }
             }
         }
     }
