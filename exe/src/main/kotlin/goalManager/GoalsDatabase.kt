@@ -249,6 +249,30 @@ object GoalsDatabase {
         connect().use { db ->
             db.autoCommit = false
             try {
+                // Сохраняем определения папок до пересоздания целей:
+                // в старых базах task_folders может быть связан с goals через CASCADE.
+                val preservedTaskFolders = db.prepareStatement(
+                    """
+                    SELECT tf.id, tf.goal_id, tf.name
+                    FROM task_folders tf
+                    INNER JOIN goals g ON g.id = tf.goal_id
+                    WHERE g.storage_type = ?
+                    """.trimIndent()
+                ).use { statement ->
+                    statement.setInt(1, storageType)
+                    statement.executeQuery().use { result ->
+                        buildList {
+                            while (result.next()) {
+                                add(Triple(
+                                    result.getInt("id"),
+                                    result.getInt("goal_id"),
+                                    result.getString("name")
+                                ))
+                            }
+                        }
+                    }
+                }
+
                 db.prepareStatement(
                     "DELETE FROM goals WHERE storage_type = ?"
                 ).use { statement ->
@@ -258,6 +282,23 @@ object GoalsDatabase {
 
                 goals.forEachIndexed { index, goal ->
                     insertGoal(db, goal, storageType, index)
+                }
+
+                db.prepareStatement(
+                    """
+                    INSERT OR REPLACE INTO task_folders(id, goal_id, name)
+                    VALUES (?, ?, ?)
+                    """.trimIndent()
+                ).use { statement ->
+                    preservedTaskFolders
+                        .filter { folder -> goals.any { it.id == folder.second } }
+                        .forEach { (folderId, goalId, folderName) ->
+                            statement.setInt(1, folderId)
+                            statement.setInt(2, goalId)
+                            statement.setString(3, folderName)
+                            statement.addBatch()
+                        }
+                    statement.executeBatch()
                 }
 
                 db.commit()
