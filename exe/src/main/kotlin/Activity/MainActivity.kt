@@ -33,13 +33,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,8 +53,6 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
@@ -109,6 +106,83 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import kotlin.Boolean
+import kotlin.Int
+import kotlin.OptIn
+import kotlin.String
+import kotlin.Unit
+import kotlin.apply
+import kotlin.collections.all
+import kotlin.collections.any
+import kotlin.collections.chunked
+import kotlin.collections.count
+import kotlin.collections.emptyList
+import kotlin.collections.filter
+import kotlin.collections.filterNot
+import kotlin.collections.find
+import kotlin.collections.firstOrNull
+import kotlin.collections.forEach
+import kotlin.collections.getOrNull
+import kotlin.collections.indexOfFirst
+import kotlin.collections.isEmpty
+import kotlin.collections.isNotEmpty
+import kotlin.collections.lastIndex
+import kotlin.collections.listOf
+import kotlin.collections.map
+import kotlin.collections.maxOfOrNull
+import kotlin.collections.minus
+import kotlin.collections.none
+import kotlin.collections.plus
+import kotlin.collections.reversed
+import kotlin.collections.sortedBy
+import kotlin.collections.sortedWith
+import kotlin.collections.toMutableList
+import kotlin.compareTo
+import kotlin.invoke
+import kotlin.let
+import kotlin.map
+import kotlin.onFailure
+import kotlin.onSuccess
+import kotlin.plus
+import kotlin.run
+import kotlin.runCatching
+import kotlin.sequences.all
+import kotlin.sequences.any
+import kotlin.sequences.count
+import kotlin.sequences.filter
+import kotlin.sequences.filterNot
+import kotlin.sequences.find
+import kotlin.sequences.indexOfFirst
+import kotlin.sequences.map
+import kotlin.sequences.maxOfOrNull
+import kotlin.sequences.minus
+import kotlin.sequences.plus
+import kotlin.sequences.toMutableList
+import kotlin.text.all
+import kotlin.text.any
+import kotlin.text.compareTo
+import kotlin.text.contains
+import kotlin.text.count
+import kotlin.text.filter
+import kotlin.text.filterNot
+import kotlin.text.find
+import kotlin.text.format
+import kotlin.text.get
+import kotlin.text.getOrNull
+import kotlin.text.ifBlank
+import kotlin.text.indexOfFirst
+import kotlin.text.isBlank
+import kotlin.text.isEmpty
+import kotlin.text.isNotBlank
+import kotlin.text.isNotEmpty
+import kotlin.text.lastIndex
+import kotlin.text.lowercase
+import kotlin.text.map
+import kotlin.text.maxOfOrNull
+import kotlin.text.orEmpty
+import kotlin.text.toMutableList
+import kotlin.text.trim
+import kotlin.to
 
 private var currentTaskWindow: Goal? by mutableStateOf(null)
 var currentSelection by mutableStateOf(1)
@@ -553,163 +627,6 @@ fun MainScreen(
 }
 
 
-
-@Composable
-private fun SpringBoardFolderWindow(
-    title: String,
-    onDismiss: () -> Unit,
-    content: @Composable () -> Unit
-) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            modifier = Modifier
-                .widthIn(min = 420.dp, max = 760.dp)
-                .heightIn(min = 280.dp, max = 660.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 20.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onDismiss) { Text("Закрыть") }
-                }
-                HorizontalDivider()
-                content()
-            }
-        }
-    }
-}
-
-@Composable
-private fun SpringBoardFolderTile(
-    name: String,
-    itemCount: Int,
-    onOpen: () -> Unit,
-    onRename: () -> Unit,
-    onDelete: () -> Unit
-) {
-    var menuExpanded by remember(name) { mutableStateOf(false) }
-
-    Column(
-        modifier = Modifier
-            .width(140.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
-            .clickable(onClick = onOpen)
-            .padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(68.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Folder,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Действия с папкой")
-                }
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Переименовать") },
-                        onClick = {
-                            menuExpanded = false
-                            onRename()
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Удалить папку") },
-                        onClick = {
-                            menuExpanded = false
-                            onDelete()
-                        }
-                    )
-                }
-            }
-        }
-        Text(
-            text = name,
-            style = MaterialTheme.typography.titleSmall,
-            maxLines = 1
-        )
-        Text(
-            text = "$itemCount элементов",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun FolderAssignmentMenu(
-    currentFolderId: Int?,
-    folders: List<Pair<Int, String>>,
-    onMove: (Int?) -> Unit
-) {
-    var expanded by remember(currentFolderId) { mutableStateOf(false) }
-
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(
-                imageVector = Icons.Default.MoreVert,
-                contentDescription = "Переместить в папку"
-            )
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            DropdownMenuItem(
-                text = { Text("Без папки") },
-                onClick = {
-                    expanded = false
-                    onMove(null)
-                }
-            )
-            folders.forEach { (id, name) ->
-                DropdownMenuItem(
-                    text = { Text(name) },
-                    onClick = {
-                        expanded = false
-                        onMove(id)
-                    }
-                )
-            }
-        }
-    }
-}
-
 @Composable
 fun selection_tasks(
     mode: Int,
@@ -948,7 +865,7 @@ fun selection_tasks(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             folderRow.forEach { folder ->
-                                SpringBoardFolderTile(
+                                UX.SpringBoardFolderTile(
                                     name = folder.name,
                                     itemCount = visibleGoals.count { it.folderId == folder.id },
                                     onOpen = { openedGoalFolderId = folder.id },
@@ -1075,7 +992,7 @@ fun selection_tasks(
                 }
 
                 if (mode == 1 && goalFolders.isNotEmpty()) {
-                    FolderAssignmentMenu(
+                    UX.FolderAssignmentMenu(
                         currentFolderId = goal.folderId,
                         folders = folderChoices,
                         onMove = { folderId ->
@@ -1152,7 +1069,7 @@ fun selection_tasks(
         goalFolders.firstOrNull { it.id == id }
     }
     if (openedGoalFolder != null) {
-        SpringBoardFolderWindow(
+        UX.SpringBoardFolderWindow(
             title = openedGoalFolder.name,
             onDismiss = { openedGoalFolderId = null }
         ) {
@@ -1197,7 +1114,7 @@ fun selection_tasks(
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 2
                                     )
-                                    FolderAssignmentMenu(
+                                    UX.FolderAssignmentMenu(
                                         currentFolderId = folderGoal.folderId,
                                         folders = folderChoices,
                                         onMove = { folderId ->
@@ -1361,7 +1278,7 @@ fun selected_task_foreground_window(
         taskFolders.firstOrNull { it.id == id }
     }
     if (openedTaskFolder != null && !isEditing) {
-        SpringBoardFolderWindow(
+        UX.SpringBoardFolderWindow(
             title = openedTaskFolder.name,
             onDismiss = { openedTaskFolderId = null }
         ) {
@@ -1403,7 +1320,7 @@ fun selected_task_foreground_window(
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 2
                                     )
-                                    FolderAssignmentMenu(
+                                    UX.FolderAssignmentMenu(
                                         currentFolderId = folderTask.folderId,
                                         folders = taskFolderChoices,
                                         onMove = { folderId ->
@@ -1935,7 +1852,7 @@ fun selected_task_foreground_window(
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     folderRow.forEach { folder ->
-                                        SpringBoardFolderTile(
+                                        UX.SpringBoardFolderTile(
                                             name = folder.name,
                                             itemCount = goal.tasks.count { it.folderId == folder.id },
                                             onOpen = { openedTaskFolderId = folder.id },
@@ -2095,7 +2012,7 @@ fun selected_task_foreground_window(
                             )
 
                             if (currentTaskWindowMode == 1 && !isEditing && taskFolders.isNotEmpty()) {
-                                FolderAssignmentMenu(
+                                UX.FolderAssignmentMenu(
                                     currentFolderId = task.folderId,
                                     folders = taskFolderChoices,
                                     onMove = { folderId ->
