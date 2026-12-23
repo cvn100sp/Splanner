@@ -1407,14 +1407,24 @@ fun selected_task_foreground_window(
                                         currentFolderId = folderTask.folderId,
                                         folders = taskFolderChoices,
                                         onMove = { folderId ->
-                                            updateGoal(
-                                                goal.copy(
+                                            runCatching {
+                                                GoalsDatabase.moveTaskToFolder(
+                                                    initialGoal.id,
+                                                    folderTask.id,
+                                                    folderId
+                                                )
+                                            }.onSuccess {
+                                                val updatedGoal = goal.copy(
                                                     tasks = goal.tasks.map {
                                                         if (it.id == folderTask.id) it.copy(folderId = folderId) else it
                                                     }
                                                 )
-                                            )
-                                            goalsRefreshKey++
+                                                editedGoal = updatedGoal
+                                                currentTaskWindow = updatedGoal
+                                                goalsRefreshKey++
+                                            }.onFailure {
+                                                showMessage(it.message ?: "Не удалось переместить задачу")
+                                            }
                                         }
                                     )
                                 }
@@ -2089,14 +2099,24 @@ fun selected_task_foreground_window(
                                     currentFolderId = task.folderId,
                                     folders = taskFolderChoices,
                                     onMove = { folderId ->
-                                        updateGoal(
-                                            goal.copy(
+                                        runCatching {
+                                            GoalsDatabase.moveTaskToFolder(
+                                                initialGoal.id,
+                                                task.id,
+                                                folderId
+                                            )
+                                        }.onSuccess {
+                                            val updatedGoal = goal.copy(
                                                 tasks = goal.tasks.map {
                                                     if (it.id == task.id) it.copy(folderId = folderId) else it
                                                 }
                                             )
-                                        )
-                                        goalsRefreshKey++
+                                            editedGoal = updatedGoal
+                                            currentTaskWindow = updatedGoal
+                                            goalsRefreshKey++
+                                        }.onFailure {
+                                            showMessage(it.message ?: "Не удалось переместить задачу")
+                                        }
                                     }
                                 )
                             }
