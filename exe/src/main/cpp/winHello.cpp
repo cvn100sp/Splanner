@@ -234,7 +234,7 @@ Java_com_windows_splanner_WindowsHelloManager_registerJumpListNative(
         }
     } while (false);
 
-    if (listStarted && destinationList) {
+    if (listStarted && destinationList.Get() != nullptr) {
         destinationList->AbortList();
     }
 
