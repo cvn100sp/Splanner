@@ -454,7 +454,10 @@ fun ReportsScreen(
                         }
                     } else {
                         items(sortedGoals, key = { it.id }) { goal ->
-                            GoalReportItem(goal)
+                            val visibleDeadlineTasks = goal.tasks.withIndex().filter {
+                                isDateInSelectedPeriod(it.value.deadline)
+                            }
+                            GoalReportItem(goal, visibleDeadlineTasks)
                         }
                     }
                 }
@@ -1171,11 +1174,13 @@ private fun TaskReportStatus(
 }
 
 @Composable
-private fun GoalReportItem(goal: Goal) {
+private fun GoalReportItem(
+    goal: Goal,
+    deadlineTasks: List<IndexedValue<GoalTask>>
+) {
     val completedTasks = goal.tasks.count { it.completed }
-    // В отчёте показываем только этапы, для которых задан срок.
-    // Процент выполнения при этом рассчитывается по всем задачам цели.
-    val deadlineTasks = goal.tasks.withIndex().filter { it.value.deadline != null }
+    // Процент выполнения рассчитывается по всем задачам цели,
+    // а список этапов ограничен сроками выбранного отчётного периода.
     val currentTaskIndex = goal.tasks.indexOfFirst { !it.completed }
     val now = LocalDateTime.now()
     val warningDays = SettingsProvider.getProperty("cyan_int") ?: 3
@@ -1250,7 +1255,7 @@ private fun GoalReportItem(goal: Goal) {
                     if (goal.tasks.isEmpty()) {
                         "Для цели пока не добавлены этапы."
                     } else {
-                        "У этапов этой цели не заданы сроки выполнения."
+                        "Нет этапов со сроком выполнения в выбранном периоде."
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
