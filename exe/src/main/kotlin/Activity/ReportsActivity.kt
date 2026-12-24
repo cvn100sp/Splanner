@@ -129,39 +129,52 @@ fun ReportsScreen(
         mutableStateOf(false)
     }
 
-    // Левая часть сохраняет прежнюю логику: список целей, находящихся в работе.
+    // Обычные цели загружаются целиком, включая цели, размещённые в папках
+    // (folderId не должен влиять на включение цели в отчёт).
+    // Список активных целей используется для прогресса и карточек отчёта,
+    // а аналитика статусов должна учитывать все состояния.
     val activeGoals = remember(allGoals) {
-        allGoals.filter {
-            it.state == GoalState.IN_PROGRESS
-        }
+        allGoals.filter { it.state == GoalState.IN_PROGRESS }
     }
 
     val today = LocalDate.now()
 
-    // Фильтр периода оставлен совместимым с прежним экраном:
-    // учитываются дедлайны целей в выбранном диапазоне до сегодняшнего дня.
-    fun matchesSelectedPeriod(goal: Goal): Boolean =
-        when (selectedPeriod) {
-            "Последние 7 дней" -> goal.deadline != null &&
-                    !goal.deadline.isBefore(today.minusDays(6)) &&
-                    !goal.deadline.isAfter(today)
+    fun isDateInSelectedPeriod(date: LocalDate?): Boolean {
+        if (date == null) return false
 
-            "Последние 30 дней" -> goal.deadline != null &&
-                    !goal.deadline.isBefore(today.minusDays(29)) &&
-                    !goal.deadline.isAfter(today)
+        return when (selectedPeriod) {
+            "Последние 7 дней" ->
+                !date.isBefore(today.minusDays(6)) && !date.isAfter(today)
 
-            "Последние 90 дней" -> goal.deadline != null &&
-                    !goal.deadline.isBefore(today.minusDays(89)) &&
-                    !goal.deadline.isAfter(today)
+            "Последние 30 дней" ->
+                !date.isBefore(today.minusDays(29)) && !date.isAfter(today)
+
+            "Последние 90 дней" ->
+                !date.isBefore(today.minusDays(89)) && !date.isAfter(today)
 
             else -> true
         }
+    }
 
-    val periodGoals = activeGoals.filter(::matchesSelectedPeriod)
+    // Цель попадает в период, если в него входит срок самой цели
+    // или срок хотя бы одного из её этапов.
+    fun matchesSelectedPeriod(goal: Goal): Boolean =
+        selectedPeriod == "Всё время" ||
+                isDateInSelectedPeriod(goal.deadline) ||
+                goal.tasks.any { isDateInSelectedPeriod(it.deadline) }
 
-    val goals = periodGoals.filter {
+    val periodGoals = allGoals.filter(::matchesSelectedPeriod)
+    val selectedPeriodGoals = periodGoals.filter {
         selectedGoalId == null || it.id == selectedGoalId
     }
+
+    // Основной список и экспорт остаются ограничены активными целями.
+    val goals = selectedPeriodGoals.filter {
+        it.state == GoalState.IN_PROGRESS
+    }
+
+    // Аналитика распределения статусов использует все цели выбранного периода.
+    val analyticsGoals = selectedPeriodGoals
 
     if (exportDialogIsShown) {
         ExportDialog(
@@ -172,11 +185,6 @@ fun ReportsScreen(
             }
         )
     }
-
-    // Правая панель учитывает все цели из основной базы, а не только IN_PROGRESS.
-    // Архив, корзина и защищённые цели хранятся отдельно и сюда не входят.
-    val analyticsGoals = allGoals
-        .filter { selectedGoalId == null || it.id == selectedGoalId }
 
     val totalTasks = goals.sumOf {
         it.tasks.size
@@ -441,8 +449,26 @@ fun ReportsScreen(
                         }
                     }
 
-                    items(sortedGoals) { goal ->
-                        GoalReportItem(goal)
+                    if (sortedGoals.isEmpty()) {
+                        item {
+                            ReportCard(title = "Нет данных для отчёта") {
+                                Text(
+                                    if (selectedGoalId != null) {
+                                        "Для выбранной активной цели нет сроков в этом периоде."
+                                    } else {
+                                        "Нет активных целей со сроками в выбранном периоде."
+                                    },
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    } else {
+                        items(sortedGoals, key = { it.id }) { goal ->
+                            val visibleDeadlineTasks = goal.tasks.withIndex().filter {
+                                isDateInSelectedPeriod(it.value.deadline)
+                            }
+                            GoalReportItem(goal, visibleDeadlineTasks)
+                        }
                     }
                 }
 
@@ -453,7 +479,8 @@ fun ReportsScreen(
                         .background(MaterialTheme.colorScheme.outlineVariant)
                 )
 
-                // Правая половина — сводная аналитика по выбранному периоду и цели.
+                // Аналитика получает все цели выбранного периода,
+                // чтобы диаграмма статусов отражала не только активные цели.
                 AnalyticsPanel(
                     goals = analyticsGoals,
                     selectedPeriod = selectedPeriod,
@@ -1157,8 +1184,13 @@ private fun TaskReportStatus(
 }
 
 @Composable
-private fun GoalReportItem(goal: Goal) {
+private fun GoalReportItem(
+    goal: Goal,
+    deadlineTasks: List<IndexedValue<GoalTask>>
+) {
     val completedTasks = goal.tasks.count { it.completed }
+    // Процент выполнения рассчитывается по всем задачам цели,
+    // а список этапов ограничен сроками выбранного отчётного периода.
     val currentTaskIndex = goal.tasks.indexOfFirst { !it.completed }
     val now = LocalDateTime.now()
     val warningDays = SettingsProvider.getProperty("cyan_int") ?: 3
@@ -1228,16 +1260,22 @@ private fun GoalReportItem(goal: Goal) {
                 modifier = Modifier.padding(vertical = 12.dp)
             )
 
-            if (goal.tasks.isEmpty()) {
+            if (deadlineTasks.isEmpty()) {
                 Text(
-                    "Для цели пока не добавлены этапы",
+                    if (goal.tasks.isEmpty()) {
+                        "Для цели пока не добавлены этапы."
+                    } else {
+                        "Нет этапов со сроком выполнения в выбранном периоде."
+                    },
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    goal.tasks.forEachIndexed { index, task ->
+                    deadlineTasks.forEach { indexedTask ->
+                        val index = indexedTask.index
+                        val task = indexedTask.value
                         val isCurrent = index == currentTaskIndex
                         val taskColor = if (task.completed) {
                             MaterialTheme.colorScheme.onSurfaceVariant
