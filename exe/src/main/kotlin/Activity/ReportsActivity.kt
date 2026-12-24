@@ -129,7 +129,10 @@ fun ReportsScreen(
         mutableStateOf(false)
     }
 
-    // Отчёт строится только по целям со статусом «Активна».
+    // Обычные цели загружаются целиком, включая цели, размещённые в папках
+    // (folderId не должен влиять на включение цели в отчёт).
+    // Список активных целей используется для прогресса и карточек отчёта,
+    // а аналитика статусов должна учитывать все состояния.
     val activeGoals = remember(allGoals) {
         allGoals.filter { it.state == GoalState.IN_PROGRESS }
     }
@@ -160,11 +163,18 @@ fun ReportsScreen(
                 isDateInSelectedPeriod(goal.deadline) ||
                 goal.tasks.any { isDateInSelectedPeriod(it.deadline) }
 
-    val periodGoals = activeGoals.filter(::matchesSelectedPeriod)
-
-    val goals = periodGoals.filter {
+    val periodGoals = allGoals.filter(::matchesSelectedPeriod)
+    val selectedPeriodGoals = periodGoals.filter {
         selectedGoalId == null || it.id == selectedGoalId
     }
+
+    // Основной список и экспорт остаются ограничены активными целями.
+    val goals = selectedPeriodGoals.filter {
+        it.state == GoalState.IN_PROGRESS
+    }
+
+    // Аналитика распределения статусов использует все цели выбранного периода.
+    val analyticsGoals = selectedPeriodGoals
 
     if (exportDialogIsShown) {
         ExportDialog(
@@ -469,10 +479,10 @@ fun ReportsScreen(
                         .background(MaterialTheme.colorScheme.outlineVariant)
                 )
 
-                // Правая половина использует тот же набор активных целей,
-                // что и список, прогресс и экспорт слева.
+                // Аналитика получает все цели выбранного периода,
+                // чтобы диаграмма статусов отражала не только активные цели.
                 AnalyticsPanel(
-                    goals = goals,
+                    goals = analyticsGoals,
                     selectedPeriod = selectedPeriod,
                     modifier = Modifier
                         .weight(1f)
