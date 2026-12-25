@@ -802,7 +802,9 @@ fun secure_task_foreground_window(
                                     } else {
                                         TextDecoration.None
                                     },
-                                    color = if (task.completed) {
+                                    color = if (SettingsProvider.wallpaperTheme == 4) {
+                                        Color(0xFFFFF8F0)
+                                    } else if (task.completed) {
                                         if (SettingsProvider.wallpaperTheme == 3) wallpaperTextColor else wallpaperTextColor.copy(alpha = 0.9f)
                                     } else {
                                         wallpaperTextColor
@@ -880,7 +882,13 @@ fun secure_task_foreground_window(
                                     Text(
                                         text = task.description,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = if (SettingsProvider.wallpaperTheme == 3) wallpaperTextColor else wallpaperTextColor.copy(alpha = 0.9f)
+                                        color = if (SettingsProvider.wallpaperTheme == 4) {
+                                    Color(0xFFFFF8F0)
+                                } else if (SettingsProvider.wallpaperTheme == 3) {
+                                    wallpaperTextColor
+                                } else {
+                                    wallpaperTextColor.copy(alpha = 0.9f)
+                                }
                                     )
                                 }
 
