@@ -2,6 +2,7 @@
 package com.windows.splanner
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -30,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,6 +45,8 @@ fun SettingsScreen(onBack: () -> Unit) {
             SettingsProvider.getProperty("wallpaper") ?: 1
         )
     }
+
+    val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
 
     var notifications by remember {
         mutableStateOf(
@@ -119,7 +124,16 @@ fun SettingsScreen(onBack: () -> Unit) {
                 modifier = Modifier.weight(1f)
             )
 
-            TextButton(onClick = onBack) {
+            TextButton(
+                onClick = onBack,
+                modifier = Modifier.background(
+                    wallpaperButtonStyle.containerColor,
+                    RoundedCornerShape(50)
+                ),
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = wallpaperButtonStyle.contentColor
+                )
+            ) {
                 Text("Назад")
             }
         }
