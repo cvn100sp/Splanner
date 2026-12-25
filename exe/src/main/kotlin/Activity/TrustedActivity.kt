@@ -80,6 +80,7 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
         val wallpaper = SettingsProvider.wallpaperTheme
+        val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
         val wallpaperPath = when (wallpaper) {
             2 -> "/drawable/theme_2.jpeg"
             3 -> "/drawable/theme_3.jpeg"
@@ -98,9 +99,10 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
             ) {
                 UX.transparentButtonWithImage(
                     "Назад",
-                    MaterialTheme.colorScheme.onSurface,
+                    wallpaperButtonStyle.contentColor,
                     Icons.Default.ArrowBackIosNew,
-                    closeVault
+                    containerColor = wallpaperButtonStyle.containerColor,
+                    onClick = closeVault
                 )
 
                 Text(
@@ -155,8 +157,9 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
 		){
 	                UX.transparentButtonWithImage(
 	                    "Добавить категорию",
-	                    MaterialTheme.colorScheme.onSurface,
-	                    Icons.Default.AddCard
+	                    wallpaperButtonStyle.contentColor,
+	                    Icons.Default.AddCard,
+	                    containerColor = wallpaperButtonStyle.containerColor
 	                ) {
 	                    categoryName = ""
 	                    showCategoryDialog = true
