@@ -504,6 +504,7 @@ fun ReportsScreen(
                 AnalyticsPanel(
                     goals = analyticsGoals,
                     selectedPeriod = selectedPeriod,
+                    wallpaperTextColor = wallpaperTextColor,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -657,6 +658,7 @@ private fun CompletionBarChart(
 private fun AnalyticsPanel(
     goals: List<Goal>,
     selectedPeriod: String,
+    wallpaperTextColor: Color,
     modifier: Modifier = Modifier
 ) {
     val statistics = calculateStatistics(goals)
