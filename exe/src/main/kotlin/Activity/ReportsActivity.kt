@@ -198,7 +198,7 @@ fun ReportsScreen(
         if (totalTasks == 0) 0f
         else completedTasks.toFloat() / totalTasks
 
-    val wallpaper = SettingsProvider.getProperty("wallpaper")
+    val wallpaper = SettingsProvider.wallpaperTheme
 
     val wallpaperPath = when (wallpaper) {
         2 -> "/drawable/theme_2.jpeg"
@@ -285,7 +285,7 @@ fun ReportsScreen(
 
                 UX.transparentButtonWithImage(
                     text="Экспорт",
-                    textColor= Color.Black,
+                    textColor= MaterialTheme.colorScheme.onSurface,
                     icon=Icons.Default.Download,
                     onClick={
                         exportDialogIsShown = true
