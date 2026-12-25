@@ -8,6 +8,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.navigation.NavHostController
@@ -18,7 +20,9 @@ import com.sun.jna.Native
 import com.sun.jna.Pointer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
 import java.io.File
+import javax.imageio.ImageIO
 
 var notificationOpenHandler: ((Int, Int?) -> Unit)? = null
 private var pendingUriTarget: SplannerUriTarget? = null
@@ -38,6 +42,36 @@ private object Routes {
     const val CALENDARVIEW = "calendar"
 }
 private var hwnd: Long = 0L
+
+private fun loadWindowIcon(): BitmapPainter? {
+    val stream = object {}.javaClass.getResourceAsStream("/mipmap/ic_launcher.ico")
+        ?: return null
+    return runCatching {
+        val bytes = stream.use { it.readBytes() }
+        fun uint16(offset: Int) =
+            (bytes[offset].toInt() and 0xFF) or
+                ((bytes[offset + 1].toInt() and 0xFF) shl 8)
+        fun uint32(offset: Int) =
+            uint16(offset) or (uint16(offset + 2) shl 16)
+
+        require(uint16(0) == 0 && uint16(2) == 1) { "Invalid ICO file" }
+        val count = uint16(4)
+        val images = (0 until count).mapNotNull { index ->
+            val entry = 6 + index * 16
+            val size = uint32(entry + 8)
+            val offset = uint32(entry + 12)
+            if (size <= 0 || offset < 0 || offset + size > bytes.size) {
+                null
+            } else {
+                val image = ImageIO.read(ByteArrayInputStream(bytes, offset, size))
+                image?.let { (it.width * it.height) to it }
+            }
+        }
+        val image = images.maxByOrNull { it.first }?.second
+            ?: error("ICO contains no PNG-compatible image")
+        BitmapPainter(image.toComposeImageBitmap())
+    }.getOrNull()
+}
 
 fun shareTaskWithWindows(goal: Goal, task: GoalTask) {
     if (hwnd == 0L) {
@@ -101,7 +135,8 @@ fun main(args: Array<String>) = application {
             notifySend.shutdown()
             exitApplication()
         },
-        title = "Splanner"
+        title = "Splanner",
+        icon = remember { loadWindowIcon() }
     ) {
         val theme = SettingsProvider.wallpaperTheme
         val colorScheme = when (theme) {
