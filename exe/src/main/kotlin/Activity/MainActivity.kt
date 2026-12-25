@@ -59,6 +59,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -873,11 +874,21 @@ fun selection_tasks(
                             color = mainWallpaperTextColor(SettingsProvider.wallpaperTheme)
                         )
                         Spacer(Modifier.weight(1f))
-                        OutlinedButton(onClick = {
-                            editingGoalFolderId = null
-                            goalFolderName = ""
-                            showGoalFolderDialog = true
-                        }) {
+                        OutlinedButton(
+                            onClick = {
+                                editingGoalFolderId = null
+                                goalFolderName = ""
+                                showGoalFolderDialog = true
+                            },
+                            colors = if (SettingsProvider.wallpaperTheme == 4) {
+                                ButtonDefaults.outlinedButtonColors(
+                                    containerColor = Color(0xFF29256E),
+                                    contentColor = Color(0xFFFFF8F0)
+                                )
+                            } else {
+                                ButtonDefaults.outlinedButtonColors()
+                            }
+                        ) {
                             Text("+ Новая папка")
                         }
                     }
@@ -1942,11 +1953,21 @@ fun selected_task_foreground_window(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Spacer(Modifier.weight(1f))
-                                OutlinedButton(onClick = {
-                                    editingTaskFolderId = null
-                                    taskFolderName = ""
-                                    showTaskFolderDialog = true
-                                }) {
+                                OutlinedButton(
+                                    onClick = {
+                                        editingTaskFolderId = null
+                                        taskFolderName = ""
+                                        showTaskFolderDialog = true
+                                    },
+                                    colors = if (SettingsProvider.wallpaperTheme == 4) {
+                                        ButtonDefaults.outlinedButtonColors(
+                                            containerColor = Color(0xFF29256E),
+                                            contentColor = Color(0xFFFFF8F0)
+                                        )
+                                    } else {
+                                        ButtonDefaults.outlinedButtonColors()
+                                    }
+                                ) {
                                     Text("+ Новая папка")
                                 }
                             }
