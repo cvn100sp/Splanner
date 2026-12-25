@@ -192,7 +192,7 @@ var currentSelection by mutableStateOf(1)
 private var currentTaskWindowMode by mutableStateOf(1)
 var notificationTaskToEditId by mutableStateOf<Int?>(null)
 
-private var appMessage: ((String) -> Unit)? = null
+internal var appMessage: ((String) -> Unit)? = null
 
 private fun mainWallpaperTextColor(theme: Int): Color = when (theme) {
     1 -> Color(0xFFF7F4FF) // светлый текст на тёмных фиолетовых обоях
