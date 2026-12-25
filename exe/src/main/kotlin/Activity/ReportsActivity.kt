@@ -988,7 +988,11 @@ private fun AnalyticsPanel(
                     "История выполнения учитывает дату и время последней отметки задачи. " +
                             "При снятии отметки дата выполнения очищается.",
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (SettingsProvider.wallpaperTheme == 4) {
+                        Color(0xFFF4F0FF)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     modifier = Modifier.padding(horizontal = 6.dp)
                 )
             }
