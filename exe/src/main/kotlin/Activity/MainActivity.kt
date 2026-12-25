@@ -288,6 +288,7 @@ fun MainScreen(
     }
 
     val wallpaper = SettingsProvider.wallpaperTheme
+    val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
 
     val wallpaperPath = when (wallpaper) {
         2 -> "/drawable/theme_2.jpeg"
@@ -328,8 +329,9 @@ fun MainScreen(
                 ) {
                     UX.transparentButtonWithImage(
                         "Назад",
-                        MaterialTheme.colorScheme.onSurface,
-                        Icons.Default.ArrowBackIosNew
+                        wallpaperButtonStyle.contentColor,
+                        Icons.Default.ArrowBackIosNew,
+                        containerColor = wallpaperButtonStyle.containerColor
                     ) {
                         onBack()
                     }
