@@ -200,14 +200,14 @@ private fun AppNavHost(navController: NavHostController) {
             MaterialTheme(colorScheme = lightColorScheme()) {
                 StartupScreen(
                     onContinue = {
-                    navController.navigate(Routes.MAIN)
-                },
-                onReports = {
-                    navController.navigate(Routes.REPORTS)
-                },
-                onSettings = {
-                    navController.navigate(Routes.SETTINGS)
-                },
+                        navController.navigate(Routes.MAIN)
+                    },
+                    onReports = {
+                        navController.navigate(Routes.REPORTS)
+                    },
+                    onSettings = {
+                        navController.navigate(Routes.SETTINGS)
+                    },
                     onCalendarView = {
                         navController.navigate(Routes.CALENDARVIEW)
                     }
