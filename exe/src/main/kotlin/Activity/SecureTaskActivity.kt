@@ -45,6 +45,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -124,6 +126,15 @@ fun secure_task_foreground_window(
         .find { it.first == goal.state }
         ?.second ?: "Неизвестно"
 
+    val wallpaperTextColor = when (SettingsProvider.wallpaperTheme) {
+        1 -> Color(0xFFF7F4FF)
+        2 -> Color(0xFF59300F)
+        3 -> Color(0xFF38234F)
+        4 -> Color(0xFF29256E)
+        else -> Color(0xFF29256E)
+    }
+
+    CompositionLocalProvider(LocalContentColor provides wallpaperTextColor) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -750,9 +761,9 @@ fun secure_task_foreground_window(
                                         TextDecoration.None
                                     },
                                     color = if (task.completed) {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                        wallpaperTextColor.copy(alpha = 0.78f)
                                     } else {
-                                        MaterialTheme.colorScheme.onSurface
+                                        wallpaperTextColor
                                     }
                                 )
                             }
@@ -1104,6 +1115,7 @@ fun secure_task_foreground_window(
                 Text("Сохранить изменения")
             }
         }
+    }
     }
 }
 
