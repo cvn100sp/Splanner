@@ -357,6 +357,9 @@ fun secure_task_foreground_window(
 
             Spacer(Modifier.weight(1f))
 
+            CompositionLocalProvider(
+                LocalContentColor provides if (SettingsProvider.wallpaperTheme == 4) Color(0xFFFFF8F0) else wallpaperTextColor
+            ) {
             Column {
                 Text(
                     text = "Срок выполнения",
@@ -474,6 +477,7 @@ fun secure_task_foreground_window(
                         }
                     )
                 }
+            }
             }
             if (showExitDialog) {
                 ExitEditingDialog(
