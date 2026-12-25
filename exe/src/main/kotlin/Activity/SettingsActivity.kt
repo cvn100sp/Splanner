@@ -1,4 +1,4 @@
-
+ 
 package com.windows.splanner
 
 import androidx.compose.foundation.Image
@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -47,6 +48,13 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 
     val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
+    val wallpaperTextColor = when (wallpaper) {
+        1 -> Color(0xFFF7F4FF)
+        2 -> Color(0xFF59300F)
+        3 -> Color(0xFF38234F)
+        4 -> Color(0xFF29256E)
+        else -> Color(0xFF29256E)
+    }
 
     var notifications by remember {
         mutableStateOf(
@@ -121,6 +129,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             Text(
                 text = "Настройки",
                 fontSize = 26.sp,
+                color = wallpaperTextColor,
                 modifier = Modifier.weight(1f)
             )
 
