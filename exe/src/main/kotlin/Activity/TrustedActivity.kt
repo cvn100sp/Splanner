@@ -1,5 +1,13 @@
 package com.windows.splanner
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 
@@ -263,134 +271,160 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                     )
                 }
 
-                if (selectedEntry != null) {
-                    val entry = selectedEntry!!
-                    secure_task_foreground_window(
-                        initialGoal = entry.goal,
-                        categoryId = entry.categoryId,
-                        onBack = {
-                            selectedEntry = null
-                            refreshKey++
-                        },
-                        onSaved = {
-                            refreshKey++
+                AnimatedContent(
+                    targetState = selectedEntry,
+                    transitionSpec = {
+                        if (targetState != null) {
+                            (
+                                slideInHorizontally(
+                                    initialOffsetX = { it / 4 },
+                                    animationSpec = tween(350)
+                                ) + fadeIn(animationSpec = tween(350))
+                            ) togetherWith fadeOut(animationSpec = tween(200))
+                        } else {
+                            (
+                                slideInHorizontally(
+                                    initialOffsetX = { -it / 4 },
+                                    animationSpec = tween(350)
+                                ) + fadeIn(animationSpec = tween(350))
+                            ) togetherWith (
+                                slideOutHorizontally(
+                                    targetOffsetX = { it / 4 },
+                                    animationSpec = tween(250)
+                                ) + fadeOut(animationSpec = tween(250))
+                            )
                         }
-                    )
-                } else if (visibleEntries.isEmpty()) {
-                    Box(
-                        Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            if (searchQuery.isBlank())
-                                "В этой категории пока нет целей"
-                            else "Ничего не найдено",
-                            color = wallpaperTextColor
+                    },
+                    label = "TrustedGoalScreenAnimation"
+                ) { entry ->
+                    if (entry != null) {
+                        secure_task_foreground_window(
+                            initialGoal = entry.goal,
+                            categoryId = entry.categoryId,
+                            onBack = {
+                                selectedEntry = null
+                                refreshKey++
+                            },
+                            onSaved = {
+                                refreshKey++
+                            }
                         )
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            top = 14.dp,
-                            bottom = 20.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        itemsIndexed(visibleEntries, key = { _, entry -> entry.goal.id }) { _, entry ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .animateItem(
-                                        placementSpec = spring(
-                                            stiffness = Spring.StiffnessMediumLow
-                                        )
-                                    ),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(Modifier.weight(1f)) {
-                                    UX.GoalCard(
-                                        goal = entry.goal,
-                                        onClick = {
-                                            selectedEntry = entry
-                                        },
-                                        onStateChange = { newState ->
-                                            if (newState == GoalState.COMPLETED &&
-                                                (entry.goal.tasks.isEmpty() ||
-                                                    entry.goal.tasks.any { !it.completed })
-                                            ) {
-                                                showMessage("Не все задачи выполнены!")
-                                            } else {
-                                                SecureGoalStorage.save(
-                                                    entry.goal.copy(state = newState),
-                                                    entry.categoryId
-                                                )
-                                                refreshKey++
+                    } else if (visibleEntries.isEmpty()) {
+                        Box(
+                            Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                if (searchQuery.isBlank())
+                                    "В этой категории пока нет целей"
+                                else "Ничего не найдено",
+                                color = wallpaperTextColor
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                top = 14.dp,
+                                bottom = 20.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            itemsIndexed(visibleEntries, key = { _, item -> item.goal.id }) { _, item ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .animateItem(
+                                            placementSpec = spring(
+                                                stiffness = Spring.StiffnessMediumLow
+                                            )
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(Modifier.weight(1f)) {
+                                        UX.GoalCard(
+                                            goal = item.goal,
+                                            onClick = {
+                                                selectedEntry = item
+                                            },
+                                            onStateChange = { newState ->
+                                                if (newState == GoalState.COMPLETED &&
+                                                    (item.goal.tasks.isEmpty() ||
+                                                        item.goal.tasks.any { !it.completed })
+                                                ) {
+                                                    showMessage("Не все задачи выполнены!")
+                                                } else {
+                                                    SecureGoalStorage.save(
+                                                        item.goal.copy(state = newState),
+                                                        item.categoryId
+                                                    )
+                                                    refreshKey++
+                                                }
                                             }
-                                        }
-                                    )
-                                }
-                                val currentIndex = reorderedEntries.indexOfFirst {
-                                    it.goal.id == entry.goal.id
-                                }
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    IconButton(
-                                        enabled = searchQuery.isBlank() && currentIndex > 0,
-                                        modifier = Modifier.background(
-                                            wallpaperButtonStyle.containerColor,
-                                            CircleShape
-                                        ),
-                                        onClick = {
-                                            val updated = reorderedEntries.toMutableList()
-                                            val moved = updated.removeAt(currentIndex)
-                                            updated.add(currentIndex - 1, moved)
-                                            reorderedEntries = updated
-                                            SecureGoalStorage.reorder(
-                                                selectedCategoryId,
-                                                updated.map { it.goal.id }
-                                            )
-                                        }
-                                    ) {
-                                        Icon(
-                                            Icons.Default.KeyboardArrowUp,
-                                            contentDescription = "Переместить вверх",
-                                            tint = wallpaperButtonStyle.contentColor
                                         )
                                     }
-                                    IconButton(
-                                        enabled = searchQuery.isBlank() &&
-                                            currentIndex >= 0 &&
-                                            currentIndex < reorderedEntries.lastIndex,
-                                        modifier = Modifier.background(
-                                            wallpaperButtonStyle.containerColor,
-                                            CircleShape
-                                        ),
-                                        onClick = {
-                                            val updated = reorderedEntries.toMutableList()
-                                            val moved = updated.removeAt(currentIndex)
-                                            updated.add(currentIndex + 1, moved)
-                                            reorderedEntries = updated
-                                            SecureGoalStorage.reorder(
-                                                selectedCategoryId,
-                                                updated.map { it.goal.id }
+                                    val currentIndex = reorderedEntries.indexOfFirst {
+                                        it.goal.id == item.goal.id
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        IconButton(
+                                            enabled = searchQuery.isBlank() && currentIndex > 0,
+                                            modifier = Modifier.background(
+                                                wallpaperButtonStyle.containerColor,
+                                                CircleShape
+                                            ),
+                                            onClick = {
+                                                val updated = reorderedEntries.toMutableList()
+                                                val moved = updated.removeAt(currentIndex)
+                                                updated.add(currentIndex - 1, moved)
+                                                reorderedEntries = updated
+                                                SecureGoalStorage.reorder(
+                                                    selectedCategoryId,
+                                                    updated.map { it.goal.id }
+                                                )
+                                            }
+                                        ) {
+                                            Icon(
+                                                Icons.Default.KeyboardArrowUp,
+                                                contentDescription = "Переместить вверх",
+                                                tint = wallpaperButtonStyle.contentColor
                                             )
                                         }
-                                    ) {
-                                        Icon(
-                                            Icons.Default.KeyboardArrowDown,
-                                            contentDescription = "Переместить вниз",
-                                            tint = wallpaperButtonStyle.contentColor
-                                        )
-                                    }
-                                    IconButton(onClick = {
-                                        SecureGoalStorage.delete(entry.goal.id)
-                                        refreshKey++
-                                    }) {
-                                        Icon(
-                                            Icons.Default.Delete,
-                                            contentDescription = "Удалить цель",
-                                            tint = wallpaperTextColor
-                                        )
+                                        IconButton(
+                                            enabled = searchQuery.isBlank() &&
+                                                currentIndex >= 0 &&
+                                                currentIndex < reorderedEntries.lastIndex,
+                                            modifier = Modifier.background(
+                                                wallpaperButtonStyle.containerColor,
+                                                CircleShape
+                                            ),
+                                            onClick = {
+                                                val updated = reorderedEntries.toMutableList()
+                                                val moved = updated.removeAt(currentIndex)
+                                                updated.add(currentIndex + 1, moved)
+                                                reorderedEntries = updated
+                                                SecureGoalStorage.reorder(
+                                                    selectedCategoryId,
+                                                    updated.map { it.goal.id }
+                                                )
+                                            }
+                                        ) {
+                                            Icon(
+                                                Icons.Default.KeyboardArrowDown,
+                                                contentDescription = "Переместить вниз",
+                                                tint = wallpaperButtonStyle.contentColor
+                                            )
+                                        }
+                                        IconButton(onClick = {
+                                            SecureGoalStorage.delete(item.goal.id)
+                                            refreshKey++
+                                        }) {
+                                            Icon(
+                                                Icons.Default.Delete,
+                                                contentDescription = "Удалить цель",
+                                                tint = wallpaperTextColor
+                                            )
+                                        }
                                     }
                                 }
                             }
