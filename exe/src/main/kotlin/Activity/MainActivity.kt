@@ -545,8 +545,9 @@ fun MainScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Icon(
-                                                Icons.Default.Search,
-                                                contentDescription = "Поиск"
+                                                imageVector = Icons.Default.Search,
+                                                contentDescription = "Поиск",
+                                                tint = wallpaperTextColor
                                             )
 
                                             Spacer(Modifier.width(8.dp))
