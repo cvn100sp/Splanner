@@ -158,7 +158,16 @@ fun CalendarActivity(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    IconButton(onClick = { displayedMonth = displayedMonth.minusMonths(1) }) {
+                    IconButton(
+                        onClick = { displayedMonth = displayedMonth.minusMonths(1) },
+                        modifier = Modifier.background(
+                            wallpaperButtonStyle.containerColor,
+                            RoundedCornerShape(50)
+                        ),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = wallpaperButtonStyle.contentColor
+                        )
+                    ) {
                         Icon(Icons.Default.ChevronLeft, contentDescription = "Предыдущий месяц")
                     }
                     Text(
@@ -169,7 +178,16 @@ fun CalendarActivity(
                         color = wallpaperTextColor,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
-                    IconButton(onClick = { displayedMonth = displayedMonth.plusMonths(1) }) {
+                    IconButton(
+                        onClick = { displayedMonth = displayedMonth.plusMonths(1) },
+                        modifier = Modifier.background(
+                            wallpaperButtonStyle.containerColor,
+                            RoundedCornerShape(50)
+                        ),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = wallpaperButtonStyle.contentColor
+                        )
+                    ) {
                         Icon(Icons.Default.ChevronRight, contentDescription = "Следующий месяц")
                     }
                 }
