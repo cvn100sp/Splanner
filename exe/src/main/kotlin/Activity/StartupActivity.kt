@@ -112,7 +112,6 @@ fun StartupScreen(
                         WelcomeAnimation(
                             modifier = Modifier.size(260.dp)
                         )
-                        //Text("Добро пожаловать")
                     }
                 }
 

@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddCard
+import androidx.compose.material.icons.filled.Airplay
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
@@ -148,10 +150,11 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                 }
 
                 Spacer(Modifier.weight(1f))
-                UX.SectionButton(
+
+                UX.transparentButtonWithImage(
                     "Добавить категорию",
-                    MaterialTheme.colorScheme.primary,
-                    false
+                    Color.Black,
+                    Icons.Default.AddCard
                 ) {
                     categoryName = ""
                     showCategoryDialog = true
