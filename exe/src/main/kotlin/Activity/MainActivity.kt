@@ -1492,6 +1492,13 @@ fun selected_task_foreground_window(
         .find { it.first == goal.state }
         ?.second ?: "Неизвестно"
 
+    CompositionLocalProvider(
+        LocalContentColor provides if (SettingsProvider.wallpaperTheme == 4) {
+            Color(0xFFFFF8F0)
+        } else {
+            mainWallpaperTextColor(SettingsProvider.wallpaperTheme)
+        }
+    ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1650,7 +1657,7 @@ fun selected_task_foreground_window(
                 Box {
                     Text(
                         text = stateName,
-                        color = mainWallpaperTextColor(SettingsProvider.wallpaperTheme),
+                        color = if (SettingsProvider.wallpaperTheme == 4) Color(0xFFFFF8F0) else mainWallpaperTextColor(SettingsProvider.wallpaperTheme),
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(
@@ -2281,7 +2288,7 @@ fun selected_task_foreground_window(
                                     } else {
                                         TextDecoration.None
                                     },
-                                    color = mainWallpaperTextColor(SettingsProvider.wallpaperTheme)
+                                    color = if (SettingsProvider.wallpaperTheme == 4) Color(0xFFFFF8F0) else mainWallpaperTextColor(SettingsProvider.wallpaperTheme)
                                         .copy(alpha = if (task.completed) 0.62f else 1f)
                                 )
 
@@ -2367,7 +2374,7 @@ fun selected_task_foreground_window(
                                     Text(
                                         text = task.description,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = mainWallpaperSecondaryTextColor(SettingsProvider.wallpaperTheme)
+                                        color = if (SettingsProvider.wallpaperTheme == 4) Color(0xFFE7DFFF) else mainWallpaperSecondaryTextColor(SettingsProvider.wallpaperTheme)
                                     )
                                 }
 
@@ -2620,7 +2627,7 @@ fun selected_task_foreground_window(
                                 } ?: "Не установлен",
                                 modifier = Modifier.padding(start = 56.dp),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = mainWallpaperSecondaryTextColor(SettingsProvider.wallpaperTheme)
+                                color = if (SettingsProvider.wallpaperTheme == 4) Color(0xFFE7DFFF) else mainWallpaperSecondaryTextColor(SettingsProvider.wallpaperTheme)
                             )
                         }
                     }
@@ -2685,6 +2692,7 @@ fun selected_task_foreground_window(
                 Text("Сохранить изменения")
             }
         }
+    }
     }
 }
 
