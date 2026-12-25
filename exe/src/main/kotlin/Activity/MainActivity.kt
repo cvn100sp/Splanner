@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -650,6 +651,8 @@ fun selection_tasks(
     deadlineFilter: GoalDeadlineFilter,
     searchQuery: String
 ) {
+    val sideButtonStyle = UX.wallpaperButtonStyle(SettingsProvider.wallpaperTheme)
+
     var openedGoalId by remember(mode) {
         mutableStateOf<Int?>(null)
     }
@@ -1030,6 +1033,7 @@ fun selection_tasks(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         IconButton(
+                            modifier = Modifier.background(sideButtonStyle.containerColor, CircleShape),
                             enabled = currentIndex > 0,
                             onClick = {
                                 if (currentIndex > 0) {
@@ -1048,11 +1052,13 @@ fun selection_tasks(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.KeyboardArrowUp,
-                                contentDescription = "Переместить вверх"
+                                contentDescription = "Переместить вверх",
+                                tint = sideButtonStyle.contentColor
                             )
                         }
 
                         IconButton(
+                            modifier = Modifier.background(sideButtonStyle.containerColor, CircleShape),
                             enabled = currentIndex < reorderedGoals.lastIndex,
                             onClick = {
                                 if (currentIndex < reorderedGoals.lastIndex) {
@@ -1071,7 +1077,8 @@ fun selection_tasks(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.KeyboardArrowDown,
-                                contentDescription = "Переместить вниз"
+                                contentDescription = "Переместить вниз",
+                                tint = sideButtonStyle.contentColor
                             )
                         }
                     }
