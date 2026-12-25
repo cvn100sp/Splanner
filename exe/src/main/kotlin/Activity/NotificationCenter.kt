@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
@@ -42,7 +43,15 @@ fun NotificationCenterButton() {
         showCenter = true
     }) {
         Box {
-            Icon(Icons.Default.Notifications, contentDescription = "Центр уведомлений")
+            Icon(
+                Icons.Default.Notifications,
+                contentDescription = "Центр уведомлений",
+                tint = if (SettingsProvider.wallpaperTheme == 4) {
+                    Color.White
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
+            )
             if (unread > 0) {
                 Box(
                     modifier = Modifier.align(Alignment.TopEnd).size(17.dp)
