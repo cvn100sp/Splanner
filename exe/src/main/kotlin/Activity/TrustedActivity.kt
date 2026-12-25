@@ -150,15 +150,18 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                 }
 
                 Spacer(Modifier.weight(1f))
-
-                UX.transparentButtonWithImage(
-                    "Добавить категорию",
-                    Color.Black,
-                    Icons.Default.AddCard
-                ) {
-                    categoryName = ""
-                    showCategoryDialog = true
-                }
+		Box(
+			modifier = Modifier.padding(12.dp)
+		){
+	                UX.transparentButtonWithImage(
+	                    "Добавить категорию",
+	                    Color.Black,
+	                    Icons.Default.AddCard
+	                ) {
+	                    categoryName = ""
+	                    showCategoryDialog = true
+	                }
+		}
             }
 
             Column(
