@@ -1787,7 +1787,17 @@ fun selected_task_foreground_window(
                             showGoalTimePicker = true
                         }
                     },
-                    enabled = goal.deadline != null
+                    enabled = goal.deadline != null,
+                    colors = if (SettingsProvider.wallpaperTheme == 4) {
+                        ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color(0xFF29256E),
+                            contentColor = Color(0xFFFFF8F0),
+                            disabledContainerColor = Color(0x8829266E),
+                            disabledContentColor = Color(0xFFCEC4E8)
+                        )
+                    } else {
+                        ButtonDefaults.outlinedButtonColors()
+                    }
                 ) {
                     Text(
                         "Время: ${goalTime.format(timeFormatter)}"
