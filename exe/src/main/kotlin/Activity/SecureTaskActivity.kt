@@ -129,7 +129,7 @@ fun secure_task_foreground_window(
     val wallpaperTextColor = when (SettingsProvider.wallpaperTheme) {
         1 -> Color(0xFFF7F4FF)
         2 -> Color(0xFF59300F)
-        3 -> Color(0xFF38234F)
+        3 -> Color(0xFF21102B)
         4 -> Color(0xFF29256E)
         else -> Color(0xFF29256E)
     }
@@ -761,7 +761,7 @@ fun secure_task_foreground_window(
                                         TextDecoration.None
                                     },
                                     color = if (task.completed) {
-                                        wallpaperTextColor.copy(alpha = 0.78f)
+                                        if (SettingsProvider.wallpaperTheme == 3) wallpaperTextColor else wallpaperTextColor.copy(alpha = 0.9f)
                                     } else {
                                         wallpaperTextColor
                                     }
@@ -820,7 +820,7 @@ fun secure_task_foreground_window(
                                     Text(
                                         text = task.description,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = wallpaperTextColor.copy(alpha = 0.78f)
+                                        color = if (SettingsProvider.wallpaperTheme == 3) wallpaperTextColor else wallpaperTextColor.copy(alpha = 0.9f)
                                     )
                                 }
 
@@ -1062,7 +1062,7 @@ fun secure_task_foreground_window(
                                 } ?: "Не установлен",
                                 modifier = Modifier.padding(start = 56.dp),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = wallpaperTextColor.copy(alpha = 0.78f)
+                                color = if (SettingsProvider.wallpaperTheme == 3) wallpaperTextColor else wallpaperTextColor.copy(alpha = 0.9f)
                             )
                         }
                     }
