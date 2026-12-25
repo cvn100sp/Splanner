@@ -1,5 +1,8 @@
 package com.windows.splanner
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
@@ -280,7 +283,16 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         itemsIndexed(visibleEntries, key = { _, entry -> entry.goal.id }) { _, entry ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .animateItem(
+                                        placementSpec = spring(
+                                            stiffness = Spring.StiffnessMediumLow
+                                        )
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Box(Modifier.weight(1f)) {
                                     UX.GoalCard(
                                         goal = entry.goal,
