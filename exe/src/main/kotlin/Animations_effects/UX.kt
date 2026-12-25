@@ -259,15 +259,31 @@ object UX {
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = rememberLottiePainter(
-                        composition = composition,
-                        progress = { lottieAnimatable.progress }
-                    ),
-                    contentDescription = "Trusted Folder — Windows Hello",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
+                Surface(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 18.dp, vertical = 30.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    color = Color(0xFFF4F1FA),
+                    contentColor = Color(0xFF211B2E),
+                    tonalElevation = 6.dp,
+                    shadowElevation = 8.dp
+                ) {
+                    Box(
+                        modifier = Modifier.padding(8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = rememberLottiePainter(
+                                composition = composition,
+                                progress = { lottieAnimatable.progress }
+                            ),
+                            contentDescription = "Trusted Folder — Windows Hello",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
+                }
             }
         }
     }
