@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -196,7 +197,16 @@ fun secure_task_foreground_window(
                         originalGoal = editedGoal
                         editedGoal = originalGoal
                         isEditing = true
-                    }
+                    },
+                    colors = if (SettingsProvider.wallpaperTheme == 4) {
+                        ButtonDefaults.textButtonColors(
+                            containerColor = Color(0xFF29256E),
+                            contentColor = Color(0xFFFFF8F0)
+                        )
+                    } else {
+                        ButtonDefaults.textButtonColors()
+                    },
+                    shape = RoundedCornerShape(22.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.EditNote,
@@ -217,7 +227,16 @@ fun secure_task_foreground_window(
                     } else {
                         onBack()
                     }
-                }
+                },
+                colors = if (SettingsProvider.wallpaperTheme == 4) {
+                    ButtonDefaults.textButtonColors(
+                        containerColor = Color(0xFF29256E),
+                        contentColor = Color(0xFFFFF8F0)
+                    )
+                } else {
+                    ButtonDefaults.textButtonColors()
+                },
+                shape = RoundedCornerShape(22.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.ArrowBackIosNew,
