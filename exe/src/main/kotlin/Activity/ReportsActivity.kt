@@ -45,12 +45,15 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +81,7 @@ import javax.imageio.ImageIO
 import javax.swing.JFileChooser
 import javax.swing.filechooser.FileNameExtensionFilter
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private val reportDateFormatter =
     DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ru", "RU"))
@@ -108,6 +112,8 @@ fun loadWallpaper(path: String): ImageBitmap {
 fun ReportsScreen(
     onBack: () -> Unit
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
     var selectedPeriod by remember {
         mutableStateOf("Всё время")
     }
@@ -498,7 +504,12 @@ fun ReportsScreen(
                                     sortMode = sort
                                     isAscending = ascending
                                 },
-                                isEmpty = goals.isEmpty()
+                                isEmpty = goals.isEmpty(),
+                                onLockedClick = {
+                                    snackbarScope.launch {
+                                        snackbarHostState.showSnackbar("Список пуст!")
+                                    }
+                                }
                             )
                         }
                     }
@@ -565,6 +576,13 @@ fun ReportsScreen(
                 )
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
+        )
     }
 }
 
