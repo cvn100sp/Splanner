@@ -647,6 +647,13 @@ object UX {
         onDelete: () -> Unit
     ) {
         var menuExpanded by remember(name) { mutableStateOf(false) }
+        val wallpaperTextColor = when (SettingsProvider.wallpaperTheme) {
+            1 -> Color(0xFFF7F4FF)
+            2 -> Color(0xFF59300F)
+            3 -> Color(0xFF38234F)
+            4 -> Color(0xFF29256E)
+            else -> Color(0xFF29256E)
+        }
 
         Column(
             modifier = Modifier
@@ -705,6 +712,7 @@ object UX {
             Text(
                 text = name,
                 style = MaterialTheme.typography.titleSmall,
+                color = wallpaperTextColor,
                 maxLines = 1
             )
             Text(
