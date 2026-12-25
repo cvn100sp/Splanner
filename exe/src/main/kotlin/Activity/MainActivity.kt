@@ -197,10 +197,14 @@ internal var appMessage: ((String) -> Unit)? = null
 private fun mainWallpaperTextColor(theme: Int): Color = when (theme) {
     1 -> Color(0xFFF7F4FF) // светлый текст на тёмных фиолетовых обоях
     2 -> Color(0xFF59300F) // тёмно-коричневый на светлых тёплых обоях
-    3 -> Color(0xFF38234F) // тёмно-фиолетовый на светлом фоне
+    3 -> Color(0xFF21102B) // почти чёрный сливовый для контраста на светлых обоях
     4 -> Color(0xFF29256E) // тёмно-синий на светлом фоне
     else -> Color(0xFF29256E)
 }
+
+private fun mainWallpaperSecondaryTextColor(theme: Int): Color =
+    if (theme == 3) mainWallpaperTextColor(theme)
+    else mainWallpaperTextColor(theme).copy(alpha = 0.78f)
 
 private val timeFormatter: DateTimeFormatter =
     DateTimeFormatter.ofPattern("HH:mm")
@@ -2301,7 +2305,7 @@ fun selected_task_foreground_window(
                                     Text(
                                         text = task.description,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = mainWallpaperTextColor(SettingsProvider.wallpaperTheme).copy(alpha = 0.78f)
+                                        color = mainWallpaperSecondaryTextColor(SettingsProvider.wallpaperTheme)
                                     )
                                 }
 
@@ -2543,7 +2547,7 @@ fun selected_task_foreground_window(
                                 } ?: "Не установлен",
                                 modifier = Modifier.padding(start = 56.dp),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = mainWallpaperTextColor(SettingsProvider.wallpaperTheme).copy(alpha = 0.78f)
+                                color = mainWallpaperSecondaryTextColor(SettingsProvider.wallpaperTheme)
                             )
                         }
                     }
