@@ -1,6 +1,7 @@
 package com.windows.splanner
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -26,14 +28,18 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +73,10 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
     val entries = remember(refreshKey, selectedCategoryId) {
         SecureGoalStorage.load(selectedCategoryId)
     }
-    val visibleEntries = entries.filter { entry ->
+    var reorderedEntries by remember(refreshKey, selectedCategoryId) {
+        mutableStateOf(entries)
+    }
+    val visibleEntries = reorderedEntries.filter { entry ->
         val query = searchQuery.trim()
         query.isEmpty() ||
             entry.goal.title.contains(query, ignoreCase = true) ||
@@ -81,6 +90,13 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         val wallpaper = SettingsProvider.wallpaperTheme
         val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
+        val wallpaperTextColor = when (wallpaper) {
+            1 -> Color(0xFFF7F4FF)
+            2 -> Color(0xFF59300F)
+            3 -> Color(0xFF38234F)
+            4 -> Color(0xFF29256E)
+            else -> Color(0xFF29256E)
+        }
         val wallpaperPath = when (wallpaper) {
             2 -> "/drawable/theme_2.jpeg"
             3 -> "/drawable/theme_3.jpeg"
@@ -108,6 +124,7 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                 Text(
                     "Защищённая папка",
                     fontSize = 21.sp,
+                    color = wallpaperTextColor,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp)
                 )
 
@@ -135,10 +152,11 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                             .padding(start = 18.dp, end = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Folder, contentDescription = null)
+                        Icon(Icons.Default.Folder, contentDescription = null, tint = wallpaperTextColor)
                         Text(
                             category.name,
                             modifier = Modifier.weight(1f).padding(start = 10.dp),
+                            color = wallpaperTextColor,
                             maxLines = 1
                         )
                         IconButton(onClick = {
@@ -146,7 +164,7 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                             if (selectedCategoryId == category.id) selectedCategoryId = null
                             refreshKey++
                         }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Удалить категорию")
+                            Icon(Icons.Default.Delete, contentDescription = "Удалить категорию", tint = wallpaperTextColor)
                         }
                     }
                 }
@@ -180,11 +198,12 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                         .padding(vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Lock, contentDescription = null)
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = wallpaperTextColor)
                     Text(
                         "Защищённые цели",
                         modifier = Modifier.padding(start = 8.dp),
-                        fontSize = 19.sp
+                        fontSize = 19.sp,
+                        color = wallpaperTextColor
                     )
                     Spacer(Modifier.width(18.dp))
                     BasicTextField(
@@ -200,18 +219,18 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                             .padding(horizontal = 10.dp, vertical = 10.dp),
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = wallpaperTextColor
                         ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        cursorBrush = SolidColor(wallpaperTextColor),
                         decorationBox = { inner ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Search, contentDescription = "Поиск")
+                                Icon(Icons.Default.Search, contentDescription = "Поиск", tint = wallpaperTextColor)
                                 Spacer(Modifier.width(8.dp))
                                 Box(Modifier.weight(1f)) {
                                     if (searchQuery.isEmpty()) {
                                         Text(
                                             "Поиск...",
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = wallpaperTextColor.copy(alpha = 0.72f)
                                         )
                                     }
                                     inner()
@@ -251,7 +270,7 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                             if (searchQuery.isBlank())
                                 "В этой категории пока нет целей"
                             else "Ничего не найдено",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = wallpaperTextColor
                         )
                     }
                 } else {
@@ -263,7 +282,7 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                         ),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(visibleEntries, key = { it.goal.id }) { entry ->
+                        itemsIndexed(visibleEntries, key = { _, entry -> entry.goal.id }) { visibleIndex, entry ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.weight(1f)) {
                                     UX.GoalCard(
@@ -287,14 +306,68 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                                         }
                                     )
                                 }
-                                IconButton(onClick = {
-                                    SecureGoalStorage.delete(entry.goal.id)
-                                    refreshKey++
-                                }) {
-                                    Icon(
-                                        Icons.Default.Delete,
-                                        contentDescription = "Удалить цель"
-                                    )
+                                val currentIndex = reorderedEntries.indexOfFirst {
+                                    it.goal.id == entry.goal.id
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    IconButton(
+                                        enabled = searchQuery.isBlank() && currentIndex > 0,
+                                        modifier = Modifier.background(
+                                            wallpaperButtonStyle.containerColor,
+                                            CircleShape
+                                        ),
+                                        onClick = {
+                                            val updated = reorderedEntries.toMutableList()
+                                            val moved = updated.removeAt(currentIndex)
+                                            updated.add(currentIndex - 1, moved)
+                                            reorderedEntries = updated
+                                            SecureGoalStorage.reorder(
+                                                selectedCategoryId,
+                                                updated.map { it.goal.id }
+                                            )
+                                        }
+                                    ) {
+                                        Icon(
+                                            Icons.Default.KeyboardArrowUp,
+                                            contentDescription = "Переместить вверх",
+                                            tint = wallpaperButtonStyle.contentColor
+                                        )
+                                    }
+                                    IconButton(
+                                        enabled = searchQuery.isBlank() &&
+                                            currentIndex >= 0 &&
+                                            currentIndex < reorderedEntries.lastIndex,
+                                        modifier = Modifier.background(
+                                            wallpaperButtonStyle.containerColor,
+                                            CircleShape
+                                        ),
+                                        onClick = {
+                                            val updated = reorderedEntries.toMutableList()
+                                            val moved = updated.removeAt(currentIndex)
+                                            updated.add(currentIndex + 1, moved)
+                                            reorderedEntries = updated
+                                            SecureGoalStorage.reorder(
+                                                selectedCategoryId,
+                                                updated.map { it.goal.id }
+                                            )
+                                        }
+                                    ) {
+                                        Icon(
+                                            Icons.Default.KeyboardArrowDown,
+                                            contentDescription = "Переместить вниз",
+                                            tint = wallpaperButtonStyle.contentColor
+                                        )
+                                    }
+                                    IconButton(onClick = {
+                                        SecureGoalStorage.delete(entry.goal.id)
+                                        refreshKey++
+                                    }) {
+                                        Icon(
+                                            Icons.Default.Delete,
+                                            contentDescription = "Удалить цель",
+                                            tint = wallpaperTextColor
+                                        )
+                                    }
                                 }
                             }
                         }
