@@ -40,7 +40,7 @@ fun CalendarActivity(
     var displayedMonth by remember { mutableStateOf(YearMonth.now()) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
 
-    val wallpaper = SettingsProvider.getProperty("wallpaper")
+    val wallpaper = SettingsProvider.wallpaperTheme
     val wallpaperPath = when (wallpaper) {
         2 -> "/drawable/theme_2.jpeg"
         3 -> "/drawable/theme_3.jpeg"
