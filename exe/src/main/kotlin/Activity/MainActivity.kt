@@ -77,6 +77,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -85,6 +86,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -191,6 +193,14 @@ var notificationTaskToEditId by mutableStateOf<Int?>(null)
 
 private var appMessage: ((String) -> Unit)? = null
 
+private fun mainWallpaperTextColor(theme: Int): Color = when (theme) {
+    1 -> Color(0xFFF7F4FF) // светлый текст на тёмных фиолетовых обоях
+    2 -> Color(0xFF59300F) // тёмно-коричневый на светлых тёплых обоях
+    3 -> Color(0xFF38234F) // тёмно-фиолетовый на светлом фоне
+    4 -> Color(0xFF29256E) // тёмно-синий на светлом фоне
+    else -> Color(0xFF29256E)
+}
+
 private val timeFormatter: DateTimeFormatter =
     DateTimeFormatter.ofPattern("HH:mm")
 
@@ -289,6 +299,7 @@ fun MainScreen(
 
     val wallpaper = SettingsProvider.wallpaperTheme
     val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
+    val wallpaperTextColor = mainWallpaperTextColor(wallpaper)
 
     val wallpaperPath = when (wallpaper) {
         2 -> "/drawable/theme_2.jpeg"
@@ -339,6 +350,7 @@ fun MainScreen(
                     Text(
                         text = "Меню",
                         fontSize = 24.sp,
+                        color = wallpaperTextColor,
                         modifier = Modifier
                             .width(UX.MenuDpVal)
                             .padding(16.dp),
@@ -449,12 +461,14 @@ fun MainScreen(
                 ) { isGoalOpened ->
 
                     if (isGoalOpened) {
-                        selected_task_foreground_window(
-                            onBack = {
+                        CompositionLocalProvider(LocalContentColor provides wallpaperTextColor) {
+                            selected_task_foreground_window(
+                                onBack = {
                                 currentSelection = currentTaskWindowMode
-                                currentTaskWindow = null
-                            }
-                        )
+                                    currentTaskWindow = null
+                                }
+                            )
+                        }
                     } else {
                         Box(
                             modifier = Modifier.fillMaxSize()
@@ -520,7 +534,7 @@ fun MainScreen(
                                         .padding(horizontal = 8.dp),
                                     singleLine = true,
                                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = wallpaperTextColor
                                     ),
                                     cursorBrush = SolidColor(
                                         MaterialTheme.colorScheme.primary
@@ -540,7 +554,7 @@ fun MainScreen(
                                                 if (searchQuery.isEmpty()) {
                                                     Text(
                                                         "Поиск...",
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        color = wallpaperTextColor.copy(alpha = 0.72f)
                                                     )
                                                 }
 
@@ -848,7 +862,8 @@ fun selection_tasks(
                         Text(
                             "Папки",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            color = mainWallpaperTextColor(SettingsProvider.wallpaperTheme)
                         )
                         Spacer(Modifier.weight(1f))
                         OutlinedButton(onClick = {
@@ -1600,7 +1615,7 @@ fun selected_task_foreground_window(
                 Box {
                     Text(
                         text = stateName,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = mainWallpaperTextColor(SettingsProvider.wallpaperTheme),
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(
@@ -2199,11 +2214,8 @@ fun selected_task_foreground_window(
                                     } else {
                                         TextDecoration.None
                                     },
-                                    color = if (task.completed) {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    }
+                                    color = mainWallpaperTextColor(SettingsProvider.wallpaperTheme)
+                                        .copy(alpha = if (task.completed) 0.62f else 1f)
                                 )
 
                                 IconButton(
@@ -2270,7 +2282,7 @@ fun selected_task_foreground_window(
                                     Text(
                                         text = task.description,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = mainWallpaperTextColor(SettingsProvider.wallpaperTheme).copy(alpha = 0.78f)
                                     )
                                 }
 
@@ -2512,7 +2524,7 @@ fun selected_task_foreground_window(
                                 } ?: "Не установлен",
                                 modifier = Modifier.padding(start = 56.dp),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = mainWallpaperTextColor(SettingsProvider.wallpaperTheme).copy(alpha = 0.78f)
                             )
                         }
                     }
