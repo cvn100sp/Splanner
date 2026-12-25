@@ -1535,6 +1535,14 @@ fun selected_task_foreground_window(
 
             if (isEditing) {
                 TextButton(
+                    colors = if (SettingsProvider.wallpaperTheme == 4) {
+                        ButtonDefaults.textButtonColors(
+                            containerColor = Color(0xFF29256E),
+                            contentColor = Color(0xFFFFF8F0)
+                        )
+                    } else {
+                        ButtonDefaults.textButtonColors()
+                    },
                     onClick = {
                         if (hasChanges) {
                             // Диалог открыт кнопкой «Отмена»:
@@ -1556,6 +1564,14 @@ fun selected_task_foreground_window(
                 }
             } else {
                 TextButton(
+                    colors = if (SettingsProvider.wallpaperTheme == 4) {
+                        ButtonDefaults.textButtonColors(
+                            containerColor = Color(0xFF29256E),
+                            contentColor = Color(0xFFFFF8F0)
+                        )
+                    } else {
+                        ButtonDefaults.textButtonColors()
+                    },
                     onClick = {
                         originalGoal = currentTaskWindow ?: initialGoal
                         editedGoal = originalGoal
@@ -1572,6 +1588,14 @@ fun selected_task_foreground_window(
             }
 
             TextButton(
+                colors = if (SettingsProvider.wallpaperTheme == 4) {
+                    ButtonDefaults.textButtonColors(
+                        containerColor = Color(0xFF29256E),
+                        contentColor = Color(0xFFFFF8F0)
+                    )
+                } else {
+                    ButtonDefaults.textButtonColors()
+                },
                 onClick = {
                     if (isEditing && hasChanges) {
                         // Диалог открыт кнопкой «Назад»:
