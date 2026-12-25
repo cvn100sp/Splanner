@@ -41,6 +41,7 @@ fun CalendarActivity(
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
 
     val wallpaper = SettingsProvider.wallpaperTheme
+    val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
     val wallpaperPath = when (wallpaper) {
         2 -> "/drawable/theme_2.jpeg"
         3 -> "/drawable/theme_3.jpeg"
@@ -101,15 +102,33 @@ fun CalendarActivity(
             modifier = Modifier.fillMaxWidth().height(40.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.background(
+                    wallpaperButtonStyle.containerColor,
+                    RoundedCornerShape(50)
+                ),
+                colors = IconButtonDefaults.iconButtonColors(
+                    contentColor = wallpaperButtonStyle.contentColor
+                )
+            ) {
                 Icon(Icons.Default.ArrowBack, contentDescription = "Назад")
             }
             Text("Календарь", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = {
-                selectedDate = LocalDate.now()
-                displayedMonth = YearMonth.now()
-            }) { Text("Сегодня") }
+            TextButton(
+                onClick = {
+                    selectedDate = LocalDate.now()
+                    displayedMonth = YearMonth.now()
+                },
+                modifier = Modifier.background(
+                    wallpaperButtonStyle.containerColor,
+                    RoundedCornerShape(50)
+                ),
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = wallpaperButtonStyle.contentColor
+                )
+            ) { Text("Сегодня") }
         }
 
         Row(
