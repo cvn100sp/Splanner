@@ -719,8 +719,8 @@ object UX {
     fun FolderAssignmentMenu(
         currentFolderId: Int?,
         folders: List<Pair<Int, String>>,
-        iconTint: Color,
-        iconContainerColor: Color,
+        iconTint: Color = wallpaperButtonStyle(SettingsProvider.wallpaperTheme).contentColor,
+        iconContainerColor: Color = wallpaperButtonStyle(SettingsProvider.wallpaperTheme).containerColor,
         onMove: (Int?) -> Unit
     ) {
         var expanded by remember(currentFolderId) { mutableStateOf(false) }
