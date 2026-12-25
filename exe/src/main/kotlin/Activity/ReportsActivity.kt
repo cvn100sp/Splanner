@@ -270,7 +270,16 @@ fun ReportsScreen(
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.background(
+                        wallpaperButtonStyle.containerColor,
+                        RoundedCornerShape(50)
+                    ),
+                    colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
+                        contentColor = wallpaperButtonStyle.contentColor
+                    )
+                ) {
                     Icon(
                         Icons.Default.ArrowBackIosNew,
                         contentDescription = "Назад"
