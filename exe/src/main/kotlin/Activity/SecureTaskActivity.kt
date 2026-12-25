@@ -43,6 +43,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -721,7 +722,25 @@ fun secure_task_foreground_window(
                                     modifier = Modifier.weight(1f),
                                     singleLine = true,
                                     label = {
-                                        Text("Задача")
+                                        Text(
+                                            "Задача",
+                                            color = if (SettingsProvider.wallpaperTheme == 4) Color(0xFFFFF8F0) else Color.Unspecified
+                                        )
+                                    },
+                                    colors = if (SettingsProvider.wallpaperTheme == 4) {
+                                        OutlinedTextFieldDefaults.colors(
+                                        focusedTextColor = Color(0xFFFFF8F0),
+                                        unfocusedTextColor = Color(0xFFFFF8F0),
+                                        focusedLabelColor = Color(0xFFFFF8F0),
+                                        unfocusedLabelColor = Color(0xFFE7DFFF),
+                                        cursorColor = Color(0xFFFFF8F0),
+                                        focusedBorderColor = Color(0xFFFFF8F0),
+                                        unfocusedBorderColor = Color(0xFFD8CCFF),
+                                        focusedContainerColor = Color(0xCC29256E),
+                                        unfocusedContainerColor = Color(0xAA29256E)
+                                    )
+                                    } else {
+                                        OutlinedTextFieldDefaults.colors()
                                     }
                                 )
                                 Row(
@@ -819,10 +838,28 @@ fun secure_task_foreground_window(
                                         .fillMaxWidth()
                                         .height(140.dp),
                                     label = {
-                                        Text("Описание задачи")
+                                        Text(
+                                            "Описание задачи",
+                                            color = if (SettingsProvider.wallpaperTheme == 4) Color(0xFFFFF8F0) else Color.Unspecified
+                                        )
                                     },
                                     minLines = 2,
-                                    maxLines = 5
+                                    maxLines = 5,
+                                    colors = if (SettingsProvider.wallpaperTheme == 4) {
+                                        OutlinedTextFieldDefaults.colors(
+                                        focusedTextColor = Color(0xFFFFF8F0),
+                                        unfocusedTextColor = Color(0xFFFFF8F0),
+                                        focusedLabelColor = Color(0xFFFFF8F0),
+                                        unfocusedLabelColor = Color(0xFFE7DFFF),
+                                        cursorColor = Color(0xFFFFF8F0),
+                                        focusedBorderColor = Color(0xFFFFF8F0),
+                                        unfocusedBorderColor = Color(0xFFD8CCFF),
+                                        focusedContainerColor = Color(0xCC29256E),
+                                        unfocusedContainerColor = Color(0xAA29256E)
+                                    )
+                                    } else {
+                                        OutlinedTextFieldDefaults.colors()
+                                    }
                                 )
                             }
                         } else if (task.description.isNotBlank()) {
@@ -864,7 +901,8 @@ fun secure_task_foreground_window(
                         ) {
                             Text(
                                 text = "Срок задачи:",
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (SettingsProvider.wallpaperTheme == 4) Color(0xFFFFF8F0) else Color.Unspecified
                             )
                         }
 
@@ -977,7 +1015,17 @@ fun secure_task_foreground_window(
                                             showTaskTimePicker = true
                                         }
                                     },
-                                    enabled = currentTask?.deadline != null
+                                    enabled = currentTask?.deadline != null,
+                                    colors = if (SettingsProvider.wallpaperTheme == 4) {
+                                        ButtonDefaults.outlinedButtonColors(
+                                            containerColor = Color(0xFF29256E),
+                                            contentColor = Color(0xFFFFF8F0),
+                                            disabledContainerColor = Color(0x8829266E),
+                                            disabledContentColor = Color(0xFFCEC4E8)
+                                        )
+                                    } else {
+                                        ButtonDefaults.outlinedButtonColors()
+                                    }
                                 ) {
                                     Text(
                                         "Время: ${taskTime.format(secureTimeFormatter)}"
@@ -1117,7 +1165,15 @@ fun secure_task_foreground_window(
                         )
                     )
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = if (SettingsProvider.wallpaperTheme == 4) {
+                    ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color(0xFF29256E),
+                        contentColor = Color(0xFFFFF8F0)
+                    )
+                } else {
+                    ButtonDefaults.outlinedButtonColors()
+                }
             ) {
                 Text("+ Добавить задачу")
             }
