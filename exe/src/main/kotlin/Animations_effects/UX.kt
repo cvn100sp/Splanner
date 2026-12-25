@@ -667,7 +667,7 @@ object UX {
         val wallpaperTextColor = when (SettingsProvider.wallpaperTheme) {
             1 -> Color(0xFFF7F4FF)
             2 -> Color(0xFF59300F)
-            3 -> Color(0xFF38234F)
+            3 -> Color(0xFF21102B)
             4 -> Color(0xFF29256E)
             else -> Color(0xFF29256E)
         }
@@ -749,7 +749,7 @@ object UX {
             Text(
                 text = "$itemCount элементов",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (SettingsProvider.wallpaperTheme == 3) wallpaperTextColor else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
