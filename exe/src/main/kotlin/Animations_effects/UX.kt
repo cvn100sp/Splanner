@@ -685,8 +685,22 @@ object UX {
                 }
                 Spacer(Modifier.weight(1f))
                 Box {
-                    IconButton(onClick = { menuExpanded = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Действия с папкой")
+                    val folderMenuStyle = wallpaperButtonStyle(SettingsProvider.wallpaperTheme)
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier.background(
+                            folderMenuStyle.containerColor,
+                            CircleShape
+                        ),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = folderMenuStyle.contentColor
+                        )
+                    ) {
+                        Icon(
+                            Icons.Default.MoreVert,
+                            contentDescription = "Действия с папкой",
+                            tint = folderMenuStyle.contentColor
+                        )
                     }
                     DropdownMenu(
                         expanded = menuExpanded,
