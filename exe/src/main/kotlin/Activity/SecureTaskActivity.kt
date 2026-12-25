@@ -820,7 +820,7 @@ fun secure_task_foreground_window(
                                     Text(
                                         text = task.description,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = wallpaperTextColor.copy(alpha = 0.78f)
                                     )
                                 }
 
@@ -1062,7 +1062,7 @@ fun secure_task_foreground_window(
                                 } ?: "Не установлен",
                                 modifier = Modifier.padding(start = 56.dp),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = wallpaperTextColor.copy(alpha = 0.78f)
                             )
                         }
                     }
