@@ -184,13 +184,20 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                             maxLines = 1
                         )
                         IconButton(
-                            modifier = Modifier.shadow(4.dp, CircleShape),
+                            modifier = Modifier
+                                .shadow(4.dp, CircleShape)
+                                .background(wallpaperButtonStyle.containerColor, CircleShape),
                             onClick = {
-                            SecureGoalStorage.deleteCategory(category.id)
-                            if (selectedCategoryId == category.id) selectedCategoryId = null
-                            refreshKey++
-                        }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Удалить категорию", tint = wallpaperTextColor)
+                                SecureGoalStorage.deleteCategory(category.id)
+                                if (selectedCategoryId == category.id) selectedCategoryId = null
+                                refreshKey++
+                            }
+                        ) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = "Удалить категорию",
+                                tint = wallpaperButtonStyle.contentColor
+                            )
                         }
                     }
                 }
@@ -422,14 +429,19 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                                                 tint = wallpaperButtonStyle.contentColor
                                             )
                                         }
-                                        IconButton(onClick = {
-                                            SecureGoalStorage.delete(item.goal.id)
-                                            refreshKey++
-                                        }) {
+                                        IconButton(
+                                            modifier = Modifier
+                                                .shadow(4.dp, CircleShape)
+                                                .background(wallpaperButtonStyle.containerColor, CircleShape),
+                                            onClick = {
+                                                SecureGoalStorage.delete(item.goal.id)
+                                                refreshKey++
+                                            }
+                                        ) {
                                             Icon(
                                                 Icons.Default.Delete,
                                                 contentDescription = "Удалить цель",
-                                                tint = wallpaperTextColor
+                                                tint = wallpaperButtonStyle.contentColor
                                             )
                                         }
                                     }
