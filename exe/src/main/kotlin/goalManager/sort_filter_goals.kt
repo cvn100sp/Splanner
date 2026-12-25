@@ -31,7 +31,8 @@ fun SortDropdownMenu(
     selectedSort: GoalSort,
     isAscending: Boolean,
     onSortSelected: (GoalSort, Boolean) -> Unit,
-    isEmpty: Boolean? = null
+    isEmpty: Boolean? = null,
+    onLockedClick: (() -> Unit)? = null
 ) {
     var expanded by remember {
         mutableStateOf(false)
@@ -63,7 +64,7 @@ fun SortDropdownMenu(
                 if (!lockedSort) {
                     expanded = true
                 } else {
-                    showMessage("Список пуст!")
+                    onLockedClick?.invoke() ?: showMessage("Список пуст!")
                 }
             },
             lockedSort
