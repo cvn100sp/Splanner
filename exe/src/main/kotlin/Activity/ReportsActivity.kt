@@ -1,6 +1,8 @@
 package com.windows.splanner
 
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -340,7 +342,15 @@ fun ReportsScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item {
-                        Box {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(
+                                    placementSpec = spring(
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                        ) {
                             OutlinedButton(
                                 onClick = {
                                     periodMenuExpanded = true
@@ -376,7 +386,15 @@ fun ReportsScreen(
                     }
 
                     item {
-                        Box {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(
+                                    placementSpec = spring(
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                        ) {
                             OutlinedButton(
                                 onClick = {
                                     goalMenuExpanded = true
@@ -417,6 +435,15 @@ fun ReportsScreen(
                     }
 
                     item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(
+                                    placementSpec = spring(
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                        ) {
                         ReportCard(title = "Общий прогресс активных целей") {
                             val animatedProgress by animateFloatAsState(
                                 targetValue = overallProgress,
@@ -440,11 +467,18 @@ fun ReportsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        }
                     }
 
                     item {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(
+                                    placementSpec = spring(
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                ),
                             horizontalArrangement = Arrangement.Start,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -471,6 +505,15 @@ fun ReportsScreen(
 
                     if (sortedGoals.isEmpty()) {
                         item {
+                            Column(
+                                modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(
+                                    placementSpec = spring(
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                            ) {
                             ReportCard(title = "Нет данных для отчёта") {
                                 Text(
                                     if (selectedGoalId != null) {
@@ -481,13 +524,24 @@ fun ReportsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                            }
                         }
                     } else {
                         items(sortedGoals, key = { it.id }) { goal ->
                             val visibleDeadlineTasks = goal.tasks.withIndex().filter {
                                 isDateInSelectedPeriod(it.value.deadline)
                             }
-                            GoalReportItem(goal, visibleDeadlineTasks)
+                            Column(
+                                modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(
+                                    placementSpec = spring(
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                            ) {
+                                GoalReportItem(goal, visibleDeadlineTasks)
+                            }
                         }
                     }
                 }
