@@ -1,6 +1,8 @@
 package com.windows.splanner
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -100,7 +102,13 @@ fun main(args: Array<String>) = application {
         },
         title = "Splanner"
     ) {
-        MaterialTheme {
+        MaterialTheme(
+            colorScheme = if (SettingsProvider.wallpaperTheme == 1) {
+                darkColorScheme()
+            } else {
+                lightColorScheme()
+            }
+        ) {
             val navController = rememberNavController()
             hwnd = remember(window) {
                 val handle = Pointer.nativeValue(Native.getWindowPointer(window))
@@ -189,8 +197,9 @@ private fun AppNavHost(navController: NavHostController) {
         startDestination = Routes.STARTUP
     ) {
         composable(Routes.STARTUP) {
-            StartupScreen(
-                onContinue = {
+            MaterialTheme(colorScheme = lightColorScheme()) {
+                StartupScreen(
+                    onContinue = {
                     navController.navigate(Routes.MAIN)
                 },
                 onReports = {
@@ -199,10 +208,11 @@ private fun AppNavHost(navController: NavHostController) {
                 onSettings = {
                     navController.navigate(Routes.SETTINGS)
                 },
-                onCalendarView = {
-                    navController.navigate(Routes.CALENDARVIEW)
-                }
-            )
+                    onCalendarView = {
+                        navController.navigate(Routes.CALENDARVIEW)
+                    }
+                )
+            }
         }
 
         composable(Routes.MAIN) {
