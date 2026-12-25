@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.navigation.NavHostController
@@ -102,13 +103,28 @@ fun main(args: Array<String>) = application {
         },
         title = "Splanner"
     ) {
-        MaterialTheme(
-            colorScheme = if (SettingsProvider.wallpaperTheme == 1) {
-                darkColorScheme()
-            } else {
-                lightColorScheme()
-            }
-        ) {
+        val theme = SettingsProvider.wallpaperTheme
+        val colorScheme = when (theme) {
+            1 -> darkColorScheme(
+                primary = Color(0xFFB9A6FF),
+                onPrimary = Color(0xFF27134D)
+            )
+            2 -> lightColorScheme(
+                primary = Color(0xFF9B4E00),
+                onPrimary = Color.White
+            )
+            3 -> lightColorScheme(
+                primary = Color(0xFF684096),
+                onPrimary = Color.White
+            )
+            4 -> lightColorScheme(
+                primary = Color(0xFF3732A8),
+                onPrimary = Color.White
+            )
+            else -> lightColorScheme()
+        }
+
+        MaterialTheme(colorScheme = colorScheme) {
             val navController = rememberNavController()
             hwnd = remember(window) {
                 val handle = Pointer.nativeValue(Native.getWindowPointer(window))
