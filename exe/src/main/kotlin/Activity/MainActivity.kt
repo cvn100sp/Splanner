@@ -691,8 +691,7 @@ fun selection_tasks(
                 searchQuery.isBlank() &&
                 statusFilter == null &&
                 deadlineFilter == GoalDeadlineFilter.ALL &&
-                !hasHiddenCompletedGoals &&
-                goals.none { it.folderId != null }
+                !hasHiddenCompletedGoals
 
     val sourceGoals = if (canReorder) reorderedGoals else goals
 
@@ -916,7 +915,7 @@ fun selection_tasks(
             key = { goal -> goal.id }
         ) { goal ->
 
-            val currentIndex = reorderedGoals.indexOfFirst {
+            val currentIndex = displayedGoals.indexOfFirst {
                 it.id == goal.id
             }
 
@@ -1039,9 +1038,15 @@ fun selection_tasks(
                             onClick = {
                                 if (currentIndex > 0) {
                                     val updated = reorderedGoals.toMutableList()
-                                    val moved = updated.removeAt(currentIndex)
-
-                                    updated.add(currentIndex - 1, moved)
+                                    val rootIndices = updated.indices.filter {
+                                        mode != 1 || updated[it].folderId == null
+                                    }
+                                    val rootGoals = rootIndices.map { updated[it] }.toMutableList()
+                                    val moved = rootGoals.removeAt(currentIndex)
+                                    rootGoals.add(currentIndex - 1, moved)
+                                    rootIndices.forEachIndexed { index, sourceIndex ->
+                                        updated[sourceIndex] = rootGoals[index]
+                                    }
 
                                     reorderedGoals = updated
                                     when (mode) {
@@ -1064,9 +1069,15 @@ fun selection_tasks(
                             onClick = {
                                 if (currentIndex < reorderedGoals.lastIndex) {
                                     val updated = reorderedGoals.toMutableList()
-                                    val moved = updated.removeAt(currentIndex)
-
-                                    updated.add(currentIndex + 1, moved)
+                                    val rootIndices = updated.indices.filter {
+                                        mode != 1 || updated[it].folderId == null
+                                    }
+                                    val rootGoals = rootIndices.map { updated[it] }.toMutableList()
+                                    val moved = rootGoals.removeAt(currentIndex)
+                                    rootGoals.add(currentIndex + 1, moved)
+                                    rootIndices.forEachIndexed { index, sourceIndex ->
+                                        updated[sourceIndex] = rootGoals[index]
+                                    }
 
                                     reorderedGoals = updated
                                     when (mode) {
