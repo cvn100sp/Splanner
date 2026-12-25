@@ -124,7 +124,7 @@ fun StartupScreen(
                 ) {
                     UX.transparentButtonWithImage(
                         "Папка приложения",
-                        Color.White,
+                        Color.Black,
                         Icons.Default.Storage
                     ) {
                         openSandboxFolder()
@@ -132,7 +132,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Отчёты",
-                        Color.White,
+                        Color.Black,
                         Icons.Default.Airplay
                     ) {
                         onReports()
@@ -140,7 +140,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Календарь целей",
-                        Color.White,
+                        Color.Black,
                         Icons.Default.CalendarMonth
                     ) {
                         onCalendarView()
@@ -148,7 +148,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Тестовые данные",
-                        Color.White,
+                        Color.Black,
                         Icons.Default.Visibility
                     ) {
                         showPreTestAlert = true
@@ -168,7 +168,7 @@ fun StartupScreen(
                 ) {
                     UX.transparentButtonWithImage(
                         "Настройки",
-                        Color.White,
+                        Color.Black,
                         Icons.Default.Settings
                     ) {
                         onSettings()
