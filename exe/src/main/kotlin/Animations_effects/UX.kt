@@ -104,8 +104,16 @@ object UX {
                 bottomEnd = 36.dp
             ),
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isSelected) backgroundColor else Color.LightGray,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                containerColor = if (isSelected) {
+                    backgroundColor
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                },
+                contentColor = if (isSelected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
             ),
             elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = 0.dp,
@@ -124,9 +132,10 @@ object UX {
                     text = text,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = when(isSelected) {
-                        true -> Color.Yellow
-                        else -> Color.Black
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 )
             }
