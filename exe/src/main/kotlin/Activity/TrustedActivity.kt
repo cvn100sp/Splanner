@@ -182,7 +182,9 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                             color = wallpaperTextColor,
                             maxLines = 1
                         )
-                        IconButton(onClick = {
+                        IconButton(
+                            modifier = Modifier.shadow(4.dp, CircleShape),
+                            onClick = {
                             SecureGoalStorage.deleteCategory(category.id)
                             if (selectedCategoryId == category.id) selectedCategoryId = null
                             refreshKey++
@@ -369,10 +371,12 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         IconButton(
                                             enabled = searchQuery.isBlank() && currentIndex > 0,
-                                            modifier = Modifier.background(
-                                                wallpaperButtonStyle.containerColor,
-                                                CircleShape
-                                            ),
+                                            modifier = Modifier
+                                                .shadow(4.dp, CircleShape)
+                                                .background(
+                                                    wallpaperButtonStyle.containerColor,
+                                                    CircleShape
+                                                ),
                                             onClick = {
                                                 val updated = reorderedEntries.toMutableList()
                                                 val moved = updated.removeAt(currentIndex)
@@ -394,10 +398,12 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                                             enabled = searchQuery.isBlank() &&
                                                 currentIndex >= 0 &&
                                                 currentIndex < reorderedEntries.lastIndex,
-                                            modifier = Modifier.background(
-                                                wallpaperButtonStyle.containerColor,
-                                                CircleShape
-                                            ),
+                                            modifier = Modifier
+                                                .shadow(4.dp, CircleShape)
+                                                .background(
+                                                    wallpaperButtonStyle.containerColor,
+                                                    CircleShape
+                                                ),
                                             onClick = {
                                                 val updated = reorderedEntries.toMutableList()
                                                 val moved = updated.removeAt(currentIndex)
