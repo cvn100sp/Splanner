@@ -79,11 +79,39 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.imageio.ImageIO
 
+data class WallpaperButtonStyle(
+    val containerColor: Color,
+    val contentColor: Color
+)
+
 object UX {
 
     val MenuDpVal = 250.dp
     val HeaderDpVal = 50.dp
     val DescriptionHeightIn = 60.dp
+
+    fun wallpaperButtonStyle(theme: Int): WallpaperButtonStyle = when (theme) {
+        1 -> WallpaperButtonStyle(
+            containerColor = Color(0xCC30294F),
+            contentColor = Color(0xFFF7F4FF)
+        )
+        2 -> WallpaperButtonStyle(
+            containerColor = Color(0xEFFFFAF4),
+            contentColor = Color(0xFF59300F)
+        )
+        3 -> WallpaperButtonStyle(
+            containerColor = Color(0xEFFFFFFF),
+            contentColor = Color(0xFF38234F)
+        )
+        4 -> WallpaperButtonStyle(
+            containerColor = Color(0xEFFFFFF3),
+            contentColor = Color(0xFF29256E)
+        )
+        else -> WallpaperButtonStyle(
+            containerColor = Color.Transparent,
+            contentColor = Color.Black
+        )
+    }
 
     @Composable
     fun SectionButton(
@@ -247,12 +275,13 @@ object UX {
         text: String,
         textColor: Color,
         icon: ImageVector,
+        containerColor: Color = Color.Transparent,
         onClick: () -> Unit
     ) {
         Button(
             onClick = onClick,
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
+                containerColor = containerColor,
                 contentColor = textColor
             ),
             elevation = ButtonDefaults.buttonElevation(
