@@ -151,12 +151,12 @@ object WindowsSearchProviderRegistration {
             ${'$'}providerClsid = '$PROVIDER_CLSID'
             ${'$'}expectedDll = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('$encodedDll'))
             ${'$'}classes = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('Software\Classes')
-            if ($null -eq ${'$'}classes) { exit 1 }
+            if (${'$'}null -eq ${'$'}classes) { exit 1 }
             try {
                 ${'$'}inproc = ${'$'}classes.OpenSubKey("CLSID\${'$'}providerClsid\InprocServer32")
                 ${'$'}protocols = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('Software\Microsoft\Windows Search\ProtocolHandlers')
                 try {
-                    if ($null -eq ${'$'}inproc -or $null -eq ${'$'}protocols) { exit 1 }
+                    if (${'$'}null -eq ${'$'}inproc -or ${'$'}null -eq ${'$'}protocols) { exit 1 }
                     ${'$'}registeredDll = [string]${'$'}inproc.GetValue('')
                     ${'$'}registeredProgId = [string]${'$'}protocols.GetValue('splanner')
                     if (${'$'}registeredDll -ieq ${'$'}expectedDll -and ${'$'}registeredProgId -eq '$VERSION_DEPENDENT_PROG_ID') {
@@ -164,8 +164,8 @@ object WindowsSearchProviderRegistration {
                     }
                     exit 1
                 } finally {
-                    if ($null -ne ${'$'}inproc) { ${'$'}inproc.Dispose() }
-                    if ($null -ne ${'$'}protocols) { ${'$'}protocols.Dispose() }
+                    if (${'$'}null -ne ${'$'}inproc) { ${'$'}inproc.Dispose() }
+                    if (${'$'}null -ne ${'$'}protocols) { ${'$'}protocols.Dispose() }
                 }
             } finally {
                 ${'$'}classes.Dispose()
@@ -187,7 +187,7 @@ object WindowsSearchProviderRegistration {
 
             function Set-RegistryValue([string]${'$'}path, [string]${'$'}name, [object]${'$'}value, [Microsoft.Win32.RegistryValueKind]${'$'}kind) {
                 ${'$'}key = [Microsoft.Win32.Registry]::LocalMachine.CreateSubKey(${'$'}path)
-                if ($null -eq ${'$'}key) { throw "Unable to create HKLM registry key: ${'$'}path" }
+                if (${'$'}null -eq ${'$'}key) { throw "Unable to create HKLM registry key: ${'$'}path" }
                 try {
                     ${'$'}key.SetValue(${'$'}name, ${'$'}value, ${'$'}kind)
                 } finally {
