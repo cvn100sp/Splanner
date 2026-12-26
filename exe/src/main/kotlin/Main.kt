@@ -43,81 +43,20 @@ private object Routes {
 private var hwnd: Long = 0L
 
 private fun loadWindowIcon(): BitmapPainter? {
-    val stream = object {}.javaClass.getResourceAsStream("/mipmap/ic_launcher.ico")
+    val iconUrl = object {}.javaClass.getResource("/mipmap/ic_launcher.ico")
         ?: return null
 
     return runCatching {
-        val bytes = stream.use { it.readBytes() }
+        val image = javax.swing.ImageIcon(iconUrl).image
+        val width = image.getWidth(null)
+        val height = image.getHeight(null)
+        require(width > 0 && height > 0) { "Unable to load ICO image" }
 
-        fun uint16(offset: Int): Int {
-            require(offset >= 0 && offset + 2 <= bytes.size)
-            return (bytes[offset].toInt() and 0xFF) or
-                ((bytes[offset + 1].toInt() and 0xFF) shl 8)
+        val bitmap = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
+        bitmap.createGraphics().use { graphics ->
+            graphics.drawImage(image, 0, 0, null)
         }
-
-        fun uint32(offset: Int): Long {
-            require(offset >= 0 && offset + 4 <= bytes.size)
-            return (uint16(offset).toLong() or (uint16(offset + 2).toLong() shl 16))
-        }
-
-        require(uint16(0) == 0 && uint16(2) == 1) { "Invalid ICO file" }
-        val count = uint16(4)
-
-        val image = (0 until count).mapNotNull { index ->
-            val entry = 6 + index * 16
-            val dataSize = uint32(entry + 8)
-            val dataOffset = uint32(entry + 12)
-            if (dataSize < 40 || dataOffset + dataSize > bytes.size) {
-                return@mapNotNull null
-            }
-
-            val header = dataOffset.toInt()
-            val headerSize = uint32(header).toInt()
-            val width = uint32(header + 4).toInt()
-            val doubledHeight = uint32(header + 8).toInt()
-            val bitCount = uint16(header + 14)
-            val compression = uint32(header + 16).toInt()
-            val height = doubledHeight / 2
-
-            if (headerSize < 40 || width <= 0 || height <= 0 ||
-                bitCount != 32 || compression != 0
-            ) {
-                return@mapNotNull null
-            }
-
-            val pixelOffset = header + headerSize
-            val rowStride = width * 4
-            if (pixelOffset.toLong() + rowStride.toLong() * height > dataOffset + dataSize) {
-                return@mapNotNull null
-            }
-
-            val bitmap = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
-            var hasAlpha = false
-            for (y in 0 until height) {
-                val sourceY = height - 1 - y
-                for (x in 0 until width) {
-                    val pixel = pixelOffset + sourceY * rowStride + x * 4
-                    val blue = bytes[pixel].toInt() and 0xFF
-                    val green = bytes[pixel + 1].toInt() and 0xFF
-                    val red = bytes[pixel + 2].toInt() and 0xFF
-                    val alpha = bytes[pixel + 3].toInt() and 0xFF
-                    if (alpha != 0) hasAlpha = true
-                    bitmap.setRGB(x, y, (alpha shl 24) or (red shl 16) or (green shl 8) or blue)
-                }
-            }
-
-            if (!hasAlpha) {
-                for (y in 0 until height) {
-                    for (x in 0 until width) {
-                        bitmap.setRGB(x, y, bitmap.getRGB(x, y) or (0xFF shl 24))
-                    }
-                }
-            }
-
-            (width * height) to bitmap
-        }.maxByOrNull { it.first }?.second ?: error("No supported 32-bit image in ICO")
-
-        BitmapPainter(image.toComposeImageBitmap())
+        BitmapPainter(bitmap.toComposeImageBitmap())
     }.onFailure {
         println("Failed to load Splanner window icon: ${it.message}")
     }.getOrNull()
