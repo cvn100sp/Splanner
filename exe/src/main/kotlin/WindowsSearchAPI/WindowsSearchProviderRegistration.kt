@@ -148,27 +148,27 @@ object WindowsSearchProviderRegistration {
         // Avoid showing UAC on every launch. The machine-wide registration is
         // already sufficient when both the COM server path and protocol mapping match.
         val checkScript = """
-            $providerClsid = '$PROVIDER_CLSID'
-            $expectedDll = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('$encodedDll'))
-            $classes = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('Software\Classes')
-            if ($null -eq $classes) { exit 1 }
+            ${'$'}providerClsid = '$PROVIDER_CLSID'
+            ${'$'}expectedDll = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('$encodedDll'))
+            ${'$'}classes = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('Software\Classes')
+            if ($null -eq ${'$'}classes) { exit 1 }
             try {
-                $inproc = $classes.OpenSubKey("CLSID\${'$'}providerClsid\InprocServer32")
-                $protocols = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('Software\Microsoft\Windows Search\ProtocolHandlers')
+                ${'$'}inproc = ${'$'}classes.OpenSubKey("CLSID\${'$'}providerClsid\InprocServer32")
+                ${'$'}protocols = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('Software\Microsoft\Windows Search\ProtocolHandlers')
                 try {
-                    if ($null -eq $inproc -or $null -eq $protocols) { exit 1 }
-                    $registeredDll = [string]$inproc.GetValue('')
-                    $registeredProgId = [string]$protocols.GetValue('splanner')
-                    if ($registeredDll -ieq $expectedDll -and $registeredProgId -eq '$VERSION_DEPENDENT_PROG_ID') {
+                    if ($null -eq ${'$'}inproc -or $null -eq ${'$'}protocols) { exit 1 }
+                    ${'$'}registeredDll = [string]${'$'}inproc.GetValue('')
+                    ${'$'}registeredProgId = [string]${'$'}protocols.GetValue('splanner')
+                    if (${'$'}registeredDll -ieq ${'$'}expectedDll -and ${'$'}registeredProgId -eq '$VERSION_DEPENDENT_PROG_ID') {
                         exit 0
                     }
                     exit 1
                 } finally {
-                    if ($null -ne $inproc) { $inproc.Dispose() }
-                    if ($null -ne $protocols) { $protocols.Dispose() }
+                    if ($null -ne ${'$'}inproc) { ${'$'}inproc.Dispose() }
+                    if ($null -ne ${'$'}protocols) { ${'$'}protocols.Dispose() }
                 }
             } finally {
-                $classes.Dispose()
+                ${'$'}classes.Dispose()
             }
         """.trimIndent()
 
@@ -178,48 +178,48 @@ object WindowsSearchProviderRegistration {
         }
 
         val elevatedScript = """
-            $ErrorActionPreference = 'Stop'
-            $dllPath = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('$encodedDll'))
-            $providerClsid = '$PROVIDER_CLSID'
-            $versionIndependentProgId = '$VERSION_INDEPENDENT_PROG_ID'
-            $versionDependentProgId = '$VERSION_DEPENDENT_PROG_ID'
-            $classes = 'Software\Classes\'
+            ${'$'}ErrorActionPreference = 'Stop'
+            ${'$'}dllPath = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('$encodedDll'))
+            ${'$'}providerClsid = '$PROVIDER_CLSID'
+            ${'$'}versionIndependentProgId = '$VERSION_INDEPENDENT_PROG_ID'
+            ${'$'}versionDependentProgId = '$VERSION_DEPENDENT_PROG_ID'
+            ${'$'}classes = 'Software\Classes\'
 
-            function Set-RegistryValue([string]$path, [string]$name, [object]$value, [Microsoft.Win32.RegistryValueKind]$kind) {
-                $key = [Microsoft.Win32.Registry]::LocalMachine.CreateSubKey($path)
-                if ($null -eq $key) { throw "Unable to create HKLM registry key: $path" }
+            function Set-RegistryValue([string]${'$'}path, [string]${'$'}name, [object]${'$'}value, [Microsoft.Win32.RegistryValueKind]${'$'}kind) {
+                ${'$'}key = [Microsoft.Win32.Registry]::LocalMachine.CreateSubKey(${'$'}path)
+                if ($null -eq ${'$'}key) { throw "Unable to create HKLM registry key: ${'$'}path" }
                 try {
-                    $key.SetValue($name, $value, $kind)
+                    ${'$'}key.SetValue(${'$'}name, ${'$'}value, ${'$'}kind)
                 } finally {
-                    $key.Dispose()
+                    ${'$'}key.Dispose()
                 }
             }
 
-            Set-RegistryValue ($classes + $versionIndependentProgId) '' 'Splanner Windows Search Protocol Handler' ([Microsoft.Win32.RegistryValueKind]::String)
-            Set-RegistryValue ($classes + $versionIndependentProgId + '\CLSID') '' $providerClsid ([Microsoft.Win32.RegistryValueKind]::String)
-            Set-RegistryValue ($classes + $versionIndependentProgId + '\CurVer') '' $versionDependentProgId ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}classes + ${'$'}versionIndependentProgId) '' 'Splanner Windows Search Protocol Handler' ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}classes + ${'$'}versionIndependentProgId + '\CLSID') '' ${'$'}providerClsid ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}classes + ${'$'}versionIndependentProgId + '\CurVer') '' ${'$'}versionDependentProgId ([Microsoft.Win32.RegistryValueKind]::String)
 
-            Set-RegistryValue ($classes + $versionDependentProgId) '' 'Splanner Windows Search Protocol Handler' ([Microsoft.Win32.RegistryValueKind]::String)
-            Set-RegistryValue ($classes + $versionDependentProgId + '\CLSID') '' $providerClsid ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}classes + ${'$'}versionDependentProgId) '' 'Splanner Windows Search Protocol Handler' ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}classes + ${'$'}versionDependentProgId + '\CLSID') '' ${'$'}providerClsid ([Microsoft.Win32.RegistryValueKind]::String)
 
-            $clsidPath = $classes + 'CLSID\' + $providerClsid
-            Set-RegistryValue $clsidPath '' 'Splanner Windows Search Protocol Handler' ([Microsoft.Win32.RegistryValueKind]::String)
-            Set-RegistryValue ($clsidPath + '\InprocServer32') '' $dllPath ([Microsoft.Win32.RegistryValueKind]::String)
-            Set-RegistryValue ($clsidPath + '\InprocServer32') 'ThreadingModel' 'Both' ([Microsoft.Win32.RegistryValueKind]::String)
-            Set-RegistryValue ($clsidPath + '\ProgID') '' $versionDependentProgId ([Microsoft.Win32.RegistryValueKind]::String)
-            Set-RegistryValue ($clsidPath + '\VersionIndependentProgID') '' $versionIndependentProgId ([Microsoft.Win32.RegistryValueKind]::String)
+            ${'$'}clsidPath = ${'$'}classes + 'CLSID\' + ${'$'}providerClsid
+            Set-RegistryValue ${'$'}clsidPath '' 'Splanner Windows Search Protocol Handler' ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}clsidPath + '\InprocServer32') '' ${'$'}dllPath ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}clsidPath + '\InprocServer32') 'ThreadingModel' 'Both' ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}clsidPath + '\ProgID') '' ${'$'}versionDependentProgId ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue (${'$'}clsidPath + '\VersionIndependentProgID') '' ${'$'}versionIndependentProgId ([Microsoft.Win32.RegistryValueKind]::String)
 
-            Set-RegistryValue 'Software\Microsoft\Windows Search\ProtocolHandlers' 'splanner' $versionDependentProgId ([Microsoft.Win32.RegistryValueKind]::String)
+            Set-RegistryValue 'Software\Microsoft\Windows Search\ProtocolHandlers' 'splanner' ${'$'}versionDependentProgId ([Microsoft.Win32.RegistryValueKind]::String)
         """.trimIndent()
 
         val encodedScript = Base64.getEncoder().encodeToString(
             elevatedScript.toByteArray(StandardCharsets.UTF_16LE)
         )
         val launcherScript = """
-            $ErrorActionPreference = 'Stop'
-            $arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand $encodedScript'
-            $elevated = Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $arguments -Wait -PassThru
-            exit $elevated.ExitCode
+            ${'$'}ErrorActionPreference = 'Stop'
+            ${'$'}arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand $encodedScript'
+            ${'$'}elevated = Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList ${'$'}arguments -Wait -PassThru
+            exit ${'$'}elevated.ExitCode
         """.trimIndent()
 
         val exitCode = runPowerShell(launcherScript)
