@@ -8,8 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.navigation.NavHostController
@@ -21,7 +20,6 @@ import com.sun.jna.Pointer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.awt.image.BufferedImage
 
 var notificationOpenHandler: ((Int, Int?) -> Unit)? = null
 private var pendingUriTarget: SplannerUriTarget? = null
@@ -42,28 +40,6 @@ private object Routes {
 }
 private var hwnd: Long = 0L
 
-private fun loadWindowIcon(): BitmapPainter? {
-    val iconUrl = object {}.javaClass.getResource("/mipmap/ic_launcher.ico")
-        ?: return null
-
-    return runCatching {
-        val image = javax.swing.ImageIcon(iconUrl).image
-        val width = image.getWidth(null)
-        val height = image.getHeight(null)
-        require(width > 0 && height > 0) { "Unable to load ICO image" }
-
-        val bitmap = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
-        val graphics = bitmap.createGraphics()
-        try {
-            graphics.drawImage(image, 0, 0, null)
-        } finally {
-            graphics.dispose()
-        }
-        BitmapPainter(bitmap.toComposeImageBitmap())
-    }.onFailure {
-        println("Failed to load Splanner window icon: ${it.message}")
-    }.getOrNull()
-}
 
 fun shareTaskWithWindows(goal: Goal, task: GoalTask) {
     if (hwnd == 0L) {
@@ -128,7 +104,7 @@ fun main(args: Array<String>) = application {
             exitApplication()
         },
         title = "Splanner",
-        icon = remember { loadWindowIcon() }
+        icon = painterResource("mipmap/ic_launcher-0.png")
     ) {
         val theme = SettingsProvider.wallpaperTheme
         val colorScheme = when (theme) {
