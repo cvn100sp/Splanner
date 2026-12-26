@@ -53,8 +53,11 @@ private fun loadWindowIcon(): BitmapPainter? {
         require(width > 0 && height > 0) { "Unable to load ICO image" }
 
         val bitmap = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
-        bitmap.createGraphics().use { graphics ->
+        val graphics = bitmap.createGraphics()
+        try {
             graphics.drawImage(image, 0, 0, null)
+        } finally {
+            graphics.dispose()
         }
         BitmapPainter(bitmap.toComposeImageBitmap())
     }.onFailure {
