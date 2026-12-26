@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
@@ -40,7 +41,15 @@ fun CalendarActivity(
     var displayedMonth by remember { mutableStateOf(YearMonth.now()) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
 
-    val wallpaper = SettingsProvider.getProperty("wallpaper")
+    val wallpaper = SettingsProvider.wallpaperTheme
+    val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
+    val wallpaperTextColor = when (wallpaper) {
+        1 -> Color(0xFFF7F4FF)
+        2 -> Color(0xFF59300F)
+        3 -> Color(0xFF38234F)
+        4 -> Color(0xFF29256E)
+        else -> Color(0xFF29256E)
+    }
     val wallpaperPath = when (wallpaper) {
         2 -> "/drawable/theme_2.jpeg"
         3 -> "/drawable/theme_3.jpeg"
@@ -101,15 +110,38 @@ fun CalendarActivity(
             modifier = Modifier.fillMaxWidth().height(40.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.background(
+                    wallpaperButtonStyle.containerColor,
+                    RoundedCornerShape(50)
+                ),
+                colors = IconButtonDefaults.iconButtonColors(
+                    contentColor = wallpaperButtonStyle.contentColor
+                )
+            ) {
                 Icon(Icons.Default.ArrowBack, contentDescription = "Назад")
             }
-            Text("Календарь", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Календарь",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = wallpaperTextColor
+            )
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = {
-                selectedDate = LocalDate.now()
-                displayedMonth = YearMonth.now()
-            }) { Text("Сегодня") }
+            TextButton(
+                onClick = {
+                    selectedDate = LocalDate.now()
+                    displayedMonth = YearMonth.now()
+                },
+                modifier = Modifier.background(
+                    wallpaperButtonStyle.containerColor,
+                    RoundedCornerShape(50)
+                ),
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = wallpaperButtonStyle.contentColor
+                )
+            ) { Text("Сегодня") }
         }
 
         Row(
@@ -126,7 +158,16 @@ fun CalendarActivity(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    IconButton(onClick = { displayedMonth = displayedMonth.minusMonths(1) }) {
+                    IconButton(
+                        onClick = { displayedMonth = displayedMonth.minusMonths(1) },
+                        modifier = Modifier.background(
+                            wallpaperButtonStyle.containerColor,
+                            RoundedCornerShape(50)
+                        ),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = wallpaperButtonStyle.contentColor
+                        )
+                    ) {
                         Icon(Icons.Default.ChevronLeft, contentDescription = "Предыдущий месяц")
                     }
                     Text(
@@ -134,9 +175,19 @@ fun CalendarActivity(
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
+                        color = wallpaperTextColor,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
-                    IconButton(onClick = { displayedMonth = displayedMonth.plusMonths(1) }) {
+                    IconButton(
+                        onClick = { displayedMonth = displayedMonth.plusMonths(1) },
+                        modifier = Modifier.background(
+                            wallpaperButtonStyle.containerColor,
+                            RoundedCornerShape(50)
+                        ),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = wallpaperButtonStyle.contentColor
+                        )
+                    ) {
                         Icon(Icons.Default.ChevronRight, contentDescription = "Следующий месяц")
                     }
                 }
@@ -147,7 +198,7 @@ fun CalendarActivity(
                             Text(
                                 day,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = wallpaperTextColor.copy(alpha = 0.78f)
                             )
                         }
                     }
@@ -186,8 +237,8 @@ fun CalendarActivity(
                                             color = when {
                                                 isSelected -> MaterialTheme.colorScheme.onPrimary
                                                 date.month != displayedMonth.month ->
-                                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
-                                                else -> MaterialTheme.colorScheme.onSurface
+                                                    wallpaperTextColor.copy(alpha = 0.35f)
+                                                else -> wallpaperTextColor
                                             },
                                             fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
                                         )
@@ -212,7 +263,7 @@ fun CalendarActivity(
                     "Точка отмечает дни с дедлайнами",
                     modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = wallpaperTextColor.copy(alpha = 0.78f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
             }
@@ -232,12 +283,13 @@ fun CalendarActivity(
                         Text(
                             selectedDate.format(calendarDateFormatter),
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            color = wallpaperTextColor
                         )
                         Text(
                             "${selectedGoals.size} целей с дедлайнами",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = wallpaperTextColor.copy(alpha = 0.78f)
                         )
                     }
                 }
@@ -246,7 +298,7 @@ fun CalendarActivity(
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
                             "На эту дату целей и задач нет",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = wallpaperTextColor
                         )
                     }
                 } else {

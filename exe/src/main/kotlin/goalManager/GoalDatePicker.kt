@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Divider
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -76,6 +77,14 @@ fun GoalDatePicker(
         TextButton(
             onClick = {
                 showCalendar = true
+            },
+            colors = if (SettingsProvider.wallpaperTheme == 4) {
+                ButtonDefaults.textButtonColors(
+                    containerColor = Color(0xFF29256E),
+                    contentColor = Color(0xFFFFF8F0)
+                )
+            } else {
+                ButtonDefaults.textButtonColors()
             }
         ) {
             Text(

@@ -1,6 +1,8 @@
 package com.windows.splanner
 
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -43,12 +45,15 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +81,7 @@ import javax.imageio.ImageIO
 import javax.swing.JFileChooser
 import javax.swing.filechooser.FileNameExtensionFilter
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private val reportDateFormatter =
     DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ru", "RU"))
@@ -106,6 +112,8 @@ fun loadWallpaper(path: String): ImageBitmap {
 fun ReportsScreen(
     onBack: () -> Unit
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
     var selectedPeriod by remember {
         mutableStateOf("Всё время")
     }
@@ -198,7 +206,15 @@ fun ReportsScreen(
         if (totalTasks == 0) 0f
         else completedTasks.toFloat() / totalTasks
 
-    val wallpaper = SettingsProvider.getProperty("wallpaper")
+    val wallpaper = SettingsProvider.wallpaperTheme
+    val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
+    val wallpaperTextColor = when (wallpaper) {
+        1 -> Color(0xFFF7F4FF)
+        2 -> Color(0xFF59300F)
+        3 -> Color(0xFF38234F)
+        4 -> Color(0xFF29256E)
+        else -> Color(0xFF29256E)
+    }
 
     val wallpaperPath = when (wallpaper) {
         2 -> "/drawable/theme_2.jpeg"
@@ -269,7 +285,16 @@ fun ReportsScreen(
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.background(
+                        wallpaperButtonStyle.containerColor,
+                        RoundedCornerShape(50)
+                    ),
+                    colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
+                        contentColor = wallpaperButtonStyle.contentColor
+                    )
+                ) {
                     Icon(
                         Icons.Default.ArrowBackIosNew,
                         contentDescription = "Назад"
@@ -280,14 +305,16 @@ fun ReportsScreen(
                     text = "Отчёты",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
+                    color = wallpaperTextColor,
                     modifier = Modifier.weight(1f)
                 )
 
                 UX.transparentButtonWithImage(
                     text="Экспорт",
-                    textColor= Color.Black,
-                    icon=Icons.Default.Download,
-                    onClick={
+                    textColor = wallpaperButtonStyle.contentColor,
+                    icon = Icons.Default.Download,
+                    containerColor = wallpaperButtonStyle.containerColor,
+                    onClick = {
                         exportDialogIsShown = true
                     }
                 )
@@ -321,7 +348,15 @@ fun ReportsScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item {
-                        Box {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(
+                                    placementSpec = spring(
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                        ) {
                             OutlinedButton(
                                 onClick = {
                                     periodMenuExpanded = true
@@ -357,7 +392,15 @@ fun ReportsScreen(
                     }
 
                     item {
-                        Box {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(
+                                    placementSpec = spring(
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                        ) {
                             OutlinedButton(
                                 onClick = {
                                     goalMenuExpanded = true
@@ -398,6 +441,15 @@ fun ReportsScreen(
                     }
 
                     item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(
+                                    placementSpec = spring(
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                        ) {
                         ReportCard(title = "Общий прогресс активных целей") {
                             val animatedProgress by animateFloatAsState(
                                 targetValue = overallProgress,
@@ -421,18 +473,26 @@ fun ReportsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        }
                     }
 
                     item {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(
+                                    placementSpec = spring(
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                ),
                             horizontalArrangement = Arrangement.Start,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 "Динамика достижения целей",
                                 fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = wallpaperTextColor
                             )
 
                             Spacer(modifier = Modifier.weight(1f))
@@ -444,13 +504,27 @@ fun ReportsScreen(
                                     sortMode = sort
                                     isAscending = ascending
                                 },
-                                isEmpty = goals.isEmpty()
+                                isEmpty = goals.isEmpty(),
+                                onLockedClick = {
+                                    snackbarScope.launch {
+                                        snackbarHostState.showSnackbar("Список пуст!")
+                                    }
+                                }
                             )
                         }
                     }
 
                     if (sortedGoals.isEmpty()) {
                         item {
+                            Column(
+                                modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(
+                                    placementSpec = spring(
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                            ) {
                             ReportCard(title = "Нет данных для отчёта") {
                                 Text(
                                     if (selectedGoalId != null) {
@@ -461,13 +535,24 @@ fun ReportsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                            }
                         }
                     } else {
                         items(sortedGoals, key = { it.id }) { goal ->
                             val visibleDeadlineTasks = goal.tasks.withIndex().filter {
                                 isDateInSelectedPeriod(it.value.deadline)
                             }
-                            GoalReportItem(goal, visibleDeadlineTasks)
+                            Column(
+                                modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(
+                                    placementSpec = spring(
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                            ) {
+                                GoalReportItem(goal, visibleDeadlineTasks)
+                            }
                         }
                     }
                 }
@@ -484,12 +569,20 @@ fun ReportsScreen(
                 AnalyticsPanel(
                     goals = analyticsGoals,
                     selectedPeriod = selectedPeriod,
+                    wallpaperTextColor = wallpaperTextColor,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
                 )
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
+        )
     }
 }
 
@@ -637,6 +730,7 @@ private fun CompletionBarChart(
 private fun AnalyticsPanel(
     goals: List<Goal>,
     selectedPeriod: String,
+    wallpaperTextColor: Color,
     modifier: Modifier = Modifier
 ) {
     val statistics = calculateStatistics(goals)
@@ -716,6 +810,7 @@ private fun AnalyticsPanel(
                 "Аналитика",
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
+                color = wallpaperTextColor,
                 modifier = Modifier.weight(1f)
             )
 
@@ -893,7 +988,11 @@ private fun AnalyticsPanel(
                     "История выполнения учитывает дату и время последней отметки задачи. " +
                             "При снятии отметки дата выполнения очищается.",
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (SettingsProvider.wallpaperTheme == 4) {
+                        Color(0xFFF4F0FF)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     modifier = Modifier.padding(horizontal = 6.dp)
                 )
             }

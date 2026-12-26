@@ -1,11 +1,19 @@
 
 package com.windows.splanner
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+
 object SettingsProvider {
     private val lock = Any()
 
+    var wallpaperTheme by mutableIntStateOf(1)
+        private set
+
     fun initialize() {
         SettingsDatabase.initialize()
+        wallpaperTheme = (getProperty("wallpaper") ?: 1).coerceIn(1, 4)
     }
 
     fun getProperty(property: String): Int? {
@@ -45,6 +53,9 @@ object SettingsProvider {
                 }
             }
         }
+        if (property == "wallpaper") {
+            wallpaperTheme = value.coerceIn(1, 4)
+        }
     }
 
     fun removeProperty(property: String) {
@@ -58,5 +69,6 @@ object SettingsProvider {
                 }
             }
         }
+        if (property == "wallpaper") wallpaperTheme = 1
     }
 }

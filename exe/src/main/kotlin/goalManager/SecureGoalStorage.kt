@@ -186,6 +186,31 @@ object SecureGoalStorage {
         }
     }
 
+    fun reorder(categoryId: Int?, orderedGoalIds: List<Int>) {
+        SecureGoalsDatabase.connect().use { db ->
+            db.autoCommit = false
+            try {
+                db.prepareStatement(
+                    "UPDATE goals SET position = ? WHERE id = ? AND category_id IS ?"
+                ).use { statement ->
+                    orderedGoalIds.forEachIndexed { index, goalId ->
+                        statement.setInt(1, index)
+                        statement.setInt(2, goalId)
+                        statement.setObject(3, categoryId)
+                        statement.addBatch()
+                    }
+                    statement.executeBatch()
+                }
+                db.commit()
+            } catch (error: Throwable) {
+                db.rollback()
+                throw error
+            } finally {
+                db.autoCommit = true
+            }
+        }
+    }
+
     fun delete(goalId: Int) {
         SecureGoalsDatabase.connect().use { db ->
             db.prepareStatement("DELETE FROM goals WHERE id = ?").use { statement ->

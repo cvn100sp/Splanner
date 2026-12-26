@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,6 +44,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -79,11 +81,39 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.imageio.ImageIO
 
+data class WallpaperButtonStyle(
+    val containerColor: Color,
+    val contentColor: Color
+)
+
 object UX {
 
     val MenuDpVal = 250.dp
     val HeaderDpVal = 50.dp
     val DescriptionHeightIn = 60.dp
+
+    fun wallpaperButtonStyle(theme: Int): WallpaperButtonStyle = when (theme) {
+        1 -> WallpaperButtonStyle(
+            containerColor = Color(0xCC30294F),
+            contentColor = Color(0xFFF7F4FF)
+        )
+        2 -> WallpaperButtonStyle(
+            containerColor = Color(0xEFFFFAF4),
+            contentColor = Color(0xFF59300F)
+        )
+        3 -> WallpaperButtonStyle(
+            containerColor = Color(0xEFFFFFFF),
+            contentColor = Color(0xFF38234F)
+        )
+        4 -> WallpaperButtonStyle(
+            containerColor = Color(0xEFFFFFF3),
+            contentColor = Color(0xFF29256E)
+        )
+        else -> WallpaperButtonStyle(
+            containerColor = Color.Transparent,
+            contentColor = Color.Black
+        )
+    }
 
     @Composable
     fun SectionButton(
@@ -104,8 +134,16 @@ object UX {
                 bottomEnd = 36.dp
             ),
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isSelected) backgroundColor else Color.LightGray,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                containerColor = if (isSelected) {
+                    backgroundColor
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                },
+                contentColor = if (isSelected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
             ),
             elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = 0.dp,
@@ -124,9 +162,10 @@ object UX {
                     text = text,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = when(isSelected) {
-                        true -> Color.Yellow
-                        else -> Color.Black
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 )
             }
@@ -220,15 +259,31 @@ object UX {
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = rememberLottiePainter(
-                        composition = composition,
-                        progress = { lottieAnimatable.progress }
-                    ),
-                    contentDescription = "Trusted Folder — Windows Hello",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
+                Surface(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 18.dp, vertical = 30.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    color = Color(0xFFF4F1FA),
+                    contentColor = Color(0xFF211B2E),
+                    tonalElevation = 6.dp,
+                    shadowElevation = 8.dp
+                ) {
+                    Box(
+                        modifier = Modifier.padding(8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = rememberLottiePainter(
+                                composition = composition,
+                                progress = { lottieAnimatable.progress }
+                            ),
+                            contentDescription = "Trusted Folder — Windows Hello",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
+                }
             }
         }
     }
@@ -238,12 +293,13 @@ object UX {
         text: String,
         textColor: Color,
         icon: ImageVector,
+        containerColor: Color = Color.Transparent,
         onClick: () -> Unit
     ) {
         Button(
             onClick = onClick,
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
+                containerColor = containerColor,
                 contentColor = textColor
             ),
             elevation = ButtonDefaults.buttonElevation(
@@ -608,6 +664,13 @@ object UX {
         onDelete: () -> Unit
     ) {
         var menuExpanded by remember(name) { mutableStateOf(false) }
+        val wallpaperTextColor = when (SettingsProvider.wallpaperTheme) {
+            1 -> Color(0xFFF7F4FF)
+            2 -> Color(0xFF59300F)
+            3 -> Color(0xFF21102B)
+            4 -> Color(0xFF29256E)
+            else -> Color(0xFF29256E)
+        }
 
         Column(
             modifier = Modifier
@@ -639,8 +702,22 @@ object UX {
                 }
                 Spacer(Modifier.weight(1f))
                 Box {
-                    IconButton(onClick = { menuExpanded = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Действия с папкой")
+                    val folderMenuStyle = wallpaperButtonStyle(SettingsProvider.wallpaperTheme)
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier.background(
+                            folderMenuStyle.containerColor,
+                            CircleShape
+                        ),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = folderMenuStyle.contentColor
+                        )
+                    ) {
+                        Icon(
+                            Icons.Default.MoreVert,
+                            contentDescription = "Действия с папкой",
+                            tint = folderMenuStyle.contentColor
+                        )
                     }
                     DropdownMenu(
                         expanded = menuExpanded,
@@ -666,12 +743,13 @@ object UX {
             Text(
                 text = name,
                 style = MaterialTheme.typography.titleSmall,
+                color = wallpaperTextColor,
                 maxLines = 1
             )
             Text(
                 text = "$itemCount элементов",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (SettingsProvider.wallpaperTheme == 3) wallpaperTextColor else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -680,15 +758,21 @@ object UX {
     fun FolderAssignmentMenu(
         currentFolderId: Int?,
         folders: List<Pair<Int, String>>,
+        iconTint: Color = wallpaperButtonStyle(SettingsProvider.wallpaperTheme).contentColor,
+        iconContainerColor: Color = wallpaperButtonStyle(SettingsProvider.wallpaperTheme).containerColor,
         onMove: (Int?) -> Unit
     ) {
         var expanded by remember(currentFolderId) { mutableStateOf(false) }
 
         Box {
-            IconButton(onClick = { expanded = true }) {
+            IconButton(
+                onClick = { expanded = true },
+                modifier = Modifier.background(iconContainerColor, CircleShape)
+            ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
-                    contentDescription = "Переместить в папку"
+                    contentDescription = "Переместить в папку",
+                    tint = iconTint
                 )
             }
             DropdownMenu(
