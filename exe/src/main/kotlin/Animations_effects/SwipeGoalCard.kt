@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -261,63 +262,6 @@ fun SwipeGoalCard(
 private fun SwipeActionButton(
     modifier: Modifier,
     tooltip: String,
-    imageVector: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    backgroundColor: Color,
-    iconTint: Color,
-    onClick: () -> Unit
-) {
-    TooltipArea(
-        tooltip = {
-            Surface(
-                color = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                shape = RoundedCornerShape(8.dp),
-                shadowElevation = 4.dp
-            ) {
-                Text(
-                    text = tooltip,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-        },
-        modifier = modifier,
-        delayMillis = 500,
-        tooltipPlacement = TooltipPlacement.CursorPoint(
-            alignment = Alignment.TopStart,
-            offset = DpOffset(16.dp, 16.dp)
-        )
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(backgroundColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = imageVector,
-                    contentDescription = contentDescription,
-                    tint = iconTint
-                )
-            }
-        }
-    }
-}
-
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun SwipeActionButton(
-    modifier: Modifier,
-    tooltip: String,
     imageVector: ImageVector,
     contentDescription: String,
     backgroundColor: Color,
@@ -329,6 +273,7 @@ private fun SwipeActionButton(
         contentAlignment = Alignment.Center
     ) {
         TooltipArea(
+            modifier = Modifier.size(48.dp),
             tooltip = {
                 Surface(
                     color = MaterialTheme.colorScheme.inverseSurface,
@@ -351,7 +296,7 @@ private fun SwipeActionButton(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .fillMaxSize()
                     .clip(CircleShape)
                     .background(backgroundColor)
                     .clickable(onClick = onClick),
