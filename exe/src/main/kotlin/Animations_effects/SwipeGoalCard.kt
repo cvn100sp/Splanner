@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpOffset
@@ -180,146 +181,57 @@ fun SwipeGoalCard(
             }
     ) {
 
-        // Кнопки действий: иконки, подписи отображаются только в tooltip.
+        // Кнопки действий: только иконки, подписи отображаются в tooltip.
         Row(
             modifier = Modifier.matchParentSize(),
             horizontalArrangement = Arrangement.End
         ) {
-            // Копирование
-            TooltipArea(
-                tooltip = {
-                    Surface(
-                        color = MaterialTheme.colorScheme.inverseSurface,
-                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                        shape = RoundedCornerShape(8.dp),
-                        shadowElevation = 4.dp
-                    ) {
-                        Text(
-                            text = "Копировать",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        )
-                    }
-                },
-                delayMillis = 500,
-                tooltipPlacement = TooltipPlacement.ComponentRect(
-                    anchor = Alignment.TopCenter,
-                    alignment = Alignment.BottomCenter,
-                    offset = DpOffset(0.dp, (-8).dp)
-                )
+            SwipeActionButton(
+                modifier = Modifier
+                    .width(actionWidth / 3)
+                    .fillMaxHeight(),
+                tooltip = "Копировать",
+                imageVector = Icons.Default.ContentCopy,
+                contentDescription = "Копировать",
+                backgroundColor = Color(0xFFE8E8E8),
+                iconTint = Color(0xFF333333)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFE8E8E8))
-                        .clickable {
-                            showMessage("Задача скопирована")
-                            onCopy()
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ContentCopy,
-                        contentDescription = "Копировать",
-                        tint = Color(0xFF333333)
-                    )
-                }
+                showMessage("Задача скопирована")
+                onCopy()
             }
 
-            // Архивирование / восстановление
-            TooltipArea(
-                tooltip = {
-                    Surface(
-                        color = MaterialTheme.colorScheme.inverseSurface,
-                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                        shape = RoundedCornerShape(8.dp),
-                        shadowElevation = 4.dp
-                    ) {
-                        Text(
-                            text = if (isArchived) "Восстановить" else "Архивировать",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        )
-                    }
-                },
-                delayMillis = 500,
-                tooltipPlacement = TooltipPlacement.ComponentRect(
-                    anchor = Alignment.TopCenter,
-                    alignment = Alignment.BottomCenter,
-                    offset = DpOffset(0.dp, (-8).dp)
-                )
+            SwipeActionButton(
+                modifier = Modifier
+                    .width(actionWidth / 3)
+                    .fillMaxHeight(),
+                tooltip = if (isArchived) "Восстановить" else "Архивировать",
+                imageVector = if (isArchived) Icons.Default.Restore else Icons.Default.Archive,
+                contentDescription = if (isArchived) "Восстановить" else "Архивировать",
+                backgroundColor = Color(0xFFE8E8E8),
+                iconTint = Color(0xFF333333)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFE8E8E8))
-                        .clickable {
-                            onArchive()
-                            showMessage(
-                                if (!isArchived) "Задача архивирована"
-                                else "Задача восстановлена"
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (isArchived) {
-                            Icons.Default.Restore
-                        } else {
-                            Icons.Default.Archive
-                        },
-                        contentDescription = if (isArchived) {
-                            "Восстановить"
-                        } else {
-                            "Архивировать"
-                        },
-                        tint = Color(0xFF333333)
-                    )
-                }
+                onArchive()
+                showMessage(
+                    if (!isArchived) "Задача архивирована"
+                    else "Задача восстановлена"
+                )
             }
 
-            // Удаление
-            TooltipArea(
-                tooltip = {
-                    Surface(
-                        color = MaterialTheme.colorScheme.inverseSurface,
-                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                        shape = RoundedCornerShape(8.dp),
-                        shadowElevation = 4.dp
-                    ) {
-                        Text(
-                            text = if (currentSelection != 3) "В корзину" else "Удалить навсегда",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        )
-                    }
-                },
-                delayMillis = 500,
-                tooltipPlacement = TooltipPlacement.ComponentRect(
-                    anchor = Alignment.TopCenter,
-                    alignment = Alignment.BottomCenter,
-                    offset = DpOffset(0.dp, (-8).dp)
-                )
+            SwipeActionButton(
+                modifier = Modifier
+                    .width(actionWidth / 3)
+                    .fillMaxHeight(),
+                tooltip = if (currentSelection != 3) "В корзину" else "Удалить навсегда",
+                imageVector = Icons.Default.Delete,
+                contentDescription = "Удалить",
+                backgroundColor = Color(0xFFFBE3E3),
+                iconTint = Color(0xFFB3261E)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFFBE3E3))
-                        .clickable {
-                            showMessage(
-                                if (currentSelection != 3) "Перемещено в корзину"
-                                else "Удалено навсегда"
-                            )
-                            onDelete()
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Удалить",
-                        tint = Color(0xFFB3261E)
-                    )
-                }
+                showMessage(
+                    if (currentSelection != 3) "Перемещено в корзину"
+                    else "Удалено навсегда"
+                )
+                onDelete()
             }
         }
 
@@ -397,6 +309,61 @@ private fun SwipeActionButton(
                     .size(48.dp)
                     .clip(CircleShape)
                     .background(backgroundColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = imageVector,
+                    contentDescription = contentDescription,
+                    tint = iconTint
+                )
+            }
+        }
+    }
+}
+
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SwipeActionButton(
+    modifier: Modifier,
+    tooltip: String,
+    imageVector: ImageVector,
+    contentDescription: String,
+    backgroundColor: Color,
+    iconTint: Color,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center
+    ) {
+        TooltipArea(
+            tooltip = {
+                Surface(
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    shape = RoundedCornerShape(8.dp),
+                    shadowElevation = 4.dp
+                ) {
+                    Text(
+                        text = tooltip,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            },
+            delayMillis = 500,
+            tooltipPlacement = TooltipPlacement.ComponentRect(
+                anchor = Alignment.TopCenter,
+                alignment = Alignment.BottomCenter,
+                offset = DpOffset(0.dp, (-8).dp)
+            )
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(backgroundColor)
+                    .clickable(onClick = onClick),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
