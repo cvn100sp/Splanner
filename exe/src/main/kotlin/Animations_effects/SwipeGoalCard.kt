@@ -53,7 +53,6 @@ import kotlin.math.roundToInt
 
 
 @OptIn(ExperimentalFoundationApi::class)
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SwipeGoalCard(
     goal: Goal,
