@@ -1,8 +1,11 @@
 package com.windows.splanner
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -139,6 +142,7 @@ fun main(args: Array<String>) = application {
 
         MaterialTheme(colorScheme = colorScheme) {
             val navController = rememberNavController()
+            val showKeyboardHelp = remember { androidx.compose.runtime.mutableStateOf(false) }
             hwnd = remember(window) {
                 val handle = Pointer.nativeValue(Native.getWindowPointer(window))
                 println("Compose HWND = 0x${handle.toString(16)}")
@@ -183,6 +187,10 @@ fun main(args: Array<String>) = application {
                                 mainSearchFocusRequest++
                                 true
                             }
+                            ctrl && event.key == Key.Slash -> {
+                                showKeyboardHelp.value = true
+                                true
+                            }
                             event.key == Key.Escape -> {
                                 if (!navController.popBackStack()) exitApplication()
                                 true
@@ -192,6 +200,30 @@ fun main(args: Array<String>) = application {
                     }
             ) {
                 AppNavHost(navController)
+
+                if (showKeyboardHelp.value) {
+                    AlertDialog(
+                        onDismissRequest = { showKeyboardHelp.value = false },
+                        title = { Text("Справка по клавиатуре") },
+                        text = {
+                            androidx.compose.foundation.layout.Column {
+                                Text("Ctrl + 1 — Главная")
+                                Text("Ctrl + 2 — Отчёты")
+                                Text("Ctrl + 3 — Календарь")
+                                Text("Ctrl + , — Настройки")
+                                Text("Ctrl + N — Создать цель")
+                                Text("Ctrl + F — Поиск")
+                                Text("Ctrl + / — Эта справка")
+                                Text("Esc — Назад")
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showKeyboardHelp.value = false }) {
+                                Text("Понятно")
+                            }
+                        }
+                    )
+                }
             }
         }
     }
