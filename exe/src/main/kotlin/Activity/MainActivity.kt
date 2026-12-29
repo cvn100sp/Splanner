@@ -91,6 +91,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -195,6 +197,7 @@ private var currentTaskWindowMode by mutableStateOf(1)
 var notificationTaskToEditId by mutableStateOf<Int?>(null)
 
 internal var appMessage: ((String) -> Unit)? = null
+var mainSearchFocusRequest by mutableIntStateOf(0)
 
 private fun mainWallpaperTextColor(theme: Int): Color = when (theme) {
     1 -> Color(0xFFF7F4FF) // светлый текст на тёмных фиолетовых обоях
@@ -290,6 +293,12 @@ fun MainScreen(
 
     var searchQuery by remember {
         mutableStateOf("")
+    }
+    val searchFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(mainSearchFocusRequest) {
+        if (mainSearchFocusRequest > 0) {
+            searchFocusRequester.requestFocus()
+        }
     }
 
     var statusFilter by remember {
@@ -531,6 +540,7 @@ fun MainScreen(
                                         searchQuery = it
                                     },
                                     modifier = Modifier
+                                        .focusRequester(searchFocusRequester)
                                         .weight(1f)
                                         .height(48.dp)
                                         .border(
