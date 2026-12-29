@@ -197,7 +197,7 @@ private var currentTaskWindowMode by mutableStateOf(1)
 var notificationTaskToEditId by mutableStateOf<Int?>(null)
 
 internal var appMessage: ((String) -> Unit)? = null
-var mainSearchFocusRequest by mutableIntStateOf(0)
+var mainSearchFocusRequest by mutableStateOf(0)
 
 private fun mainWallpaperTextColor(theme: Int): Color = when (theme) {
     1 -> Color(0xFFF7F4FF) // светлый текст на тёмных фиолетовых обоях
