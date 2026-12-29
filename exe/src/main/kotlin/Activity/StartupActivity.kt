@@ -183,8 +183,9 @@ fun StartupScreen(
 
                                 isSearchProviderRegistering = false
                                 searchProviderRegistrationMessage = result.fold(
-                                    onSuccess = {
-                                        "Регистрация выполнена. Windows Search получил запрос на переиндексацию Splanner; обработка продолжится в фоне."
+                                    onSuccess = { itemCount ->
+                                        "Снимок обновлён: $itemCount элементов. Windows Search получил запрос " +
+                                            "на переиндексацию Splanner; обработка продолжится в фоне."
                                     },
                                     onFailure = { error ->
                                         "Не удалось зарегистрировать поисковый провайдер: " +
