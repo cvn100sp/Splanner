@@ -630,8 +630,8 @@ namespace
                 CoTaskMemFree(property);
                 return E_OUTOFMEMORY;
             }
-            copy(url.begin(), url.end(), property->pwszVal);
-            property->pwszVal[url.size()] = L'\0';
+            copy(value.begin(), value.end(), property->pwszVal);
+            property->pwszVal[value.size()] = L'\0';
             property->vt = VT_LPWSTR;
             *value = property;
             valueRead_ = true;
