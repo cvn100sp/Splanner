@@ -29,8 +29,10 @@ object WindowsSearchProviderRegistration {
         runCatching {
             val dll = extractProviderDll()
             registerComServer(dll)
-            registerCrawlScope(dll)
-            writeRegistrationLog("COM protocol handler and SystemIndex crawl root registered.")
+            registerAndReindexCrawlScope(dll)
+            writeRegistrationLog(
+                "COM protocol handler registered; crawl root saved and incremental reindex request accepted."
+            )
         }.onFailure {
             writeRegistrationLog("ERROR: ${it.message}")
             System.err.println("Unable to register Splanner Windows Search provider: ${it.message}")
@@ -122,7 +124,7 @@ object WindowsSearchProviderRegistration {
         return versioned.canonicalFile
     }
 
-    private fun registerCrawlScope(dll: File) {
+    private fun registerAndReindexCrawlScope(dll: File) {
         val library = NativeLibrary.getInstance(dll.absolutePath)
         val result = try {
             library.getFunction("SplannerRegisterSearchRoot").invokeInt(emptyArray<Any>())
@@ -130,7 +132,7 @@ object WindowsSearchProviderRegistration {
             library.close()
         }
         check(result >= 0) {
-            "ISearchCrawlScopeManager registration failed with HRESULT 0x${result.toUInt().toString(16)}"
+            "Windows Search crawl-root registration or reindex request failed with HRESULT 0x${result.toUInt().toString(16)}"
         }
     }
 

@@ -1220,9 +1220,12 @@ extern "C" HRESULT WINAPI SplannerRegisterSearchRoot()
     }
     if (SUCCEEDED(result))
     {
+        // ReindexSearchRoot queues an incremental crawl for this registered
+        // root. It does not reset or rebuild the entire SystemIndex catalog.
         result = catalog->ReindexSearchRoot(rootUrl.c_str());
         LogSearchEvent(L"Registration.ReindexSearchRoot",
-            L"root=%s result=%s", rootUrl.c_str(), HrText(result));
+            L"root=%s queued=%d result=%s",
+            rootUrl.c_str(), SUCCEEDED(result) ? 1 : 0, HrText(result));
     }
 
     LogSearchEvent(L"Registration.Finish", L"root=%s result=%s",

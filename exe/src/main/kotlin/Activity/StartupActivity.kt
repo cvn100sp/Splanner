@@ -184,7 +184,7 @@ fun StartupScreen(
                                 isSearchProviderRegistering = false
                                 searchProviderRegistrationMessage = result.fold(
                                     onSuccess = {
-                                        "Поисковый провайдер Splanner успешно зарегистрирован."
+                                        "Регистрация выполнена. Windows Search получил запрос на переиндексацию Splanner; обработка продолжится в фоне."
                                     },
                                     onFailure = { error ->
                                         "Не удалось зарегистрировать поисковый провайдер: " +

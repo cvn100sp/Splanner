@@ -94,6 +94,8 @@ fun main(args: Array<String>) = application {
     }?.substringAfter("=")
 
     if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+        // Only the URI scheme is registered at startup. The Windows Search
+        // provider is installed explicitly from the Startup screen button.
         WindowsUriHandler.register()
     }
 
