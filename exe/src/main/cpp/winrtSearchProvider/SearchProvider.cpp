@@ -40,6 +40,7 @@ namespace
     constexpr HRESULT SP_FILTER_E_END_OF_CHUNKS = static_cast<HRESULT>(0x80041700L);
     constexpr HRESULT SP_FILTER_E_NO_MORE_TEXT = static_cast<HRESULT>(0x80041701L);
     constexpr HRESULT SP_FILTER_E_NO_MORE_VALUES = static_cast<HRESULT>(0x80041702L);
+    constexpr HRESULT SP_FILTER_E_NO_TEXT = static_cast<HRESULT>(0x80041705L);
 
     constexpr char SNAPSHOT_MAGIC[] = "SPIDX002";
     volatile LONG g_objectCount = 0;
@@ -541,7 +542,6 @@ namespace
             }
             *flagsOut = 0;
             chunkIndex_ = 0;
-            textOffset_ = 0;
             valueRead_ = false;
             LogSearchEvent(L"Filter.Init.Exit", L"directory=%d flagsOut=0 result=%s",
                 directory_ ? 1 : 0, HrText(S_OK));
@@ -583,7 +583,8 @@ namespace
             *chunk = {};
             chunk->idChunk = chunkIndex_ + 1;
             chunk->breakType = CHUNK_EOP;
-            chunk->flags = CHUNK_TEXT;
+            // Title and comment are indexed as named properties, not full-text chunks.
+            chunk->flags = CHUNK_VALUE;
             chunk->locale = GetUserDefaultLCID();
             chunk->attribute.guidPropSet = GUID_SUMMARY_INFORMATION;
             chunk->attribute.psProperty.ulKind = PRSPEC_PROPID;
@@ -591,38 +592,22 @@ namespace
             chunk->idChunkSource = 0;
             chunk->cwcStartSource = 0;
             chunk->cwcLenSource = 0;
-            textOffset_ = 0;
+            valueRead_ = false;
             ++chunkIndex_;
             return S_OK;
         }
 
-        HRESULT STDMETHODCALLTYPE GetText(ULONG* characterCount, WCHAR* buffer) override
+        HRESULT STDMETHODCALLTYPE GetText(ULONG*, WCHAR*) override
         {
-            if (!characterCount || !buffer) { LogSearchEvent(L"Filter.GetText", L"invalid pointers count=%p buffer=%p", characterCount, buffer); return E_POINTER; }
-            LogSearchEvent(L"Filter.GetText.Enter", L"directory=%d chunkIndex=%lu requested=%lu offset=%zu",
-                directory_ ? 1 : 0, static_cast<unsigned long>(chunkIndex_), *characterCount, textOffset_);
-            if (directory_) { LogSearchEvent(L"Filter.GetText.Exit", L"result=%s", HrText(E_NOTIMPL)); return E_NOTIMPL; }
-            const wstring& text = chunkIndex_ == 1 ? title_ : description_;
-            const ULONG capacity = *characterCount;
-            const size_t remaining = text.size() - min(textOffset_, text.size());
-            const size_t copied = min<size_t>(capacity, remaining);
-            if (copied != 0)
-            {
-                copy_n(text.data() + textOffset_, copied, buffer);
-                textOffset_ += copied;
-            }
-            *characterCount = static_cast<ULONG>(copied);
-            const HRESULT result = copied == 0 ? SP_FILTER_E_NO_MORE_TEXT : S_OK;
-            LogSearchEvent(L"Filter.GetText.Exit", L"copied=%zu newOffset=%zu result=%s",
-                copied, textOffset_, HrText(result));
-            return result;
+            // This filter emits CHUNK_VALUE for every chunk.
+            return SP_FILTER_E_NO_TEXT;
         }
 
         HRESULT STDMETHODCALLTYPE GetValue(PROPVARIANT** value) override
         {
             if (!value) return E_POINTER;
             *value = nullptr;
-            if (!directory_ || valueRead_)
+            if (chunkIndex_ == 0 || valueRead_)
             {
                 LogSearchEvent(L"Filter.GetValue",
                     L"no more values directory=%d valueRead=%d chunkIndex=%lu",
@@ -630,13 +615,15 @@ namespace
                     static_cast<unsigned long>(chunkIndex_));
                 return SP_FILTER_E_NO_MORE_VALUES;
             }
-            const wstring& url = childUrls_[chunkIndex_ - 1];
-            LogSearchEvent(L"Filter.GetValue", L"begin chunk=%lu url=%s",
-                static_cast<unsigned long>(chunkIndex_), url.c_str());
+            const wstring& value = directory_
+                ? childUrls_[chunkIndex_ - 1]
+                : (chunkIndex_ == 1 ? title_ : description_);
+            LogSearchEvent(L"Filter.GetValue", L"begin chunk=%lu value=%s",
+                static_cast<unsigned long>(chunkIndex_), value.c_str());
             auto* property = static_cast<PROPVARIANT*>(CoTaskMemAlloc(sizeof(PROPVARIANT)));
             if (!property) return E_OUTOFMEMORY;
             PropVariantInit(property);
-            const size_t bytes = (url.size() + 1) * sizeof(WCHAR);
+            const size_t bytes = (value.size() + 1) * sizeof(WCHAR);
             property->pwszVal = static_cast<PWSTR>(CoTaskMemAlloc(bytes));
             if (!property->pwszVal)
             {
@@ -648,8 +635,8 @@ namespace
             property->vt = VT_LPWSTR;
             *value = property;
             valueRead_ = true;
-            LogSearchEvent(L"Filter.GetValue", L"success chunk=%lu url=%s",
-                static_cast<unsigned long>(chunkIndex_), url.c_str());
+            LogSearchEvent(L"Filter.GetValue", L"success chunk=%lu",
+                static_cast<unsigned long>(chunkIndex_));
             return S_OK;
         }
 
@@ -671,7 +658,6 @@ namespace
         bool directory_ = false;
         bool valueRead_ = false;
         ULONG chunkIndex_ = 0;
-        size_t textOffset_ = 0;
     };
 
     class UrlAccessor final : public IUrlAccessor

@@ -2,6 +2,7 @@ package com.windows.splanner
 
 import java.io.BufferedOutputStream
 import java.io.DataOutputStream
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
@@ -119,18 +120,24 @@ object WindowsSearchIndex {
             }
         }
 
-        try {
-            Files.move(
-                temporary.toPath(),
-                target.toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE
-            )
-        } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
-            Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
-        }
-
+        replaceWithRetry(temporary, target)
         return records.size
+    }
+
+    /**
+     * SearchProtocolHost can briefly keep the previous snapshot open.
+     * Retry replacement instead of failing the refresh on the first sharing violation.
+     */
+    private fun replaceWithRetry(source: java.io.File, target: java.io.File, attempts: Int = 5) {
+        repeat(attempts) { attempt ->
+            try {
+                Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                return
+            } catch (error: IOException) {
+                if (attempt == attempts - 1) throw error
+                Thread.sleep(100)
+            }
+        }
     }
 
     private fun writeText(output: DataOutputStream, value: String) {
