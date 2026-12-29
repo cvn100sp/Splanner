@@ -603,10 +603,10 @@ namespace
             return SP_FILTER_E_NO_TEXT;
         }
 
-        HRESULT STDMETHODCALLTYPE GetValue(PROPVARIANT** value) override
+        HRESULT STDMETHODCALLTYPE GetValue(PROPVARIANT** result) override
         {
-            if (!value) return E_POINTER;
-            *value = nullptr;
+            if (!result) return E_POINTER;
+            *result = nullptr;
             if (chunkIndex_ == 0 || valueRead_)
             {
                 LogSearchEvent(L"Filter.GetValue",
@@ -615,25 +615,25 @@ namespace
                     static_cast<unsigned long>(chunkIndex_));
                 return SP_FILTER_E_NO_MORE_VALUES;
             }
-            const wstring& value = directory_
+            const wstring& textValue = directory_
                 ? childUrls_[chunkIndex_ - 1]
                 : (chunkIndex_ == 1 ? title_ : description_);
             LogSearchEvent(L"Filter.GetValue", L"begin chunk=%lu value=%s",
-                static_cast<unsigned long>(chunkIndex_), value.c_str());
+                static_cast<unsigned long>(chunkIndex_), textValue.c_str());
             auto* property = static_cast<PROPVARIANT*>(CoTaskMemAlloc(sizeof(PROPVARIANT)));
             if (!property) return E_OUTOFMEMORY;
             PropVariantInit(property);
-            const size_t bytes = (value.size() + 1) * sizeof(WCHAR);
+            const size_t bytes = (textValue.size() + 1) * sizeof(WCHAR);
             property->pwszVal = static_cast<PWSTR>(CoTaskMemAlloc(bytes));
             if (!property->pwszVal)
             {
                 CoTaskMemFree(property);
                 return E_OUTOFMEMORY;
             }
-            copy(value.begin(), value.end(), property->pwszVal);
-            property->pwszVal[value.size()] = L'\0';
+            copy(textValue.begin(), textValue.end(), property->pwszVal);
+            property->pwszVal[textValue.size()] = L'\0';
             property->vt = VT_LPWSTR;
-            *value = property;
+            *result = property;
             valueRead_ = true;
             LogSearchEvent(L"Filter.GetValue", L"success chunk=%lu",
                 static_cast<unsigned long>(chunkIndex_));
