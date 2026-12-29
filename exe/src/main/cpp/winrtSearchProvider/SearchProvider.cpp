@@ -1241,3 +1241,91 @@ cleanup:
     if (uninitialize) CoUninitialize();
     return result;
 }
+
+extern "C" HRESULT WINAPI SplannerReindexSearchRoot()
+{
+    HRESULT initialization = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    const bool uninitialize = SUCCEEDED(initialization);
+    if (FAILED(initialization) && initialization != RPC_E_CHANGED_MODE)
+        return initialization;
+
+    HRESULT result = E_FAIL;
+    HANDLE token = nullptr;
+    DWORD required = 0;
+    vector<unsigned char> tokenBuffer;
+    LPWSTR sidText = nullptr;
+    wstring rootUrl;
+    ISearchManager* manager = nullptr;
+    ISearchCatalogManager* catalog = nullptr;
+    ISearchCrawlScopeManager* scope = nullptr;
+    BOOL included = FALSE;
+
+    LogSearchEvent(L"Reindex.Start", L"CoInitializeEx result=%s", HrText(initialization));
+
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
+    {
+        result = HRESULT_FROM_WIN32(GetLastError());
+        goto cleanup;
+    }
+
+    GetTokenInformation(token, TokenUser, nullptr, 0, &required);
+    if (required == 0)
+    {
+        result = HRESULT_FROM_WIN32(GetLastError());
+        goto cleanup;
+    }
+
+    tokenBuffer.resize(required);
+    if (!GetTokenInformation(token, TokenUser, tokenBuffer.data(), required, &required))
+    {
+        result = HRESULT_FROM_WIN32(GetLastError());
+        goto cleanup;
+    }
+
+    if (!ConvertSidToStringSidW(
+            reinterpret_cast<TOKEN_USER*>(tokenBuffer.data())->User.Sid, &sidText))
+    {
+        result = HRESULT_FROM_WIN32(GetLastError());
+        goto cleanup;
+    }
+
+    rootUrl = wstring(L"splanner://{") + sidText + L"}/localhost/";
+
+    result = CoCreateInstance(
+        __uuidof(CSearchManager), nullptr, CLSCTX_LOCAL_SERVER,
+        IID_PPV_ARGS(&manager));
+    if (SUCCEEDED(result))
+        result = manager->GetCatalog(L"SystemIndex", &catalog);
+    if (SUCCEEDED(result))
+        result = catalog->GetCrawlScopeManager(&scope);
+    if (SUCCEEDED(result))
+        result = scope->IncludedInCrawlScope(rootUrl.c_str(), &included);
+
+    if (SUCCEEDED(result) && !included)
+    {
+        LogSearchEvent(L"Reindex.Skip",
+            L"root is not included in the current user's crawl scope: %s", rootUrl.c_str());
+        result = S_FALSE;
+        goto cleanup;
+    }
+
+    if (SUCCEEDED(result))
+    {
+        result = catalog->ReindexSearchRoot(rootUrl.c_str());
+        LogSearchEvent(L"Reindex.Request",
+            L"root=%s queued=%d result=%s",
+            rootUrl.c_str(), SUCCEEDED(result) ? 1 : 0, HrText(result));
+    }
+
+cleanup:
+    LogSearchEvent(L"Reindex.Finish",
+        L"root=%s result=%s",
+        rootUrl.empty() ? L"(not created)" : rootUrl.c_str(), HrText(result));
+    if (scope) scope->Release();
+    if (catalog) catalog->Release();
+    if (manager) manager->Release();
+    if (sidText) LocalFree(sidText);
+    if (token) CloseHandle(token);
+    if (uninitialize) CoUninitialize();
+    return result;
+}

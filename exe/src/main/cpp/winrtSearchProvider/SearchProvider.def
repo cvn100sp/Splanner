@@ -4,3 +4,4 @@ EXPORTS
     DllGetClassObject=SplannerDllGetClassObject PRIVATE
     DllCanUnloadNow=SplannerDllCanUnloadNow PRIVATE
     SplannerRegisterSearchRoot
+    SplannerReindexSearchRoot

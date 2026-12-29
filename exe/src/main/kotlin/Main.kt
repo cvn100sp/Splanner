@@ -157,12 +157,19 @@ private fun AppNavHost(navController: NavHostController) {
         }
     }
 
-    // goalsRefreshKey is the central invalidation signal for goal-list changes.
-    // Keep the snapshot in sync even when the mutation came from another screen
-    // or a notification action.
+    // Every goalsRefreshKey change means the searchable goal/task data changed.
+    // Refresh the snapshot first, then ask Windows Search to crawl the registered root.
     LaunchedEffect(goalsRefreshKey) {
-        withContext(Dispatchers.IO) {
-            WindowsSearchIndex.sync()
+        if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    WindowsSearchProviderRegistration.refreshIndexAfterGoalChange()
+                }.onFailure { error ->
+                    System.err.println(
+                        "Unable to refresh and reindex Splanner Windows Search data: ${error.message}"
+                    )
+                }
+            }
         }
     }
 

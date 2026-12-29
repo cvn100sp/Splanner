@@ -65,8 +65,25 @@ registration and crawl-root reindex sequence. This is separate from the
 best-effort snapshot refreshes performed during normal application startup and
 goal-list updates.
 
-The reindex call is made on every successful button-triggered registration,
-including when the machine-wide COM registration was already up to date.
+The registration button performs the initial reindex and creates a per-user
+registration marker. After that, every `goalsRefreshKey` change in the desktop
+application runs the same ordered refresh pipeline:
+
+1. `WindowsSearchIndex.syncForReindex()` rebuilds and atomically replaces
+   `search-index.bin` from the current SQLite state.
+2. `WindowsSearchProviderRegistration.refreshIndexAfterGoalChange()` calls the
+   exported `SplannerReindexSearchRoot` function.
+3. The native function checks `IncludedInCrawlScope` for the current user's
+   SID-scoped root and skips the request when the provider has not been
+   registered or the root is no longer included.
+4. If the root is included, it calls
+   `ISearchCatalogManager::ReindexSearchRoot` for that root.
+
+This central `LaunchedEffect(goalsRefreshKey)` covers changes from goal/task
+creation, editing, deletion, archiving, trash actions, secure-folder operations,
+and notification actions, without repeating COM registration or showing UAC.
+Snapshot refreshes still happen before provider registration, but reindex
+requests are skipped until the user completes the registration button action.
 A successful return means Windows Search accepted the request and starts an
 incremental crawl of URLs under the root. It does not mean the crawl has
 finished synchronously, and it does not reset the entire `SystemIndex`
@@ -84,10 +101,9 @@ including whether the reindex request was accepted, to
 
 The filter indexes each goal title and description and each task title and
 description. A task record also includes its parent goal title in the
-description to preserve context. Snapshot updates are written by the
-application; automatic incremental change notifications are not implemented
-yet, so changes made after a crawl may require another explicit registration
-click to queue a new crawl.
+description to preserve context. Automatic Windows Search change notifications
+are not implemented; the application instead updates the snapshot and queues
+a root reindex after each observed `goalsRefreshKey` change.
 
 ## Splanner URI protocol
 

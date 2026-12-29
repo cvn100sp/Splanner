@@ -33,15 +33,72 @@ object WindowsSearchProviderRegistration {
             val dll = extractProviderDll()
             registerComServer(dll)
             registerAndReindexCrawlScope(dll)
+            markRegistered()
             writeRegistrationLog(
                 "Snapshot refreshed with $snapshotItemCount items; COM protocol handler registered; " +
-                    "crawl root saved and incremental reindex request accepted."
+                    "crawl root saved, initial reindex accepted, and automatic refresh enabled."
             )
             snapshotItemCount
         }.onFailure {
             writeRegistrationLog("ERROR: ${it.message}")
             System.err.println("Unable to register Splanner Windows Search provider: ${it.message}")
         }.getOrThrow()
+    }
+
+    /**
+     * Called for every goalsRefreshKey change. The snapshot is committed before
+     * Windows Search is asked to reindex, so the protocol handler never crawls
+     * a snapshot that is older than the mutation which triggered this call.
+     *
+     * The per-user marker is created only after the user explicitly completes
+     * provider registration. Before that, snapshot updates still happen but
+     * there is no crawl root to reindex.
+     */
+    @Synchronized
+    fun refreshIndexAfterGoalChange(): Boolean {
+        if (!System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+            return false
+        }
+
+        val snapshotItemCount = WindowsSearchIndex.syncForReindex()
+        val registrationMarker = File(sandboxDir, "windows-search-provider.registered")
+        if (!registrationMarker.isFile) {
+            writeRegistrationLog(
+                "Snapshot refreshed with $snapshotItemCount items; provider has not been " +
+                    "registered by the user, so reindex was skipped."
+            )
+            return false
+        }
+
+        val dll = extractProviderDll()
+        val library = NativeLibrary.getInstance(dll.absolutePath)
+        val result = try {
+            library.getFunction("SplannerReindexSearchRoot").invokeInt(emptyArray<Any>())
+        } finally {
+            library.close()
+        }
+
+        if (result == 1) {
+            writeRegistrationLog(
+                "Snapshot refreshed with $snapshotItemCount items; crawl root is not included " +
+                    "in the current user's Windows Search scope, so reindex was skipped."
+            )
+            return false
+        }
+
+        check(result >= 0) {
+            "Windows Search reindex request failed with HRESULT 0x${result.toUInt().toString(16)}"
+        }
+        writeRegistrationLog(
+            "Snapshot refreshed with $snapshotItemCount items; incremental reindex request accepted."
+        )
+        return true
+    }
+
+    private fun markRegistered() {
+        val marker = File(sandboxDir, "windows-search-provider.registered")
+        marker.parentFile?.mkdirs()
+        marker.writeText(Instant.now().toString(), StandardCharsets.UTF_8)
     }
 
     private fun writeRegistrationLog(message: String) {
