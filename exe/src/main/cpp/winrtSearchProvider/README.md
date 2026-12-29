@@ -59,11 +59,11 @@ When the user clicks the button, the application:
 - calls `ISearchCatalogManager::ReindexSearchRoot` for that same root after
   saving the crawl scope.
 
-The snapshot is rebuilt by `WindowsSearchIndex.syncForReindex()` inside
-`WindowsSearchProviderRegistration.register()`, immediately before the COM
-registration and crawl-root reindex sequence. This is separate from the
-best-effort snapshot refreshes performed during normal application startup and
-goal-list updates.
+The registration button rebuilds the snapshot with
+`WindowsSearchIndex.syncForReindex()` before COM registration and the initial
+crawl-root reindex. Normal application startup also performs a best-effort
+snapshot refresh. Once registration is complete, the goal-list update pipeline
+performs a strict snapshot refresh before every requested root reindex.
 
 The registration button performs the initial reindex and creates a per-user
 registration marker. After that, every `goalsRefreshKey` change in the desktop
