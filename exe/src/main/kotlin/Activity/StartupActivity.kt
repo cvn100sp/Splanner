@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Airplay
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.awt.Desktop
 import javax.imageio.ImageIO
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
 
 // Папка данных приложения
 private fun initializeSandbox() {
@@ -73,6 +79,13 @@ fun StartupScreen(
     var showPreTestAlert by remember {
         mutableStateOf(false)
     }
+    var isSearchProviderRegistering by remember {
+        mutableStateOf(false)
+    }
+    var searchProviderRegistrationMessage by remember {
+        mutableStateOf<String?>(null)
+    }
+    val scope = rememberCoroutineScope()
 
     val background = remember {
         loadStartupBackground()
@@ -153,6 +166,35 @@ fun StartupScreen(
                     ) {
                         showPreTestAlert = true
                     }
+
+                    UX.transparentButtonWithImage(
+                        "Регистрация поискового провайдера",
+                        Color.Black,
+                        Icons.Default.PersonSearch
+                    ) {
+                        if (!isSearchProviderRegistering) {
+                            isSearchProviderRegistering = true
+                            scope.launch {
+                                val result = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        WindowsSearchProviderRegistration.register()
+                                    }
+                                }
+
+                                isSearchProviderRegistering = false
+                                searchProviderRegistrationMessage = result.fold(
+                                    onSuccess = { itemCount ->
+                                        "Снимок обновлён: $itemCount элементов. Windows Search получил запрос " +
+                                            "на переиндексацию Splanner; обработка продолжится в фоне."
+                                    },
+                                    onFailure = { error ->
+                                        "Не удалось зарегистрировать поисковый провайдер: " +
+                                            (error.message ?: error.javaClass.simpleName)
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -186,6 +228,50 @@ fun StartupScreen(
                 }
             }
         }
+    }
+
+    if (isSearchProviderRegistering) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = {
+                Text("Регистрация поискового провайдера")
+            },
+            text = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Text("Выполняется регистрация. При необходимости подтвердите запрос UAC.")
+                }
+            },
+            confirmButton = {}
+        )
+    }
+
+    searchProviderRegistrationMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = {
+                searchProviderRegistrationMessage = null
+            },
+            title = {
+                Text("Регистрация поискового провайдера")
+            },
+            text = {
+                Text(message)
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        searchProviderRegistrationMessage = null
+                    }
+                ) {
+                    Text("OK")
+                }
+            }
+        )
     }
 
     if (showPreTestAlert) {
