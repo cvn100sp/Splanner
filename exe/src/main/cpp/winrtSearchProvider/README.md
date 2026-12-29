@@ -42,6 +42,10 @@ does not register the Search provider when it starts:
 
 When the user clicks the button, the application:
 
+- rebuilds `search-index.bin` from the current SQLite goals and tasks and
+  atomically replaces the previous snapshot before making any Windows Search
+  reindex request; snapshot write errors abort the operation, so stale data is
+  not deliberately queued for crawling;
 - extracts `SplannerSearchProvider.dll` to
   `%USERPROFILE%\\com.windows.splanner\\native\\`;
 - checks the machine-wide COM registration and, when it is missing or outdated,
@@ -54,6 +58,12 @@ When the user clicks the button, the application:
   default inclusion rule, and commits the scope changes with `SaveAll`;
 - calls `ISearchCatalogManager::ReindexSearchRoot` for that same root after
   saving the crawl scope.
+
+The snapshot is rebuilt by `WindowsSearchIndex.syncForReindex()` inside
+`WindowsSearchProviderRegistration.register()`, immediately before the COM
+registration and crawl-root reindex sequence. This is separate from the
+best-effort snapshot refreshes performed during normal application startup and
+goal-list updates.
 
 The reindex call is made on every successful button-triggered registration,
 including when the machine-wide COM registration was already up to date.
