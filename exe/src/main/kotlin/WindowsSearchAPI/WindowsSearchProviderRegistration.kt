@@ -21,18 +21,23 @@ object WindowsSearchProviderRegistration {
     private const val VERSION_DEPENDENT_PROG_ID = "Splanner.SearchProtocolHandler.1"
     private const val RESOURCE_PATH = "/windows-x64/SplannerSearchProvider.dll"
 
-    fun register() {
+    fun register(): Int {
         check(System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
             "Windows Search provider registration is only supported on Windows."
         }
 
-        runCatching {
+        return runCatching {
+            // Publish the latest SQLite contents before Windows Search starts
+            // crawling the root. A snapshot write failure aborts registration.
+            val snapshotItemCount = WindowsSearchIndex.syncForReindex()
             val dll = extractProviderDll()
             registerComServer(dll)
             registerAndReindexCrawlScope(dll)
             writeRegistrationLog(
-                "COM protocol handler registered; crawl root saved and incremental reindex request accepted."
+                "Snapshot refreshed with $snapshotItemCount items; COM protocol handler registered; " +
+                    "crawl root saved and incremental reindex request accepted."
             )
+            snapshotItemCount
         }.onFailure {
             writeRegistrationLog("ERROR: ${it.message}")
             System.err.println("Unable to register Splanner Windows Search provider: ${it.message}")
