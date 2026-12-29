@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Airplay
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
@@ -152,6 +153,14 @@ fun StartupScreen(
                         Icons.Default.Visibility
                     ) {
                         showPreTestAlert = true
+                    }
+
+                    UX.transparentButtonWithImage(
+                        "Регистрация поискового провайдера",
+                        Color.Black,
+                        Icons.Default.PersonSearch
+                    ) {
+                        // Регистрация, функция
                     }
                 }
             }
