@@ -21,6 +21,7 @@ object WindowsSearchProviderRegistration {
     private const val VERSION_DEPENDENT_PROG_ID = "Splanner.SearchProtocolHandler.1"
     private const val RESOURCE_PATH = "/windows-x64/SplannerSearchProvider.dll"
 
+    @Synchronized
     fun register(): Int {
         check(System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
             "Windows Search provider registration is only supported on Windows."
