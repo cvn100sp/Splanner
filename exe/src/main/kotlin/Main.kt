@@ -11,15 +11,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.Modifier
-import androidx.compose.foundation.focusable
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -51,6 +48,7 @@ private object Routes {
     const val CALENDARVIEW = "calendar"
 }
 private var hwnd: Long = 0L
+private var keyboardShortcutHandler: ((KeyEvent) -> Boolean)? = null
 
 
 fun shareTaskWithWindows(goal: Goal, task: GoalTask) {
@@ -117,7 +115,10 @@ fun main(args: Array<String>) = application {
             exitApplication()
         },
         title = "Splanner",
-        icon = painterResource("mipmap/ic_launcher-0.png")
+        icon = painterResource("mipmap/ic_launcher-0.png"),
+        onPreviewKeyEvent = { event ->
+            keyboardShortcutHandler?.invoke(event) == true
+        }
     ) {
         val theme = SettingsProvider.wallpaperTheme
         val colorScheme = when (theme) {
@@ -148,59 +149,56 @@ fun main(args: Array<String>) = application {
                 println("Compose HWND = 0x${handle.toString(16)}")
                 handle
             }
-            val keyboardFocusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
-            androidx.compose.runtime.LaunchedEffect(showKeyboardHelp.value) {
-                if (!showKeyboardHelp.value) {
-                    keyboardFocusRequester.requestFocus()
+            keyboardShortcutHandler = { event ->
+                if (event.type != KeyEventType.KeyDown) {
+                    false
+                } else {
+                    val ctrl = event.isCtrlPressed
+                    when {
+                        ctrl && event.key == Key.One -> {
+                            navController.navigate(Routes.MAIN) { launchSingleTop = true }
+                            true
+                        }
+                        ctrl && event.key == Key.Two -> {
+                            navController.navigate(Routes.REPORTS) { launchSingleTop = true }
+                            true
+                        }
+                        ctrl && event.key == Key.Three -> {
+                            navController.navigate(Routes.CALENDARVIEW) { launchSingleTop = true }
+                            true
+                        }
+                        ctrl && event.key == Key.Comma -> {
+                            navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
+                            true
+                        }
+                        ctrl && event.key == Key.N -> {
+                            navController.navigate(Routes.MAIN) { launchSingleTop = true }
+                            currentSelection = 1
+                            showAddGoalDialog = true
+                            true
+                        }
+                        ctrl && event.key == Key.F -> {
+                            navController.navigate(Routes.MAIN) { launchSingleTop = true }
+                            mainSearchFocusRequest++
+                            true
+                        }
+                        ctrl && event.key == Key.Slash -> {
+                            showKeyboardHelp.value = true
+                            true
+                        }
+                        event.key == Key.Escape -> {
+                            if (showKeyboardHelp.value) {
+                                showKeyboardHelp.value = false
+                            } else if (!navController.popBackStack()) {
+                                exitApplication()
+                            }
+                            true
+                        }
+                        else -> false
+                    }
                 }
             }
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier
-                    .focusRequester(keyboardFocusRequester)
-                    .focusable()
-                    .onPreviewKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        val ctrl = event.isCtrlPressed
-                        when {
-                            ctrl && event.key == Key.One -> {
-                                navController.navigate(Routes.MAIN) { launchSingleTop = true }
-                                true
-                            }
-                            ctrl && event.key == Key.Two -> {
-                                navController.navigate(Routes.REPORTS) { launchSingleTop = true }
-                                true
-                            }
-                            ctrl && event.key == Key.Three -> {
-                                navController.navigate(Routes.CALENDARVIEW) { launchSingleTop = true }
-                                true
-                            }
-                            ctrl && event.key == Key.Comma -> {
-                                navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
-                                true
-                            }
-                            ctrl && event.key == Key.N -> {
-                                navController.navigate(Routes.MAIN) { launchSingleTop = true }
-                                currentSelection = 1
-                                showAddGoalDialog = true
-                                true
-                            }
-                            ctrl && event.key == Key.F -> {
-                                navController.navigate(Routes.MAIN) { launchSingleTop = true }
-                                mainSearchFocusRequest++
-                                true
-                            }
-                            ctrl && event.key == Key.Slash -> {
-                                showKeyboardHelp.value = true
-                                true
-                            }
-                            event.key == Key.Escape -> {
-                                if (!navController.popBackStack()) exitApplication()
-                                true
-                            }
-                            else -> false
-                        }
-                    }
-            ) {
+            androidx.compose.foundation.layout.Box {
                 AppNavHost(navController)
 
                 if (showKeyboardHelp.value) {
