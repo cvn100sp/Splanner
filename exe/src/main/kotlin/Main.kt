@@ -149,8 +149,10 @@ fun main(args: Array<String>) = application {
                 handle
             }
             val keyboardFocusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
-            androidx.compose.runtime.LaunchedEffect(Unit) {
-                keyboardFocusRequester.requestFocus()
+            androidx.compose.runtime.LaunchedEffect(showKeyboardHelp.value) {
+                if (!showKeyboardHelp.value) {
+                    keyboardFocusRequester.requestFocus()
+                }
             }
             androidx.compose.foundation.layout.Box(
                 modifier = Modifier
