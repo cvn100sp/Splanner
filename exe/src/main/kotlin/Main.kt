@@ -149,6 +149,7 @@ fun main(args: Array<String>) = application {
             }
             androidx.compose.foundation.layout.Box(
                 modifier = Modifier
+                    .focusRequester(keyboardFocusRequester)
                     .focusable()
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
