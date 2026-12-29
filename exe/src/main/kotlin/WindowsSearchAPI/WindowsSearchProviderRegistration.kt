@@ -9,7 +9,8 @@ import com.sun.jna.NativeLibrary
 import java.time.Instant
 
 /**
- * Registers the native Splanner protocol handler for the current Windows user.
+ * Installs the machine-wide Splanner COM protocol handler and registers the
+ * current user's Windows Search crawl root.
  *
  * The DLL is extracted from the packaged application resources because
  * Windows Search loads it in SearchProtocolHost.exe, outside the JVM process.
