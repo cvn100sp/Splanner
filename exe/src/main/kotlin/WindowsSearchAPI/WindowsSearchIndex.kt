@@ -87,7 +87,7 @@ object WindowsSearchIndex {
                             append(goal.title)
                         }
                         if (task.description.isNotBlank()) {
-                            if (isNotEmpty()) append('\\n')
+                            if (isNotEmpty()) append('\n')
                             append(task.description)
                         }
                     }
