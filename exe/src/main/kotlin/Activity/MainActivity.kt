@@ -1549,7 +1549,7 @@ fun selected_task_foreground_window(
 
             if (isEditing) {
                 TextButton(
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                    colors = ButtonDefaults.textButtonColors(contentColor = wallpaperTextColor),
                     onClick = {
                         if (hasChanges) {
                             // Диалог открыт кнопкой «Отмена»:
@@ -1571,7 +1571,7 @@ fun selected_task_foreground_window(
                 }
             } else {
                 TextButton(
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                    colors = ButtonDefaults.textButtonColors(contentColor = wallpaperTextColor),
                     onClick = {
                         originalGoal = currentTaskWindow ?: initialGoal
                         editedGoal = originalGoal
@@ -1588,7 +1588,7 @@ fun selected_task_foreground_window(
             }
 
             TextButton(
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                colors = ButtonDefaults.textButtonColors(contentColor = wallpaperTextColor),
                 onClick = {
                     if (isEditing && hasChanges) {
                         // Диалог открыт кнопкой «Назад»:
@@ -1674,7 +1674,7 @@ fun selected_task_foreground_window(
                 Box {
                     Text(
                         text = stateName,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = wallpaperTextColor,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(
@@ -1805,7 +1805,7 @@ fun selected_task_foreground_window(
                         }
                     },
                     enabled = goal.deadline != null,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = wallpaperTextColor)
                 ) {
                     Text(
                         "Время: ${goalTime.format(timeFormatter)}"
@@ -2502,7 +2502,7 @@ fun selected_task_foreground_window(
                                         }
                                     },
                                     enabled = currentTask?.deadline != null,
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = wallpaperTextColor)
                                 ) {
                                     Text(
                                         "Время: ${taskTime.format(timeFormatter)}"
@@ -2610,7 +2610,7 @@ fun selected_task_foreground_window(
                                 } ?: "Не установлен",
                                 modifier = Modifier.padding(start = 56.dp),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = wallpaperTextColor
                             )
                         }
                     }
@@ -2643,7 +2643,7 @@ fun selected_task_foreground_window(
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = wallpaperTextColor)
             ) {
                 Text("+ Добавить задачу")
             }
