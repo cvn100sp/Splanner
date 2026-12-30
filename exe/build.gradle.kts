@@ -95,6 +95,7 @@ dependencies {
     implementation(compose.components.resources)
     implementation(compose.materialIconsExtended)
     implementation(compose.material3)
+    implementation("com.materialkolor:material-kolor-material3:6.1.0")
     implementation(compose.animation)
     implementation("io.github.willena:sqlite-jdbc:3.53.4.0")
     implementation("com.github.PreetJagani:Notification4J:v1.0.4")
