@@ -1263,6 +1263,15 @@ fun selected_task_foreground_window(
     }
 
     val goal = editedGoal
+    val wallpaperFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = wallpaperTextColor,
+        unfocusedTextColor = wallpaperTextColor,
+        focusedLabelColor = wallpaperTextColor,
+        unfocusedLabelColor = wallpaperTextColor,
+        cursorColor = wallpaperTextColor,
+        focusedBorderColor = wallpaperTextColor,
+        unfocusedBorderColor = wallpaperTextColor.copy(alpha = 0.72f)
+    )
 
     val taskFolders = remember(initialGoal.id, goalsRefreshKey, currentTaskWindowMode) {
         if (currentTaskWindowMode == 1) GoalsDatabase.loadTaskFolders(initialGoal.id) else emptyList()
@@ -1534,7 +1543,8 @@ fun selected_task_foreground_window(
                         Text("Название цели")
                     },
                     modifier = Modifier.weight(1f),
-                    singleLine = true
+                    singleLine = true,
+                    colors = wallpaperFieldColors
                 )
             } else {
                 Text(
@@ -1624,7 +1634,8 @@ fun selected_task_foreground_window(
                     .fillMaxWidth()
                     .height(100.dp),
                 minLines = 1,
-                maxLines = 4
+                maxLines = 4,
+                colors = wallpaperFieldColors
             )
         } else {
             val descriptionScrollState = rememberScrollState()
@@ -2228,10 +2239,10 @@ fun selected_task_foreground_window(
                                     label = {
                                         Text(
                                             "Задача",
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = wallpaperTextColor
                                         )
                                     },
-                                    colors = OutlinedTextFieldDefaults.colors()
+                                    colors = wallpaperFieldColors
                                 )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically
@@ -2340,12 +2351,12 @@ fun selected_task_foreground_window(
                                     label = {
                                         Text(
                                             "Описание задачи",
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = wallpaperTextColor
                                         )
                                     },
                                     minLines = 2,
                                     maxLines = 5,
-                                    colors = OutlinedTextFieldDefaults.colors()
+                                    colors = wallpaperFieldColors
                                 )
                             }
                         } else if (task.description.isNotBlank()) {
