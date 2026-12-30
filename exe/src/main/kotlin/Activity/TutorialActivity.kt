@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
@@ -22,11 +23,13 @@ import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -82,6 +86,15 @@ private val tutorialPages = listOf(
     )
 )
 
+// Tutorial intentionally uses a fixed palette and does not inherit wallpaper/app theme colors.
+private val tutorialBackground = Color(0xFF141318)
+private val tutorialSurface = Color(0xFF24212B)
+private val tutorialSurfaceVariant = Color(0xFF302B38)
+private val tutorialAccent = Color(0xFFB69CFF)
+private val tutorialText = Color(0xFFF4F0FA)
+private val tutorialSecondaryText = Color(0xFFC8C0D2)
+private val tutorialMutedText = Color(0xFFA69DB3)
+
 @Composable
 fun TutorialScreen(
     onFinish: () -> Unit
@@ -93,7 +106,7 @@ fun TutorialScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(tutorialBackground)
             .padding(28.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -111,12 +124,21 @@ fun TutorialScreen(
             ) {
                 Text(
                     text = "SPLANNER  /  ЗНАКОМСТВО",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    color = tutorialAccent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.4.sp
                 )
                 Spacer(Modifier.weight(1f))
-                OutlinedButton(onClick = onFinish) {
+                OutlinedButton(
+                    onClick = onFinish,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = tutorialSecondaryText
+                    ),
+                    border = OutlinedButtonDefaults.outlinedButtonBorder.copy(
+                        brush = androidx.compose.ui.graphics.SolidColor(tutorialMutedText.copy(alpha = 0.55f))
+                    )
+                ) {
                     Text("Пропустить")
                 }
             }
@@ -127,14 +149,14 @@ fun TutorialScreen(
                 modifier = Modifier
                     .size(116.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(tutorialAccent.copy(alpha = 0.24f)),
                 contentAlignment = Alignment.Center
             ) {
-                androidx.compose.material3.Icon(
+                Icon(
                     imageVector = page.icon,
                     contentDescription = null,
                     modifier = Modifier.size(58.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    tint = tutorialAccent
                 )
             }
 
@@ -142,7 +164,9 @@ fun TutorialScreen(
 
             Text(
                 text = page.title,
-                style = MaterialTheme.typography.headlineLarge,
+                color = tutorialText,
+                fontSize = 30.sp,
+                lineHeight = 38.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
@@ -151,8 +175,9 @@ fun TutorialScreen(
 
             Text(
                 text = page.description,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = tutorialSecondaryText,
+                fontSize = 20.sp,
+                lineHeight = 28.sp,
                 textAlign = TextAlign.Center
             )
 
@@ -160,17 +185,17 @@ fun TutorialScreen(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
-                ),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = tutorialSurface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Text(
                     text = page.detail,
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 26.sp
+                    color = tutorialSecondaryText,
+                    fontSize = 15.sp,
+                    lineHeight = 24.sp,
+                    textAlign = TextAlign.Center
                 )
             }
 
@@ -178,15 +203,21 @@ fun TutorialScreen(
 
             LinearProgressIndicator(
                 progress = { (pageIndex + 1).toFloat() / tutorialPages.size },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(CircleShape),
+                color = tutorialAccent,
+                trackColor = tutorialSurfaceVariant
             )
 
             Spacer(Modifier.height(12.dp))
 
             Text(
                 text = "Шаг ${pageIndex + 1} из ${tutorialPages.size}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = tutorialMutedText,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
             )
 
             Spacer(Modifier.height(28.dp))
@@ -198,7 +229,14 @@ fun TutorialScreen(
             ) {
                 OutlinedButton(
                     onClick = { pageIndex-- },
-                    enabled = pageIndex > 0
+                    enabled = pageIndex > 0,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = tutorialSecondaryText,
+                        disabledContentColor = tutorialMutedText.copy(alpha = 0.4f)
+                    ),
+                    border = OutlinedButtonDefaults.outlinedButtonBorder.copy(
+                        brush = androidx.compose.ui.graphics.SolidColor(tutorialMutedText.copy(alpha = 0.35f))
+                    )
                 ) {
                     Text("Назад")
                 }
@@ -206,9 +244,16 @@ fun TutorialScreen(
                 Button(
                     onClick = {
                         if (isLastPage) onFinish() else pageIndex++
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = tutorialAccent,
+                        contentColor = Color(0xFF211A2B)
+                    )
                 ) {
-                    Text(if (isLastPage) "Завершить" else "Далее")
+                    Text(
+                        text = if (isLastPage) "Завершить" else "Далее",
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
