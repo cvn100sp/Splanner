@@ -339,6 +339,9 @@ private fun AppNavHost(navController: NavHostController) {
                     },
                     onCalendarView = {
                         navController.navigate(Routes.CALENDARVIEW)
+                    },
+                    onTutorial = {
+                        navController.navigate(Routes.TUTORIAL)
                     }
                 )
             }
