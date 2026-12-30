@@ -141,8 +141,12 @@ fun SettingsScreen(onBack: () -> Unit) {
         SettingsCard("Внешний вид") {
             SettingsOption(
                 title = "Тема приложения",
-                description = "Светлая или тёмная — независимо от обоев",
-                value = if (appTheme == 0) "Тёмная" else "Светлая"
+                description = "Светлая, тёмная или автоматически по настройке Windows",
+                value = when (appTheme) {
+                    0 -> "Тёмная"
+                    1 -> "Светлая"
+                    else -> "Как в Windows"
+                }
             ) {
                 showThemeDialog = true
             }
@@ -263,7 +267,11 @@ fun SettingsScreen(onBack: () -> Unit) {
             title = { Text("Тема приложения") },
             text = {
                 Column {
-                    listOf(0 to "Тёмная", 1 to "Светлая").forEach { (value, label) ->
+                    listOf(
+                        0 to "Тёмная",
+                        1 to "Светлая",
+                        2 to "Как в Windows"
+                    ).forEach { (value, label) ->
                         TextButton(
                             onClick = {
                                 appTheme = value

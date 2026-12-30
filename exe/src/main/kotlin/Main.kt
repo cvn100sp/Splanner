@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -121,8 +123,21 @@ fun main(args: Array<String>) = application {
             keyboardShortcutHandler?.invoke(event) == true
         }
     ) {
-        // Appearance is independent from the selected wallpaper.
-        val colorScheme = if (SettingsProvider.appTheme == 0) {
+        // 0 = dark, 1 = light, 2 = follow Windows system appearance.
+        val systemDark = remember { mutableStateOf(isSystemDarkTheme()) }
+        LaunchedEffect(SettingsProvider.appTheme) {
+            if (SettingsProvider.appTheme == 2) {
+                while (true) {
+                    systemDark.value = withContext(Dispatchers.IO) {
+                        isSystemDarkTheme()
+                    }
+                    delay(2000)
+                }
+            }
+        }
+        val useDarkTheme = SettingsProvider.appTheme == 0 ||
+            (SettingsProvider.appTheme == 2 && systemDark.value)
+        val colorScheme = if (useDarkTheme) {
             darkColorScheme(
                 primary = Color(0xFFB9A6FF),
                 onPrimary = Color(0xFF27134D)
@@ -399,5 +414,31 @@ private fun AppNavHost(navController: NavHostController) {
                 }
             )
         }
+    }
+}
+
+
+private fun isSystemDarkTheme(): Boolean {
+    return try {
+        if (!System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+            return false
+        }
+        val process = ProcessBuilder(
+            "reg", "query",
+            "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+            "/v", "AppsUseLightTheme"
+        ).redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        val exitCode = process.waitFor()
+        if (exitCode != 0) return false
+
+        val value = Regex("""AppsUseLightTheme\s+REG_DWORD\s+0x([0-9a-fA-F]+)""")
+            .find(output)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toLongOrNull(16)
+        value == 0L
+    } catch (_: Exception) {
+        false
     }
 }
