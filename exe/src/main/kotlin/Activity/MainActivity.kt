@@ -267,9 +267,17 @@ fun MainScreen(
             onDismissRequest = { authenticationError = null },
             title = { Text("Доступ не получен") },
             text = { Text(authenticationError.orEmpty()) },
-            confirmButton = {
+            dismissButton = {
                 TextButton(onClick = { authenticationError = null }) {
-                    Text("Понятно")
+                    Text("Закрыть")
+                }
+            }
+            confirmButton = {
+                TextButton(onClick = { 
+                    authenticationError = null
+                    ProcessBuilder("explorer.exe", "ms-settings:signinoptions").start()
+                }) {
+                    Text("Перейти к настройке")
                 }
             }
         )
@@ -417,14 +425,14 @@ fun MainScreen(
                             authenticate = onSecureIntent,
                             onAuthorized = onTrustedFolderOpened,
                             onAuthenticationFailed = { status ->
-                            authenticationError = when (status) {
-                                1, 2 -> "Windows Hello не настроен для этого пользователя."
-                                3 -> "Windows Hello отключён системной политикой."
-                                4 -> "Устройство Windows Hello занято. Попробуйте позже."
-                                5 -> "Количество попыток аутентификации исчерпано."
-                                6 -> "Авторизация отменена."
-                                else -> "Не удалось выполнить проверку Windows Hello (код: $status)."
-                            }
+                                authenticationError = when (status) {
+                                    1, 2 -> "Windows Hello не настроен для этого пользователя."
+                                    3 -> "Windows Hello отключён системной политикой."
+                                    4 -> "Устройство Windows Hello занято. Попробуйте позже."
+                                    5 -> "Количество попыток аутентификации исчерпано."
+                                    6 -> "Авторизация отменена."
+                                    else -> "Не удалось выполнить проверку Windows Hello (код: $status)."
+                                }
                             }
                         )
                     }
