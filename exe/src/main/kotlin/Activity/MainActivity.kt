@@ -271,7 +271,7 @@ fun MainScreen(
                 TextButton(onClick = { authenticationError = null }) {
                     Text("Закрыть")
                 }
-            }
+            },
             confirmButton = {
                 TextButton(onClick = { 
                     authenticationError = null
