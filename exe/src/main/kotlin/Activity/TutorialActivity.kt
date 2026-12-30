@@ -1,5 +1,6 @@
 package com.windows.splanner
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +30,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -135,9 +135,7 @@ fun TutorialScreen(
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = tutorialSecondaryText
                     ),
-                    border = OutlinedButtonDefaults.outlinedButtonBorder.copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(tutorialMutedText.copy(alpha = 0.55f))
-                    )
+                    border = BorderStroke(1.dp, tutorialMutedText.copy(alpha = 0.55f))
                 ) {
                     Text("Пропустить")
                 }
@@ -234,9 +232,7 @@ fun TutorialScreen(
                         contentColor = tutorialSecondaryText,
                         disabledContentColor = tutorialMutedText.copy(alpha = 0.4f)
                     ),
-                    border = OutlinedButtonDefaults.outlinedButtonBorder.copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(tutorialMutedText.copy(alpha = 0.35f))
-                    )
+                    border = BorderStroke(1.dp, tutorialMutedText.copy(alpha = 0.35f))
                 ) {
                     Text("Назад")
                 }
