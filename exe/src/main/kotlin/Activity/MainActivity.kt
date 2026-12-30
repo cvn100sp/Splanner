@@ -109,10 +109,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import com.materialkolor.Contrast
-import com.materialkolor.ktx.contrastRatio
-import com.materialkolor.ktx.rememberThemeColor
-import com.materialkolor.material3.rememberDynamicColorScheme
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -327,30 +323,7 @@ fun MainScreen(
     val wallpaperBitmap = remember(wallpaper) {
         loadWallpaper(wallpaperPath)
     }
-    val wallpaperSeedColor = rememberThemeColor(
-        image = wallpaperBitmap,
-        fallback = MaterialTheme.colorScheme.primary
-    )
-    val lightWallpaperScheme = rememberDynamicColorScheme(
-        seedColor = wallpaperSeedColor,
-        isDark = false,
-        contrastLevel = Contrast.High.value
-    )
-    val darkWallpaperScheme = rememberDynamicColorScheme(
-        seedColor = wallpaperSeedColor,
-        isDark = true,
-        contrastLevel = Contrast.High.value
-    )
-    // Compare MaterialKolor foreground roles against the color extracted from
-    // the wallpaper; do not infer wallpaper brightness from the seed hue.
-    val wallpaperTextColor = if (
-        lightWallpaperScheme.onSurface.contrastRatio(wallpaperSeedColor) >=
-        darkWallpaperScheme.onSurface.contrastRatio(wallpaperSeedColor)
-    ) {
-        lightWallpaperScheme.onSurface
-    } else {
-        darkWallpaperScheme.onSurface
-    }
+    val wallpaperTextColor = UX.rememberWallpaperContentColor(wallpaperBitmap)
 
     Box(
         modifier = Modifier.fillMaxSize()
