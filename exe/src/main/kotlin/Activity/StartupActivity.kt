@@ -93,6 +93,7 @@ fun StartupScreen(
     val background = remember {
         loadStartupBackground()
     }
+    val startupTextColor = UX.rememberWallpaperContentColor(background)
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -140,7 +141,7 @@ fun StartupScreen(
                 ) {
                     UX.transparentButtonWithImage(
                         "Папка приложения",
-                        MaterialTheme.colorScheme.onSurface,
+                        startupTextColor,
                         Icons.Default.Storage
                     ) {
                         openSandboxFolder()
@@ -148,7 +149,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Отчёты",
-                        MaterialTheme.colorScheme.onSurface,
+                        startupTextColor,
                         Icons.Default.Airplay
                     ) {
                         onReports()
@@ -156,7 +157,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Календарь целей",
-                        MaterialTheme.colorScheme.onSurface,
+                        startupTextColor,
                         Icons.Default.CalendarMonth
                     ) {
                         onCalendarView()
@@ -164,7 +165,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Тестовые данные",
-                        MaterialTheme.colorScheme.onSurface,
+                        startupTextColor,
                         Icons.Default.Visibility
                     ) {
                         showPreTestAlert = true
@@ -172,7 +173,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Регистрация поискового провайдера",
-                        MaterialTheme.colorScheme.onSurface,
+                        startupTextColor,
                         Icons.Default.PersonSearch
                     ) {
                         if (!isSearchProviderRegistering) {
@@ -213,7 +214,7 @@ fun StartupScreen(
                 ) {
                     UX.transparentButtonWithImage(
                         "Обучение",
-                        MaterialTheme.colorScheme.onSurface,
+                        startupTextColor,
                         Icons.Default.HelpOutline
                     ) {
                         onTutorial()
@@ -221,7 +222,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Настройки",
-                        MaterialTheme.colorScheme.onSurface,
+                        startupTextColor,
                         Icons.Default.Settings
                     ) {
                         onSettings()
