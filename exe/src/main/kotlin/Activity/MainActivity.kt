@@ -14,6 +14,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
@@ -323,6 +324,9 @@ fun MainScreen(
     val wallpaperBitmap = remember(wallpaper) {
         loadWallpaper(wallpaperPath)
     }
+    val autoTextColor = remember(wallpaperBitmap) {
+        UX.autoColor(wallpaperBitmap)
+    }
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -475,6 +479,7 @@ fun MainScreen(
                     if (isGoalOpened) {
                         CompositionLocalProvider(LocalContentColor provides wallpaperTextColor) {
                             selected_task_foreground_window(
+                                autoTextColor = autoTextColor,
                                 onBack = {
                                 currentSelection = currentTaskWindowMode
                                     currentTaskWindow = null
@@ -493,7 +498,8 @@ fun MainScreen(
                                         isAscending = isAscending,
                                         statusFilter = statusFilter,
                                         deadlineFilter = deadlineFilter,
-                                        searchQuery = searchQuery
+                                        searchQuery = searchQuery,
+                                        autoTextColor = autoTextColor
                                     )
                                 }
                             }
@@ -540,23 +546,18 @@ fun MainScreen(
                                         .weight(1f)
                                         .height(48.dp)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(
-                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
-                                        )
                                         .border(
                                             1.dp,
-                                            MaterialTheme.colorScheme.outline,
+                                            autoTextColor.copy(alpha = 0.82f),
                                             RoundedCornerShape(12.dp)
                                         )
                                         .padding(horizontal = 12.dp),
                                     singleLine = true,
                                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = autoTextColor,
                                         fontWeight = FontWeight.Medium
                                     ),
-                                    cursorBrush = SolidColor(
-                                        MaterialTheme.colorScheme.primary
-                                    ),
+                                    cursorBrush = SolidColor(autoTextColor),
                                     decorationBox = { innerTextField ->
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically
@@ -564,7 +565,7 @@ fun MainScreen(
                                             Icon(
                                                 imageVector = Icons.Default.Search,
                                                 contentDescription = "Поиск",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                tint = autoTextColor
                                             )
 
                                             Spacer(Modifier.width(8.dp))
@@ -574,7 +575,7 @@ fun MainScreen(
                                                     Text(
                                                         "Поиск...",
                                                         style = MaterialTheme.typography.bodyLarge.copy(
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            color = autoTextColor.copy(alpha = 0.78f),
                                                             fontWeight = FontWeight.Medium
                                                         )
                                                     )
@@ -586,7 +587,7 @@ fun MainScreen(
                                     }
                                 )
                                 Spacer(modifier=Modifier.padding(8.dp))
-                                NotificationCenterButton()
+                                NotificationCenterButton(contentColor = autoTextColor)
                                 var buttonName = ""
                                 var buttonIcon: ImageVector =
                                     Icons.Default.Archive
@@ -670,7 +671,8 @@ fun selection_tasks(
     isAscending: Boolean,
     statusFilter: Int?,
     deadlineFilter: GoalDeadlineFilter,
-    searchQuery: String
+    searchQuery: String,
+    autoTextColor: Color
 ) {
     val sideButtonStyle = UX.appButtonStyle()
 
@@ -886,7 +888,7 @@ fun selection_tasks(
                             "Папки",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = autoTextColor
                         )
                         Spacer(Modifier.weight(1f))
                         OutlinedButton(
@@ -895,15 +897,17 @@ fun selection_tasks(
                                 goalFolderName = ""
                                 showGoalFolderDialog = true
                             },
+                            border = BorderStroke(1.dp, autoTextColor.copy(alpha = 0.82f)),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                                contentColor = MaterialTheme.colorScheme.onSurface
+                                containerColor = Color.Transparent,
+                                contentColor = autoTextColor
                             )
                         ) {
                             Text(
                                 "+ Новая папка",
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                color = autoTextColor
                             )
                         }
                     }
@@ -1221,6 +1225,7 @@ fun selection_tasks(
 
 @Composable
 fun selected_task_foreground_window(
+    autoTextColor: Color,
     onBack: () -> Unit
 ) {
     val initialGoal = currentTaskWindow
@@ -1972,7 +1977,8 @@ fun selected_task_foreground_window(
                                 Text(
                                     "Папки задач",
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = autoTextColor
                                 )
                                 Spacer(Modifier.weight(1f))
                                 OutlinedButton(
@@ -1981,15 +1987,17 @@ fun selected_task_foreground_window(
                                         taskFolderName = ""
                                         showTaskFolderDialog = true
                                     },
+                                    border = BorderStroke(1.dp, autoTextColor.copy(alpha = 0.82f)),
                                     colors = ButtonDefaults.outlinedButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                                        contentColor = MaterialTheme.colorScheme.onSurface
+                                        containerColor = Color.Transparent,
+                                        contentColor = autoTextColor
                                     )
                                 ) {
                                     Text(
                                         "+ Новая папка",
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = autoTextColor
                                     )
                                 }
                             }
