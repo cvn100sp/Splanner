@@ -37,15 +37,23 @@ fun NotificationCenterButton() {
     var unread by remember { mutableIntStateOf(NotificationStorage.unreadCount()) }
     var refresh by remember { mutableIntStateOf(0) }
 
-    IconButton(onClick = {
-        unread = NotificationStorage.unreadCount()
-        refresh++
-        showCenter = true
-    }) {
+    IconButton(
+        onClick = {
+            unread = NotificationStorage.unreadCount()
+            refresh++
+            showCenter = true
+        },
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)),
+        colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
+            contentColor = MaterialTheme.colorScheme.onSurface
+        )
+    ) {
         Box {
             Icon(
                 Icons.Default.Notifications,
-                contentDescription = "Центр уведомлений",
+                contentDescription = "Уведомления",
                 tint = MaterialTheme.colorScheme.onSurface
             )
             if (unread > 0) {
