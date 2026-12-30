@@ -539,15 +539,20 @@ fun MainScreen(
                                         .focusRequester(searchFocusRequester)
                                         .weight(1f)
                                         .height(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
+                                        )
                                         .border(
                                             1.dp,
                                             MaterialTheme.colorScheme.outline,
-                                            RoundedCornerShape(8.dp)
+                                            RoundedCornerShape(12.dp)
                                         )
-                                        .padding(horizontal = 8.dp),
+                                        .padding(horizontal = 12.dp),
                                     singleLine = true,
                                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                        color = wallpaperTextColor
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.Medium
                                     ),
                                     cursorBrush = SolidColor(
                                         MaterialTheme.colorScheme.primary
@@ -559,7 +564,7 @@ fun MainScreen(
                                             Icon(
                                                 imageVector = Icons.Default.Search,
                                                 contentDescription = "Поиск",
-                                                tint = wallpaperTextColor
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
 
                                             Spacer(Modifier.width(8.dp))
@@ -568,7 +573,10 @@ fun MainScreen(
                                                 if (searchQuery.isEmpty()) {
                                                     Text(
                                                         "Поиск...",
-                                                        color = wallpaperTextColor.copy(alpha = 0.72f)
+                                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            fontWeight = FontWeight.Medium
+                                                        )
                                                     )
                                                 }
 
@@ -887,9 +895,16 @@ fun selection_tasks(
                                 goalFolderName = ""
                                 showGoalFolderDialog = true
                             },
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            )
                         ) {
-                            Text("+ Новая папка")
+                            Text(
+                                "+ Новая папка",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                     goalFolders.chunked(4).forEach { folderRow ->
@@ -1966,9 +1981,16 @@ fun selected_task_foreground_window(
                                         taskFolderName = ""
                                         showTaskFolderDialog = true
                                     },
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                                        contentColor = MaterialTheme.colorScheme.onSurface
+                                    )
                                 ) {
-                                    Text("+ Новая папка")
+                                    Text(
+                                        "+ Новая папка",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
                             }
                             taskFolders.chunked(4).forEach { folderRow ->
