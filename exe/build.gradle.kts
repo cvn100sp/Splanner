@@ -3,7 +3,7 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
-    id("org.jetbrains.compose") version "1.8.2"
+    id("org.jetbrains.compose") version "1.13.0"
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
@@ -102,7 +102,7 @@ dependencies {
     implementation("org.jetbrains.androidx.navigation:navigation-compose:2.9.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation("net.java.dev.jna:jna:5.19.1")
-    implementation("io.github.alexzhirkevich:compottie:2.0.0")
+    implementation("io.github.alexzhirkevich:compottie:2.4.0")
 }
 
 compose.desktop {
