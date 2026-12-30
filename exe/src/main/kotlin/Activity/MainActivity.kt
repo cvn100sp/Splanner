@@ -310,7 +310,7 @@ fun MainScreen(
     }
 
     val wallpaper = SettingsProvider.wallpaperTheme
-    val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
+    val wallpaperButtonStyle = UX.appButtonStyle()
     val wallpaperTextColor = MaterialTheme.colorScheme.onSurface
 
     val wallpaperPath = when (wallpaper) {
@@ -664,7 +664,7 @@ fun selection_tasks(
     deadlineFilter: GoalDeadlineFilter,
     searchQuery: String
 ) {
-    val sideButtonStyle = UX.wallpaperButtonStyle(SettingsProvider.wallpaperTheme)
+    val sideButtonStyle = UX.appButtonStyle()
 
     var openedGoalId by remember(mode) {
         mutableStateOf<Int?>(null)
