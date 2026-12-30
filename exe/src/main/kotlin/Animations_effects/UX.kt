@@ -256,8 +256,8 @@ object UX {
                         .fillMaxSize()
                         .padding(horizontal = 18.dp, vertical = 30.dp),
                     shape = RoundedCornerShape(28.dp),
-                    color = Color(0xFFF4F1FA),
-                    contentColor = Color(0xFF211B2E),
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     tonalElevation = 6.dp,
                     shadowElevation = 8.dp
                 ) {
@@ -566,11 +566,16 @@ object UX {
             modifier = Modifier.height(48.dp),
             shape = RoundedCornerShape(50.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = when(locked){
-                    false -> Color(0xFF386AEB)
-                    else -> Color.LightGray
+                containerColor = if (locked) {
+                    MaterialTheme.colorScheme.surfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.primary
                 },
-                contentColor = Color.White
+                contentColor = if (locked) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onPrimary
+                }
             ),
             elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = 0.dp,
