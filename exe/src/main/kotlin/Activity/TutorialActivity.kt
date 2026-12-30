@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
@@ -346,7 +348,7 @@ private fun SwipeGestureDemo() {
                     .padding(end = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Icon(Icons.Default.Folder, contentDescription = "Копировать", tint = colors.onSurfaceVariant)
+                Icon(Icons.Default.ContentCopy, contentDescription = "Копировать", tint = colors.onSurfaceVariant)
                 Icon(Icons.Default.Archive, contentDescription = "Архивировать", tint = colors.onSurfaceVariant)
                 Icon(Icons.Default.Delete, contentDescription = "В корзину", tint = colors.error)
             }
