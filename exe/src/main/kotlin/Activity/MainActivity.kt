@@ -487,15 +487,19 @@ fun MainScreen(
                         ) {
                             when (currentSelection) {
                                 1, 2, 3 -> {
-                                    selection_tasks(
-                                        mode = currentSelection,
-                                        sortMode = sortMode,
-                                        isAscending = isAscending,
-                                        statusFilter = statusFilter,
-                                        deadlineFilter = deadlineFilter,
-                                        searchQuery = searchQuery,
-                                        wallpaperTextColor = wallpaperTextColor
-                                    )
+                                    CompositionLocalProvider(
+                                        LocalContentColor provides wallpaperTextColor
+                                    ) {
+                                        selection_tasks(
+                                            mode = currentSelection,
+                                            sortMode = sortMode,
+                                            isAscending = isAscending,
+                                            statusFilter = statusFilter,
+                                            deadlineFilter = deadlineFilter,
+                                            searchQuery = searchQuery,
+                                            wallpaperTextColor = wallpaperTextColor
+                                        )
+                                    }
                                 }
                             }
 
@@ -1507,7 +1511,7 @@ fun selected_task_foreground_window(
         ?.second ?: "Неизвестно"
 
     CompositionLocalProvider(
-        LocalContentColor provides MaterialTheme.colorScheme.onSurface
+        LocalContentColor provides wallpaperTextColor
     ) {
     Column(
         modifier = Modifier
@@ -1735,7 +1739,7 @@ fun selected_task_foreground_window(
             Spacer(Modifier.weight(1f))
 
             CompositionLocalProvider(
-                LocalContentColor provides MaterialTheme.colorScheme.onSurface
+                LocalContentColor provides wallpaperTextColor
             ) {
             Column {
                 Text(
