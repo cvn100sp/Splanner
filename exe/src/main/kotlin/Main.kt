@@ -2,8 +2,6 @@ package com.windows.splanner
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +29,9 @@ import com.sun.jna.Pointer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.materialkolor.Contrast
+import com.materialkolor.ktx.rememberThemeColor
+import com.materialkolor.material3.rememberDynamicColorScheme
 
 var notificationOpenHandler: ((Int, Int?) -> Unit)? = null
 private var pendingUriTarget: SplannerUriTarget? = null
@@ -137,17 +138,33 @@ fun main(args: Array<String>) = application {
         }
         val useDarkTheme = SettingsProvider.appTheme == 0 ||
             (SettingsProvider.appTheme == 2 && systemDark.value)
-        val colorScheme = if (useDarkTheme) {
-            darkColorScheme(
-                primary = Color(0xFFB9A6FF),
-                onPrimary = Color(0xFF27134D)
-            )
-        } else {
-            lightColorScheme(
-                primary = Color(0xFF6750A4),
-                onPrimary = Color.White
-            )
+
+        // Keep the selected appearance mode, but derive the complete Material 3
+        // palette from the selected wallpaper so every destination shares it.
+        val wallpaper = SettingsProvider.wallpaperTheme
+        val wallpaperPath = when (wallpaper) {
+            2 -> "/drawable/theme_2.jpeg"
+            3 -> "/drawable/theme_3.jpeg"
+            4 -> "/drawable/theme_4.jpeg"
+            else -> "/drawable/theme_1.jpeg"
         }
+        val wallpaperBitmap = remember(wallpaper) {
+            loadWallpaper(wallpaperPath)
+        }
+        val seedFallback = if (useDarkTheme) {
+            Color(0xFFB9A6FF)
+        } else {
+            Color(0xFF6750A4)
+        }
+        val wallpaperSeedColor = rememberThemeColor(
+            image = wallpaperBitmap,
+            fallback = seedFallback
+        )
+        val colorScheme = rememberDynamicColorScheme(
+            seedColor = wallpaperSeedColor,
+            isDark = useDarkTheme,
+            contrastLevel = Contrast.High.value
+        )
 
         MaterialTheme(colorScheme = colorScheme) {
             val navController = rememberNavController()
