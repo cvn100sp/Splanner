@@ -207,7 +207,7 @@ fun ReportsScreen(
         else completedTasks.toFloat() / totalTasks
 
     val wallpaper = SettingsProvider.wallpaperTheme
-    val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
+    val wallpaperButtonStyle = UX.appButtonStyle()
     val wallpaperTextColor = MaterialTheme.colorScheme.onSurface
 
     val wallpaperPath = when (wallpaper) {
