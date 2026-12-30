@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -56,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -78,6 +80,7 @@ private fun secureGetDeadlineDateTime(
 fun secure_task_foreground_window(
     initialGoal: Goal,
     categoryId: Int?,
+    wallpaperTextColor: Color,
     onBack: () -> Unit,
     onSaved: () -> Unit
 ) {
@@ -111,6 +114,20 @@ fun secure_task_foreground_window(
     }
 
     val goal = editedGoal
+    val wallpaperCheckboxColors = CheckboxDefaults.colors(
+        checkedColor = wallpaperTextColor,
+        uncheckedColor = wallpaperTextColor,
+        checkmarkColor = if (wallpaperTextColor.luminance() > 0.5f) Color.Black else Color.White
+    )
+    val wallpaperFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = wallpaperTextColor,
+        unfocusedTextColor = wallpaperTextColor,
+        focusedLabelColor = wallpaperTextColor,
+        unfocusedLabelColor = wallpaperTextColor,
+        cursorColor = wallpaperTextColor,
+        focusedBorderColor = wallpaperTextColor,
+        unfocusedBorderColor = wallpaperTextColor.copy(alpha = 0.72f)
+    )
 
     var stateExpanded by remember {
         mutableStateOf(false)
@@ -127,14 +144,6 @@ fun secure_task_foreground_window(
     val stateName = goalStates
         .find { it.first == goal.state }
         ?.second ?: "Неизвестно"
-
-    val wallpaperTextColor = when (SettingsProvider.wallpaperTheme) {
-        1 -> Color(0xFFF7F4FF)
-        2 -> Color(0xFF59300F)
-        3 -> Color(0xFF21102B)
-        4 -> Color(0xFF29256E)
-        else -> Color(0xFF29256E)
-    }
 
     CompositionLocalProvider(LocalContentColor provides wallpaperTextColor) {
     Column(
@@ -158,7 +167,8 @@ fun secure_task_foreground_window(
                         Text("Название цели")
                     },
                     modifier = Modifier.weight(1f),
-                    singleLine = true
+                    singleLine = true,
+                    colors = wallpaperFieldColors
                 )
             } else {
                 Text(
@@ -199,14 +209,7 @@ fun secure_task_foreground_window(
                         editedGoal = originalGoal
                         isEditing = true
                     },
-                    colors = if (SettingsProvider.wallpaperTheme == 4) {
-                        ButtonDefaults.textButtonColors(
-                            containerColor = Color(0xFF29256E),
-                            contentColor = Color(0xFFFFF8F0)
-                        )
-                    } else {
-                        ButtonDefaults.textButtonColors()
-                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = wallpaperTextColor),
                     shape = RoundedCornerShape(22.dp)
                 ) {
                     Icon(
@@ -229,14 +232,7 @@ fun secure_task_foreground_window(
                         onBack()
                     }
                 },
-                colors = if (SettingsProvider.wallpaperTheme == 4) {
-                    ButtonDefaults.textButtonColors(
-                        containerColor = Color(0xFF29256E),
-                        contentColor = Color(0xFFFFF8F0)
-                    )
-                } else {
-                    ButtonDefaults.textButtonColors()
-                },
+                colors = ButtonDefaults.textButtonColors(contentColor = wallpaperTextColor),
                 shape = RoundedCornerShape(22.dp)
             ) {
                 Icon(
@@ -263,7 +259,8 @@ fun secure_task_foreground_window(
                     .fillMaxWidth()
                     .height(100.dp),
                 minLines = 1,
-                maxLines = 4
+                maxLines = 4,
+                colors = wallpaperFieldColors
             )
         } else {
             val descriptionScrollState = rememberScrollState()
@@ -313,7 +310,7 @@ fun secure_task_foreground_window(
                 Box {
                     Text(
                         text = stateName,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = wallpaperTextColor,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(
@@ -378,7 +375,7 @@ fun secure_task_foreground_window(
             Spacer(Modifier.weight(1f))
 
             CompositionLocalProvider(
-                LocalContentColor provides if (SettingsProvider.wallpaperTheme == 4) Color(0xFFFFF8F0) else wallpaperTextColor
+                LocalContentColor provides wallpaperTextColor
             ) {
             Column {
                 Text(
@@ -389,6 +386,7 @@ fun secure_task_foreground_window(
 
                 GoalDatePicker(
                     deadline = goal.deadline,
+                    contentColor = wallpaperTextColor,
                     onDateSelected = { date ->
                         val time = goal.deadlineTime
                             ?: LocalTime.of(12, 0)
@@ -558,7 +556,12 @@ fun secure_task_foreground_window(
 
             Text(
                 "${goal.tasks.count { it.completed }}/${goal.tasks.size}",
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             )
         }
 
@@ -616,6 +619,7 @@ fun secure_task_foreground_window(
                         ) {
                             Checkbox(
                                 checked = task.completed,
+                                colors = wallpaperCheckboxColors,
                                 onCheckedChange = { checked ->
                                     val taskIndex =
                                         goal.tasks.indexOfFirst {
@@ -724,24 +728,10 @@ fun secure_task_foreground_window(
                                     label = {
                                         Text(
                                             "Задача",
-                                            color = if (SettingsProvider.wallpaperTheme == 4) Color(0xFFFFF8F0) else Color.Unspecified
+                                            color = wallpaperTextColor
                                         )
                                     },
-                                    colors = if (SettingsProvider.wallpaperTheme == 4) {
-                                        OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color(0xFFFFF8F0),
-                                        unfocusedTextColor = Color(0xFFFFF8F0),
-                                        focusedLabelColor = Color(0xFFFFF8F0),
-                                        unfocusedLabelColor = Color(0xFFE7DFFF),
-                                        cursorColor = Color(0xFFFFF8F0),
-                                        focusedBorderColor = Color(0xFFFFF8F0),
-                                        unfocusedBorderColor = Color(0xFFD8CCFF),
-                                        focusedContainerColor = Color(0xCC29256E),
-                                        unfocusedContainerColor = Color(0xAA29256E)
-                                    )
-                                    } else {
-                                        OutlinedTextFieldDefaults.colors()
-                                    }
+                                    colors = wallpaperFieldColors
                                 )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically
@@ -802,13 +792,7 @@ fun secure_task_foreground_window(
                                     } else {
                                         TextDecoration.None
                                     },
-                                    color = if (SettingsProvider.wallpaperTheme == 4) {
-                                        Color(0xFFFFF8F0)
-                                    } else if (task.completed) {
-                                        if (SettingsProvider.wallpaperTheme == 3) wallpaperTextColor else wallpaperTextColor.copy(alpha = 0.9f)
-                                    } else {
-                                        wallpaperTextColor
-                                    }
+                                    color = wallpaperTextColor.copy(alpha = if (task.completed) 0.62f else 1f)
                                 )
                             }
                         }
@@ -842,26 +826,12 @@ fun secure_task_foreground_window(
                                     label = {
                                         Text(
                                             "Описание задачи",
-                                            color = if (SettingsProvider.wallpaperTheme == 4) Color(0xFFFFF8F0) else Color.Unspecified
+                                            color = wallpaperTextColor
                                         )
                                     },
                                     minLines = 2,
                                     maxLines = 5,
-                                    colors = if (SettingsProvider.wallpaperTheme == 4) {
-                                        OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color(0xFFFFF8F0),
-                                        unfocusedTextColor = Color(0xFFFFF8F0),
-                                        focusedLabelColor = Color(0xFFFFF8F0),
-                                        unfocusedLabelColor = Color(0xFFE7DFFF),
-                                        cursorColor = Color(0xFFFFF8F0),
-                                        focusedBorderColor = Color(0xFFFFF8F0),
-                                        unfocusedBorderColor = Color(0xFFD8CCFF),
-                                        focusedContainerColor = Color(0xCC29256E),
-                                        unfocusedContainerColor = Color(0xAA29256E)
-                                    )
-                                    } else {
-                                        OutlinedTextFieldDefaults.colors()
-                                    }
+                                    colors = wallpaperFieldColors
                                 )
                             }
                         } else if (task.description.isNotBlank()) {
@@ -882,13 +852,7 @@ fun secure_task_foreground_window(
                                     Text(
                                         text = task.description,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = if (SettingsProvider.wallpaperTheme == 4) {
-                                    Color(0xFFFFF8F0)
-                                } else if (SettingsProvider.wallpaperTheme == 3) {
-                                    wallpaperTextColor
-                                } else {
-                                    wallpaperTextColor.copy(alpha = 0.9f)
-                                }
+                                        color = wallpaperTextColor
                                     )
                                 }
 
@@ -910,7 +874,7 @@ fun secure_task_foreground_window(
                             Text(
                                 text = "Срок задачи:",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (SettingsProvider.wallpaperTheme == 4) Color(0xFFFFF8F0) else Color.Unspecified
+                                color = wallpaperTextColor
                             )
                         }
 
@@ -918,6 +882,7 @@ fun secure_task_foreground_window(
                             Column {
                                 GoalDatePicker(
                                     deadline = task.deadline,
+                                    contentColor = wallpaperTextColor,
                                     onDateSelected = { date ->
                                         val taskIndex =
                                             editedGoal.tasks.indexOfFirst {
@@ -1024,16 +989,7 @@ fun secure_task_foreground_window(
                                         }
                                     },
                                     enabled = currentTask?.deadline != null,
-                                    colors = if (SettingsProvider.wallpaperTheme == 4) {
-                                        ButtonDefaults.outlinedButtonColors(
-                                            containerColor = Color(0xFF29256E),
-                                            contentColor = Color(0xFFFFF8F0),
-                                            disabledContainerColor = Color(0x8829266E),
-                                            disabledContentColor = Color(0xFFCEC4E8)
-                                        )
-                                    } else {
-                                        ButtonDefaults.outlinedButtonColors()
-                                    }
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = wallpaperTextColor)
                                 ) {
                                     Text(
                                         "Время: ${taskTime.format(secureTimeFormatter)}"
@@ -1141,7 +1097,7 @@ fun secure_task_foreground_window(
                                 } ?: "Не установлен",
                                 modifier = Modifier.padding(start = 56.dp),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (SettingsProvider.wallpaperTheme == 3) wallpaperTextColor else wallpaperTextColor.copy(alpha = 0.9f)
+                                color = wallpaperTextColor
                             )
                         }
                     }
@@ -1174,14 +1130,7 @@ fun secure_task_foreground_window(
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
-                colors = if (SettingsProvider.wallpaperTheme == 4) {
-                    ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color(0xFF29256E),
-                        contentColor = Color(0xFFFFF8F0)
-                    )
-                } else {
-                    ButtonDefaults.outlinedButtonColors()
-                }
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = wallpaperTextColor)
             ) {
                 Text("+ Добавить задачу")
             }

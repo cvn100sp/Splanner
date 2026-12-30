@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
@@ -62,6 +63,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -113,21 +115,24 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
         val wallpaper = SettingsProvider.wallpaperTheme
-        val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
-        val wallpaperTextColor = when (wallpaper) {
-            1 -> Color(0xFFF7F4FF)
-            2 -> Color(0xFF59300F)
-            3 -> Color(0xFF21102B)
-            4 -> Color(0xFF29256E)
-            else -> Color(0xFF29256E)
-        }
         val wallpaperPath = when (wallpaper) {
             2 -> "/drawable/theme_2.jpeg"
             3 -> "/drawable/theme_3.jpeg"
             4 -> "/drawable/theme_4.jpeg"
             else -> "/drawable/theme_1.jpeg"
         }
-        UX.setWallpaper(wallpaperPath)
+        val wallpaperBitmap = remember(wallpaper) {
+            loadWallpaper(wallpaperPath)
+        }
+        val wallpaperButtonStyle = UX.appButtonStyle()
+        val wallpaperTextColor = UX.rememberWallpaperContentColor(wallpaperBitmap)
+
+        Image(
+            bitmap = wallpaperBitmap,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
 
         Row(Modifier.fillMaxSize()) {
             Column(
@@ -252,18 +257,18 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                             .padding(horizontal = 10.dp, vertical = 10.dp),
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = wallpaperTextColor
+                            color = MaterialTheme.colorScheme.onSurface
                         ),
-                        cursorBrush = SolidColor(wallpaperTextColor),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
                         decorationBox = { inner ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Search, contentDescription = "Поиск", tint = wallpaperTextColor)
+                                Icon(Icons.Default.Search, contentDescription = "Поиск", tint = MaterialTheme.colorScheme.onSurface)
                                 Spacer(Modifier.width(8.dp))
                                 Box(Modifier.weight(1f)) {
                                     if (searchQuery.isEmpty()) {
                                         Text(
                                             "Поиск...",
-                                            color = wallpaperTextColor.copy(alpha = 0.72f)
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     inner()
@@ -311,6 +316,7 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                         secure_task_foreground_window(
                             initialGoal = entry.goal,
                             categoryId = entry.categoryId,
+                            wallpaperTextColor = wallpaperTextColor,
                             onBack = {
                                 selectedEntry = null
                                 refreshKey++

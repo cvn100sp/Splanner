@@ -46,15 +46,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             SettingsProvider.getProperty("wallpaper") ?: 1
         )
     }
-
-    val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
-    val wallpaperTextColor = when (wallpaper) {
-        1 -> Color(0xFFF7F4FF)
-        2 -> Color(0xFF59300F)
-        3 -> Color(0xFF38234F)
-        4 -> Color(0xFF29256E)
-        else -> Color(0xFF29256E)
-    }
+    var appTheme by remember { mutableIntStateOf(SettingsProvider.appTheme) }
 
     var notifications by remember {
         mutableStateOf(
@@ -95,6 +87,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     var showWallpaperDialog by remember {
         mutableStateOf(false)
     }
+    var showThemeDialog by remember { mutableStateOf(false) }
 
     val wallpaperPath = when (wallpaper) {
         2 -> "/drawable/theme_2.jpeg"
@@ -105,6 +98,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val wallpaperBitmap = remember(wallpaper) {
         loadWallpaper(wallpaperPath)
     }
+    val wallpaperTextColor = UX.rememberWallpaperContentColor(wallpaperBitmap)
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -135,12 +129,8 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             TextButton(
                 onClick = onBack,
-                modifier = Modifier.background(
-                    wallpaperButtonStyle.containerColor,
-                    RoundedCornerShape(50)
-                ),
                 colors = ButtonDefaults.textButtonColors(
-                    contentColor = wallpaperButtonStyle.contentColor
+                    contentColor = wallpaperTextColor
                 )
             ) {
                 Text("Назад")
@@ -148,6 +138,18 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
 
         SettingsCard("Внешний вид") {
+            SettingsOption(
+                title = "Тема приложения",
+                description = "Светлая, тёмная или автоматически по настройке Windows",
+                value = when (appTheme) {
+                    0 -> "Тёмная"
+                    1 -> "Светлая"
+                    else -> "Как в Windows"
+                }
+            ) {
+                showThemeDialog = true
+            }
+
             SettingsOption(
                 title = "Обои",
                 description = "Выбор фонового изображения",
@@ -256,6 +258,38 @@ fun SettingsScreen(onBack: () -> Unit) {
         ) {
             Text("Готово")
         }
+    }
+
+    if (showThemeDialog) {
+        AlertDialog(
+            onDismissRequest = { showThemeDialog = false },
+            title = { Text("Тема приложения") },
+            text = {
+                Column {
+                    listOf(
+                        0 to "Тёмная",
+                        1 to "Светлая",
+                        2 to "Как в Windows"
+                    ).forEach { (value, label) ->
+                        TextButton(
+                            onClick = {
+                                appTheme = value
+                                SettingsProvider.setProperty("app_theme", value)
+                                showThemeDialog = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (appTheme == value) "✓ $label" else label)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showThemeDialog = false }) {
+                    Text("Закрыть")
+                }
+            }
+        )
     }
 
     if (showWallpaperDialog) {

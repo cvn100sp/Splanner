@@ -32,25 +32,28 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun NotificationCenterButton() {
+fun NotificationCenterButton(
+    contentColor: Color = MaterialTheme.colorScheme.onSurface
+) {
     var showCenter by remember { mutableStateOf(false) }
     var unread by remember { mutableIntStateOf(NotificationStorage.unreadCount()) }
     var refresh by remember { mutableIntStateOf(0) }
 
-    IconButton(onClick = {
-        unread = NotificationStorage.unreadCount()
-        refresh++
-        showCenter = true
-    }) {
+    IconButton(
+        onClick = {
+            unread = NotificationStorage.unreadCount()
+            refresh++
+            showCenter = true
+        },
+        colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
+            contentColor = contentColor
+        )
+    ) {
         Box {
             Icon(
                 Icons.Default.Notifications,
-                contentDescription = "Центр уведомлений",
-                tint = if (SettingsProvider.wallpaperTheme == 4) {
-                    Color.White
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                }
+                contentDescription = "Уведомления",
+                tint = contentColor
             )
             if (unread > 0) {
                 Box(

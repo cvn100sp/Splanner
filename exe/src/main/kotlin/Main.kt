@@ -2,14 +2,14 @@ package com.windows.splanner
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -29,6 +29,9 @@ import com.sun.jna.Pointer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.materialkolor.Contrast
+import com.materialkolor.ktx.rememberThemeColor
+import com.materialkolor.material3.rememberDynamicColorScheme
 
 var notificationOpenHandler: ((Int, Int?) -> Unit)? = null
 private var pendingUriTarget: SplannerUriTarget? = null
@@ -41,6 +44,7 @@ var sandboxDir = File(
 
 private object Routes {
     const val STARTUP = "startup"
+    const val TUTORIAL = "tutorial"
     const val MAIN = "main"
     const val REPORTS = "reports"
     const val SETTINGS = "settings"
@@ -120,26 +124,47 @@ fun main(args: Array<String>) = application {
             keyboardShortcutHandler?.invoke(event) == true
         }
     ) {
-        val theme = SettingsProvider.wallpaperTheme
-        val colorScheme = when (theme) {
-            1 -> darkColorScheme(
-                primary = Color(0xFFB9A6FF),
-                onPrimary = Color(0xFF27134D)
-            )
-            2 -> lightColorScheme(
-                primary = Color(0xFF9B4E00),
-                onPrimary = Color.White
-            )
-            3 -> lightColorScheme(
-                primary = Color(0xFF684096),
-                onPrimary = Color.White
-            )
-            4 -> lightColorScheme(
-                primary = Color(0xFF3732A8),
-                onPrimary = Color.White
-            )
-            else -> lightColorScheme()
+        // 0 = dark, 1 = light, 2 = follow Windows system appearance.
+        val systemDark = remember { mutableStateOf(isSystemDarkTheme()) }
+        LaunchedEffect(SettingsProvider.appTheme) {
+            if (SettingsProvider.appTheme == 2) {
+                while (true) {
+                    systemDark.value = withContext(Dispatchers.IO) {
+                        isSystemDarkTheme()
+                    }
+                    delay(2000)
+                }
+            }
         }
+        val useDarkTheme = SettingsProvider.appTheme == 0 ||
+            (SettingsProvider.appTheme == 2 && systemDark.value)
+
+        // Keep the selected appearance mode, but derive the complete Material 3
+        // palette from the selected wallpaper so every destination shares it.
+        val wallpaper = SettingsProvider.wallpaperTheme
+        val wallpaperPath = when (wallpaper) {
+            2 -> "/drawable/theme_2.jpeg"
+            3 -> "/drawable/theme_3.jpeg"
+            4 -> "/drawable/theme_4.jpeg"
+            else -> "/drawable/theme_1.jpeg"
+        }
+        val wallpaperBitmap = remember(wallpaper) {
+            loadWallpaper(wallpaperPath)
+        }
+        val seedFallback = if (useDarkTheme) {
+            Color(0xFFB9A6FF)
+        } else {
+            Color(0xFF6750A4)
+        }
+        val wallpaperSeedColor = rememberThemeColor(
+            image = wallpaperBitmap,
+            fallback = seedFallback
+        )
+        val colorScheme = rememberDynamicColorScheme(
+            seedColor = wallpaperSeedColor,
+            isDark = useDarkTheme,
+            contrastLevel = Contrast.High.value
+        )
 
         MaterialTheme(colorScheme = colorScheme) {
             val navController = rememberNavController()
@@ -310,11 +335,22 @@ private fun AppNavHost(navController: NavHostController) {
 
     NavHost(
         navController = navController,
-        startDestination = Routes.STARTUP
+        startDestination = if (SettingsProvider.getProperty("tutorial_completed") == 1) Routes.STARTUP else Routes.TUTORIAL
     ) {
+        composable(Routes.TUTORIAL) {
+            TutorialScreen(
+                onFinish = {
+                    SettingsProvider.setProperty("tutorial_completed", 1)
+                    navController.navigate(Routes.STARTUP) {
+                        popUpTo(Routes.TUTORIAL) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
         composable(Routes.STARTUP) {
-            MaterialTheme(colorScheme = lightColorScheme()) {
-                StartupScreen(
+            StartupScreen(
                     onContinue = {
                         navController.navigate(Routes.MAIN)
                     },
@@ -326,9 +362,11 @@ private fun AppNavHost(navController: NavHostController) {
                     },
                     onCalendarView = {
                         navController.navigate(Routes.CALENDARVIEW)
+                    },
+                    onTutorial = {
+                        navController.navigate(Routes.TUTORIAL)
                     }
                 )
-            }
         }
 
         composable(Routes.MAIN) {
@@ -393,5 +431,31 @@ private fun AppNavHost(navController: NavHostController) {
                 }
             )
         }
+    }
+}
+
+
+private fun isSystemDarkTheme(): Boolean {
+    return try {
+        if (!System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+            return false
+        }
+        val process = ProcessBuilder(
+            "reg", "query",
+            "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+            "/v", "AppsUseLightTheme"
+        ).redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        val exitCode = process.waitFor()
+        if (exitCode != 0) return false
+
+        val value = Regex("""AppsUseLightTheme\s+REG_DWORD\s+0x([0-9a-fA-F]+)""")
+            .find(output)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toLongOrNull(16)
+        value == 0L
+    } catch (_: Exception) {
+        false
     }
 }

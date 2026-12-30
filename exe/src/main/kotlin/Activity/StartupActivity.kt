@@ -18,7 +18,9 @@ import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,7 +74,8 @@ fun StartupScreen(
     onContinue: () -> Unit,
     onReports: () -> Unit,
     onSettings: () -> Unit,
-    onCalendarView: () -> Unit
+    onCalendarView: () -> Unit,
+    onTutorial: () -> Unit
 ) {
     initializeSandbox()
 
@@ -90,6 +93,7 @@ fun StartupScreen(
     val background = remember {
         loadStartupBackground()
     }
+    val startupTextColor = UX.rememberWallpaperContentColor(background)
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -137,7 +141,7 @@ fun StartupScreen(
                 ) {
                     UX.transparentButtonWithImage(
                         "Папка приложения",
-                        Color.Black,
+                        startupTextColor,
                         Icons.Default.Storage
                     ) {
                         openSandboxFolder()
@@ -145,7 +149,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Отчёты",
-                        Color.Black,
+                        startupTextColor,
                         Icons.Default.Airplay
                     ) {
                         onReports()
@@ -153,7 +157,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Календарь целей",
-                        Color.Black,
+                        startupTextColor,
                         Icons.Default.CalendarMonth
                     ) {
                         onCalendarView()
@@ -161,7 +165,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Тестовые данные",
-                        Color.Black,
+                        startupTextColor,
                         Icons.Default.Visibility
                     ) {
                         showPreTestAlert = true
@@ -169,7 +173,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Регистрация поискового провайдера",
-                        Color.Black,
+                        startupTextColor,
                         Icons.Default.PersonSearch
                     ) {
                         if (!isSearchProviderRegistering) {
@@ -205,12 +209,20 @@ fun StartupScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(56.dp),
+                    verticalArrangement = Arrangement.spacedBy(36.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     UX.transparentButtonWithImage(
+                        "Обучение",
+                        startupTextColor,
+                        Icons.Default.HelpOutline
+                    ) {
+                        onTutorial()
+                    }
+
+                    UX.transparentButtonWithImage(
                         "Настройки",
-                        Color.Black,
+                        startupTextColor,
                         Icons.Default.Settings
                     ) {
                         onSettings()

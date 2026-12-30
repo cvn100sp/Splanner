@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -80,6 +81,10 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.imageio.ImageIO
+import com.materialkolor.Contrast
+import com.materialkolor.ktx.contrastRatio
+import com.materialkolor.ktx.rememberThemeColor
+import com.materialkolor.material3.rememberDynamicColorScheme
 
 data class WallpaperButtonStyle(
     val containerColor: Color,
@@ -92,28 +97,43 @@ object UX {
     val HeaderDpVal = 50.dp
     val DescriptionHeightIn = 60.dp
 
-    fun wallpaperButtonStyle(theme: Int): WallpaperButtonStyle = when (theme) {
-        1 -> WallpaperButtonStyle(
-            containerColor = Color(0xCC30294F),
-            contentColor = Color(0xFFF7F4FF)
+    /**
+     * Resolves a readable foreground color for controls drawn directly over a wallpaper.
+     * MaterialKolor extracts the wallpaper seed and generates both high-contrast schemes;
+     * the foreground is selected by its actual contrast ratio against that seed.
+     */
+    @Composable
+    fun rememberWallpaperContentColor(background: ImageBitmap): Color {
+        val seedColor = rememberThemeColor(
+            image = background,
+            fallback = MaterialTheme.colorScheme.primary
         )
-        2 -> WallpaperButtonStyle(
-            containerColor = Color(0xEFFFFAF4),
-            contentColor = Color(0xFF59300F)
+        val lightScheme = rememberDynamicColorScheme(
+            seedColor = seedColor,
+            isDark = false,
+            contrastLevel = Contrast.High.value
         )
-        3 -> WallpaperButtonStyle(
-            containerColor = Color(0xEFFFFFFF),
-            contentColor = Color(0xFF38234F)
+        val darkScheme = rememberDynamicColorScheme(
+            seedColor = seedColor,
+            isDark = true,
+            contrastLevel = Contrast.High.value
         )
-        4 -> WallpaperButtonStyle(
-            containerColor = Color(0xEFFFFFF3),
-            contentColor = Color(0xFF29256E)
-        )
-        else -> WallpaperButtonStyle(
-            containerColor = Color.Transparent,
-            contentColor = Color.Black
-        )
+
+        return if (
+            lightScheme.onSurface.contrastRatio(seedColor) >=
+            darkScheme.onSurface.contrastRatio(seedColor)
+        ) {
+            lightScheme.onSurface
+        } else {
+            darkScheme.onSurface
+        }
     }
+
+    @Composable
+    fun appButtonStyle(): WallpaperButtonStyle = WallpaperButtonStyle(
+        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 
     @Composable
     fun SectionButton(
@@ -264,8 +284,8 @@ object UX {
                         .fillMaxSize()
                         .padding(horizontal = 18.dp, vertical = 30.dp),
                     shape = RoundedCornerShape(28.dp),
-                    color = Color(0xFFF4F1FA),
-                    contentColor = Color(0xFF211B2E),
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     tonalElevation = 6.dp,
                     shadowElevation = 8.dp
                 ) {
@@ -474,8 +494,8 @@ object UX {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(7.dp),
-                    color = Color(0xFF4285F4),
-                    trackColor = Color.LightGray
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
 
                 Text(
@@ -574,11 +594,16 @@ object UX {
             modifier = Modifier.height(48.dp),
             shape = RoundedCornerShape(50.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = when(locked){
-                    false -> Color(0xFF386AEB)
-                    else -> Color.LightGray
+                containerColor = if (locked) {
+                    MaterialTheme.colorScheme.surfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.primary
                 },
-                contentColor = Color.White
+                contentColor = if (locked) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onPrimary
+                }
             ),
             elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = 0.dp,
@@ -664,13 +689,7 @@ object UX {
         onDelete: () -> Unit
     ) {
         var menuExpanded by remember(name) { mutableStateOf(false) }
-        val wallpaperTextColor = when (SettingsProvider.wallpaperTheme) {
-            1 -> Color(0xFFF7F4FF)
-            2 -> Color(0xFF59300F)
-            3 -> Color(0xFF21102B)
-            4 -> Color(0xFF29256E)
-            else -> Color(0xFF29256E)
-        }
+        val wallpaperTextColor = MaterialTheme.colorScheme.onSurface
 
         Column(
             modifier = Modifier
@@ -702,7 +721,7 @@ object UX {
                 }
                 Spacer(Modifier.weight(1f))
                 Box {
-                    val folderMenuStyle = wallpaperButtonStyle(SettingsProvider.wallpaperTheme)
+                    val folderMenuStyle = appButtonStyle()
                     IconButton(
                         onClick = { menuExpanded = true },
                         modifier = Modifier.background(
@@ -749,7 +768,7 @@ object UX {
             Text(
                 text = "$itemCount элементов",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (SettingsProvider.wallpaperTheme == 3) wallpaperTextColor else MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -758,21 +777,24 @@ object UX {
     fun FolderAssignmentMenu(
         currentFolderId: Int?,
         folders: List<Pair<Int, String>>,
-        iconTint: Color = wallpaperButtonStyle(SettingsProvider.wallpaperTheme).contentColor,
-        iconContainerColor: Color = wallpaperButtonStyle(SettingsProvider.wallpaperTheme).containerColor,
+        iconTint: Color? = null,
+        iconContainerColor: Color? = null,
         onMove: (Int?) -> Unit
     ) {
         var expanded by remember(currentFolderId) { mutableStateOf(false) }
+        val buttonStyle = appButtonStyle()
+        val resolvedIconTint = iconTint ?: buttonStyle.contentColor
+        val resolvedIconContainerColor = iconContainerColor ?: buttonStyle.containerColor
 
         Box {
             IconButton(
                 onClick = { expanded = true },
-                modifier = Modifier.background(iconContainerColor, CircleShape)
+                modifier = Modifier.background(resolvedIconContainerColor, CircleShape)
             ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = "Переместить в папку",
-                    tint = iconTint
+                    tint = resolvedIconTint
                 )
             }
             DropdownMenu(

@@ -42,14 +42,7 @@ fun CalendarActivity(
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
 
     val wallpaper = SettingsProvider.wallpaperTheme
-    val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
-    val wallpaperTextColor = when (wallpaper) {
-        1 -> Color(0xFFF7F4FF)
-        2 -> Color(0xFF59300F)
-        3 -> Color(0xFF38234F)
-        4 -> Color(0xFF29256E)
-        else -> Color(0xFF29256E)
-    }
+    val wallpaperButtonStyle = UX.appButtonStyle()
     val wallpaperPath = when (wallpaper) {
         2 -> "/drawable/theme_2.jpeg"
         3 -> "/drawable/theme_3.jpeg"
@@ -59,6 +52,7 @@ fun CalendarActivity(
     val wallpaperBitmap = remember(wallpaper) {
         loadWallpaper(wallpaperPath)
     }
+    val wallpaperTextColor = UX.rememberWallpaperContentColor(wallpaperBitmap)
 
     // Дата отмечается в календаре, если на неё назначен срок цели или хотя бы одной задачи.
     val eventDates = remember(goals) {
