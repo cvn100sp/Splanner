@@ -1761,6 +1761,7 @@ fun selected_task_foreground_window(
 
                 GoalDatePicker(
                     deadline = goal.deadline,
+                    contentColor = wallpaperTextColor,
                     onDateSelected = { date ->
                         val time = goal.deadlineTime
                             ?: LocalTime.of(12, 0)
@@ -2407,6 +2408,7 @@ fun selected_task_foreground_window(
                             Column {
                                 GoalDatePicker(
                                     deadline = task.deadline,
+                                    contentColor = wallpaperTextColor,
                                     onDateSelected = { date ->
                                         val taskIndex =
                                             editedGoal.tasks.indexOfFirst {
