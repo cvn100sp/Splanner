@@ -96,7 +96,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -110,6 +109,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import com.materialkolor.Contrast
+import com.materialkolor.ktx.contrastRatio
 import com.materialkolor.ktx.rememberThemeColor
 import com.materialkolor.material3.rememberDynamicColorScheme
 import java.time.LocalDate
@@ -330,11 +331,26 @@ fun MainScreen(
         image = wallpaperBitmap,
         fallback = MaterialTheme.colorScheme.primary
     )
-    val wallpaperColorScheme = rememberDynamicColorScheme(
+    val lightWallpaperScheme = rememberDynamicColorScheme(
         seedColor = wallpaperSeedColor,
-        isDark = wallpaperSeedColor.luminance() < 0.5f
+        isDark = false,
+        contrastLevel = Contrast.High.value
     )
-    val wallpaperTextColor = wallpaperColorScheme.onSurface
+    val darkWallpaperScheme = rememberDynamicColorScheme(
+        seedColor = wallpaperSeedColor,
+        isDark = true,
+        contrastLevel = Contrast.High.value
+    )
+    // Compare MaterialKolor foreground roles against the color extracted from
+    // the wallpaper; do not infer wallpaper brightness from the seed hue.
+    val wallpaperTextColor = if (
+        lightWallpaperScheme.onSurface.contrastRatio(wallpaperSeedColor) >=
+        darkWallpaperScheme.onSurface.contrastRatio(wallpaperSeedColor)
+    ) {
+        lightWallpaperScheme.onSurface
+    } else {
+        darkWallpaperScheme.onSurface
+    }
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -485,15 +501,13 @@ fun MainScreen(
                 ) { isGoalOpened ->
 
                     if (isGoalOpened) {
-                        CompositionLocalProvider(LocalContentColor provides wallpaperTextColor) {
-                            selected_task_foreground_window(
-                                wallpaperTextColor = wallpaperTextColor,
-                                onBack = {
+                        selected_task_foreground_window(
+                            wallpaperTextColor = wallpaperTextColor,
+                            onBack = {
                                 currentSelection = currentTaskWindowMode
-                                    currentTaskWindow = null
-                                }
-                            )
-                        }
+                                currentTaskWindow = null
+                            }
+                        )
                     } else {
                         Box(
                             modifier = Modifier.fillMaxSize()
