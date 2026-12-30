@@ -184,8 +184,8 @@ fun SwipeGoalCard(
                 tooltip = "Копировать",
                 imageVector = Icons.Default.ContentCopy,
                 contentDescription = "Копировать",
-                backgroundColor = Color(0xFFE8E8E8),
-                iconTint = Color(0xFF333333)
+                backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
+                iconTint = MaterialTheme.colorScheme.onSurfaceVariant
             ) {
                 showMessage("Задача скопирована")
                 onCopy()
@@ -198,8 +198,8 @@ fun SwipeGoalCard(
                 tooltip = if (isArchived) "Восстановить" else "Архивировать",
                 imageVector = if (isArchived) Icons.Default.Restore else Icons.Default.Archive,
                 contentDescription = if (isArchived) "Восстановить" else "Архивировать",
-                backgroundColor = Color(0xFFE8E8E8),
-                iconTint = Color(0xFF333333)
+                backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
+                iconTint = MaterialTheme.colorScheme.onSurfaceVariant
             ) {
                 onArchive()
                 showMessage(
@@ -215,8 +215,8 @@ fun SwipeGoalCard(
                 tooltip = if (currentSelection != 3) "В корзину" else "Удалить навсегда",
                 imageVector = Icons.Default.Delete,
                 contentDescription = "Удалить",
-                backgroundColor = Color(0xFFFBE3E3),
-                iconTint = Color(0xFFB3261E)
+                backgroundColor = MaterialTheme.colorScheme.errorContainer,
+                iconTint = MaterialTheme.colorScheme.onErrorContainer
             ) {
                 showMessage(
                     if (currentSelection != 3) "Перемещено в корзину"
