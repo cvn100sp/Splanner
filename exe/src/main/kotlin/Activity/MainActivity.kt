@@ -62,6 +62,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -96,6 +97,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -1263,6 +1265,11 @@ fun selected_task_foreground_window(
     }
 
     val goal = editedGoal
+    val wallpaperCheckboxColors = CheckboxDefaults.colors(
+        checkedColor = wallpaperTextColor,
+        uncheckedColor = wallpaperTextColor,
+        checkmarkColor = if (wallpaperTextColor.luminance() > 0.5f) Color.Black else Color.White
+    )
     val wallpaperFieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = wallpaperTextColor,
         unfocusedTextColor = wallpaperTextColor,
@@ -1399,6 +1406,11 @@ fun selected_task_foreground_window(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(
                                         checked = folderTask.completed,
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = MaterialTheme.colorScheme.primary,
+                                            uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            checkmarkColor = MaterialTheme.colorScheme.onPrimary
+                                        ),
                                         onCheckedChange = { checked ->
                                             toggleFolderTask(folderTask, checked)
                                         }
@@ -2087,6 +2099,7 @@ fun selected_task_foreground_window(
                         ) {
                             Checkbox(
                                 checked = task.completed,
+                                colors = wallpaperCheckboxColors,
                                 onCheckedChange = { checked ->
                                     val taskIndex =
                                         goal.tasks.indexOfFirst {
