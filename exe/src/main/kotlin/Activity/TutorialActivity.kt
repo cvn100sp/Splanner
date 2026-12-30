@@ -13,12 +13,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Label
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.HelpOutline
@@ -34,6 +42,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,14 +64,15 @@ private data class TutorialPage(
     val title: String,
     val description: String,
     val detail: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val showSwipeDemo: Boolean = false
 )
 
 private val tutorialPages = listOf(
     TutorialPage(
         title = "Добро пожаловать в Splanner",
         description = "Превращайте большие планы в понятные и выполнимые шаги.",
-        detail = "Splanner помогает организовать цели, следить за прогрессом и не забывать о важных сроках.",
+        detail = "Создавайте цели, разбивайте их на задачи, планируйте сроки и следите за результатом.",
         icon = Icons.Default.HelpOutline
     ),
     TutorialPage(
@@ -80,10 +94,53 @@ private val tutorialPages = listOf(
         icon = Icons.Default.CalendarMonth
     ),
     TutorialPage(
-        title = "Следите за результатом",
-        description = "Отчёты помогают оценить свой прогресс.",
-        detail = "Просматривайте статистику выполнения, настраивайте приложение под себя и используйте защищённую папку для конфиденциальных целей.",
+        title = "Свайп карточки открывает действия",
+        description = "Проведите карточку цели влево, чтобы показать кнопки.",
+        detail = "На карточке появятся действия: скопировать, отправить в архив или переместить в корзину. В архиве можно восстановить цель.",
+        icon = Icons.Default.ArrowBack,
+        showSwipeDemo = true
+    ),
+    TutorialPage(
+        title = "Защищённая папка",
+        description = "Храните конфиденциальные цели отдельно.",
+        detail = "Откройте защищённую папку и пройдите проверку Windows Hello. Данные защищённого хранилища доступны только после авторизации.",
+        icon = Icons.Default.Security
+    ),
+    TutorialPage(
+        title = "Центр уведомлений",
+        description = "Не пропускайте важные сроки и события.",
+        detail = "Откройте центр уведомлений по значку колокольчика. Здесь можно просматривать уведомления, отмечать их прочитанными и очищать историю.",
+        icon = Icons.Default.Notifications
+    ),
+    TutorialPage(
+        title = "Поиск Windows",
+        description = "Находите цели и задачи прямо из поиска Windows.",
+        detail = "После регистрации поискового провайдера Splanner его цели и задачи появляются в Windows Search. Нажатие на результат открывает соответствующий элемент в приложении.",
+        icon = Icons.Default.Search
+    ),
+    TutorialPage(
+        title = "Отчёты и статистика",
+        description = "Оценивайте прогресс и динамику выполнения.",
+        detail = "Отчёты показывают общий прогресс, динамику целей и статистику задач. Можно выбрать период, отфильтровать цели и экспортировать данные.",
         icon = Icons.Default.BarChart
+    ),
+    TutorialPage(
+        title = "Папки задач",
+        description = "Группируйте задачи внутри каждой цели.",
+        detail = "Создавайте папки задач, перемещайте в них связанные задачи и открывайте папки отдельно. Так длинный список остаётся удобным.",
+        icon = Icons.Default.Folder
+    ),
+    TutorialPage(
+        title = "Категории задач",
+        description = "Разделяйте задачи по смыслу и назначению.",
+        detail = "В текущей версии отдельного механизма категорий задач пока нет. Для группировки используйте папки задач, а выполнение отмечайте флажком задачи.",
+        icon = Icons.Default.Label
+    ),
+    TutorialPage(
+        title = "Корзина",
+        description = "Удалённые цели можно восстановить.",
+        detail = "Перемещайте ненужные цели в корзину свайпом карточки. Из корзины их можно удалить навсегда; также доступна очистка корзины.",
+        icon = Icons.Default.Delete
     )
 )
 
@@ -174,6 +231,11 @@ fun TutorialScreen(
 
             Spacer(Modifier.height(22.dp))
 
+            if (page.showSwipeDemo) {
+                SwipeGestureDemo()
+                Spacer(Modifier.height(18.dp))
+            }
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -246,5 +308,70 @@ fun TutorialScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SwipeGestureDemo() {
+    val transition = rememberInfiniteTransition(label = "tutorialSwipe")
+    val offset by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = -76f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1100),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "cardOffset"
+    )
+    val colors = MaterialTheme.colorScheme
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.surfaceVariant)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(76.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(colors.surface)
+        ) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Icon(Icons.Default.Folder, contentDescription = "Копировать", tint = colors.onSurfaceVariant)
+                Icon(Icons.Default.Archive, contentDescription = "Архивировать", tint = colors.onSurfaceVariant)
+                Icon(Icons.Default.Delete, contentDescription = "В корзину", tint = colors.error)
+            }
+            Row(
+                modifier = Modifier
+                    .offset(x = offset.dp)
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.primaryContainer)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Моя цель", color = colors.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
+                    Text("Карточка цели", color = colors.onPrimaryContainer.copy(alpha = 0.75f), fontSize = 12.sp)
+                }
+                Icon(Icons.Default.ArrowBack, contentDescription = "Свайп влево", tint = colors.onPrimaryContainer)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "← Проведите карточку влево",
+            color = colors.onSurfaceVariant,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
