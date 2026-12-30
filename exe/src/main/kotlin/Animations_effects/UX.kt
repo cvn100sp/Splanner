@@ -61,6 +61,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -91,6 +94,35 @@ object UX {
     val MenuDpVal = 250.dp
     val HeaderDpVal = 50.dp
     val DescriptionHeightIn = 60.dp
+
+    /**
+     * Chooses the foreground color with the strongest contrast against the wallpaper.
+     * The median luminance makes the result resistant to small bright/dark details.
+     */
+    fun autoColor(background: ImageBitmap): Color {
+        if (background.width <= 0 || background.height <= 0) return Color.Black
+
+        val pixels = background.toPixelMap()
+        val columns = minOf(48, background.width)
+        val rows = minOf(48, background.height)
+        val luminanceSamples = ArrayList<Float>(columns * rows)
+
+        for (row in 0 until rows) {
+            val y = ((row + 0.5f) * background.height / rows).toInt()
+                .coerceIn(0, background.height - 1)
+            for (column in 0 until columns) {
+                val x = ((column + 0.5f) * background.width / columns).toInt()
+                    .coerceIn(0, background.width - 1)
+                luminanceSamples += pixels[x, y].luminance()
+            }
+        }
+
+        luminanceSamples.sort()
+        val medianLuminance = luminanceSamples[luminanceSamples.size / 2]
+
+        // 0.179 is the luminance at which black and white have equal WCAG contrast.
+        return if (medianLuminance < 0.179f) Color.White else Color(0xFF171717)
+    }
 
     @Composable
     fun appButtonStyle(): WallpaperButtonStyle = WallpaperButtonStyle(
