@@ -2266,8 +2266,9 @@ fun selected_task_foreground_window(
                                     } else {
                                         TextDecoration.None
                                     },
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                        .copy(alpha = if (task.completed) 0.62f else 1f)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(
+                                        alpha = if (task.completed) 0.62f else 1f
+                                    )
                                 )
 
                                 IconButton(
