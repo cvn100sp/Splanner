@@ -29,6 +29,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,27 +87,19 @@ private val tutorialPages = listOf(
     )
 )
 
-// Tutorial intentionally uses a fixed palette and does not inherit wallpaper/app theme colors.
-private val tutorialBackground = Color(0xFF141318)
-private val tutorialSurface = Color(0xFF24212B)
-private val tutorialSurfaceVariant = Color(0xFF302B38)
-private val tutorialAccent = Color(0xFFB69CFF)
-private val tutorialText = Color(0xFFF4F0FA)
-private val tutorialSecondaryText = Color(0xFFC8C0D2)
-private val tutorialMutedText = Color(0xFFA69DB3)
-
 @Composable
 fun TutorialScreen(
     onFinish: () -> Unit
 ) {
     var pageIndex by remember { mutableIntStateOf(0) }
+    val colors = MaterialTheme.colorScheme
     val page = tutorialPages[pageIndex]
     val isLastPage = pageIndex == tutorialPages.lastIndex
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(tutorialBackground)
+            .background(colors.background)
             .padding(28.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -124,7 +117,7 @@ fun TutorialScreen(
             ) {
                 Text(
                     text = "SPLANNER  /  ЗНАКОМСТВО",
-                    color = tutorialAccent,
+                    color = colors.primary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.4.sp
@@ -133,9 +126,9 @@ fun TutorialScreen(
                 OutlinedButton(
                     onClick = onFinish,
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = tutorialSecondaryText
+                        contentColor = colors.onSurfaceVariant
                     ),
-                    border = BorderStroke(1.dp, tutorialMutedText.copy(alpha = 0.55f))
+                    border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.65f))
                 ) {
                     Text("Пропустить")
                 }
@@ -147,14 +140,14 @@ fun TutorialScreen(
                 modifier = Modifier
                     .size(116.dp)
                     .clip(CircleShape)
-                    .background(tutorialAccent.copy(alpha = 0.24f)),
+                    .background(colors.primary.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = page.icon,
                     contentDescription = null,
                     modifier = Modifier.size(58.dp),
-                    tint = tutorialAccent
+                    tint = colors.primary
                 )
             }
 
@@ -162,7 +155,7 @@ fun TutorialScreen(
 
             Text(
                 text = page.title,
-                color = tutorialText,
+                color = colors.onBackground,
                 fontSize = 30.sp,
                 lineHeight = 38.sp,
                 fontWeight = FontWeight.Bold,
@@ -173,7 +166,7 @@ fun TutorialScreen(
 
             Text(
                 text = page.description,
-                color = tutorialSecondaryText,
+                color = colors.onSurfaceVariant,
                 fontSize = 20.sp,
                 lineHeight = 28.sp,
                 textAlign = TextAlign.Center
@@ -184,13 +177,13 @@ fun TutorialScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = tutorialSurface),
+                colors = CardDefaults.cardColors(containerColor = colors.surfaceVariant),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Text(
                     text = page.detail,
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
-                    color = tutorialSecondaryText,
+                    color = colors.onSurfaceVariant,
                     fontSize = 15.sp,
                     lineHeight = 24.sp,
                     textAlign = TextAlign.Center
@@ -205,7 +198,7 @@ fun TutorialScreen(
                     .fillMaxWidth()
                     .height(4.dp)
                     .clip(CircleShape),
-                color = tutorialAccent,
+                color = colors.primary,
                 trackColor = tutorialSurfaceVariant
             )
 
@@ -213,7 +206,7 @@ fun TutorialScreen(
 
             Text(
                 text = "Шаг ${pageIndex + 1} из ${tutorialPages.size}",
-                color = tutorialMutedText,
+                color = colors.onSurfaceVariant,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -230,9 +223,9 @@ fun TutorialScreen(
                     enabled = pageIndex > 0,
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = tutorialSecondaryText,
-                        disabledContentColor = tutorialMutedText.copy(alpha = 0.4f)
+                        disabledContentColor = colors.onSurfaceVariant.copy(alpha = 0.38f)
                     ),
-                    border = BorderStroke(1.dp, tutorialMutedText.copy(alpha = 0.35f))
+                    border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.45f))
                 ) {
                     Text("Назад")
                 }
@@ -242,8 +235,8 @@ fun TutorialScreen(
                         if (isLastPage) onFinish() else pageIndex++
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = tutorialAccent,
-                        contentColor = Color(0xFF211A2B)
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary
                     )
                 ) {
                     Text(
