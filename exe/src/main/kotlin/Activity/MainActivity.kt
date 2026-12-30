@@ -445,7 +445,10 @@ fun MainScreen(
                             (
                                     slideInHorizontally(
                                         initialOffsetX = { it / 4 },
-                                        animationSpec = tween(350)
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            stiffness = Spring.StiffnessMediumLow
+                                        )
                                     ) + fadeIn(
                                         animationSpec = tween(350)
                                     )
@@ -465,7 +468,10 @@ fun MainScreen(
                                     ) togetherWith (
                                     slideOutHorizontally(
                                         targetOffsetX = { it / 4 },
-                                        animationSpec = tween(250)
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMedium
+                                        )
                                     ) + fadeOut(
                                         animationSpec = tween(250)
                                     )
