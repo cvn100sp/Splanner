@@ -130,7 +130,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             TextButton(
                 onClick = onBack,
                 colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.primary
+                    contentColor = wallpaperTextColor
                 )
             ) {
                 Text("Назад")
