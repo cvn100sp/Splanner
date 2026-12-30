@@ -457,8 +457,8 @@ object UX {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(7.dp),
-                    color = Color(0xFF4285F4),
-                    trackColor = Color.LightGray
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
 
                 Text(
