@@ -199,7 +199,7 @@ fun TutorialScreen(
                     .height(4.dp)
                     .clip(CircleShape),
                 color = colors.primary,
-                trackColor = tutorialSurfaceVariant
+                trackColor = colors.surfaceVariant
             )
 
             Spacer(Modifier.height(12.dp))
@@ -222,7 +222,7 @@ fun TutorialScreen(
                     onClick = { pageIndex-- },
                     enabled = pageIndex > 0,
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = tutorialSecondaryText,
+                        contentColor = colors.onSurfaceVariant,
                         disabledContentColor = colors.onSurfaceVariant.copy(alpha = 0.38f)
                     ),
                     border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.45f))
