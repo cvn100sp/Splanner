@@ -208,7 +208,6 @@ fun ReportsScreen(
 
     val wallpaper = SettingsProvider.wallpaperTheme
     val wallpaperButtonStyle = UX.appButtonStyle()
-    val wallpaperTextColor = MaterialTheme.colorScheme.onSurface
 
     val wallpaperPath = when (wallpaper) {
         2 -> "/drawable/theme_2.jpeg"
@@ -220,6 +219,7 @@ fun ReportsScreen(
     val wallpaperBitmap = remember(wallpaper) {
         loadWallpaper(wallpaperPath)
     }
+    val wallpaperTextColor = UX.rememberWallpaperContentColor(wallpaperBitmap)
 
     var isAscending by remember {
         mutableStateOf(false)
