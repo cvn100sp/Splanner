@@ -2295,9 +2295,7 @@ fun selected_task_foreground_window(
                                     } else {
                                         TextDecoration.None
                                     },
-                                    color = MaterialTheme.colorScheme.onSurface.copy(
-                                        alpha = if (task.completed) 0.62f else 1f
-                                    )
+                                    color = wallpaperTextColor
                                 )
 
                                 IconButton(
@@ -2368,7 +2366,7 @@ fun selected_task_foreground_window(
                                     Text(
                                         text = task.description,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = wallpaperTextColor
                                     )
                                 }
 
@@ -2390,7 +2388,7 @@ fun selected_task_foreground_window(
                             Text(
                                 text = "Срок задачи:",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = wallpaperTextColor
                             )
                         }
 
