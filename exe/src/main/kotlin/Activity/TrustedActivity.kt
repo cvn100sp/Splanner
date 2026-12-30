@@ -316,6 +316,7 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
                         secure_task_foreground_window(
                             initialGoal = entry.goal,
                             categoryId = entry.categoryId,
+                            wallpaperTextColor = wallpaperTextColor,
                             onBack = {
                                 selectedEntry = null
                                 refreshKey++
