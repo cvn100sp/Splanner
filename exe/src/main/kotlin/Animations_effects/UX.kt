@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -80,6 +81,10 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.imageio.ImageIO
+import com.materialkolor.Contrast
+import com.materialkolor.ktx.contrastRatio
+import com.materialkolor.ktx.rememberThemeColor
+import com.materialkolor.material3.rememberDynamicColorScheme
 
 data class WallpaperButtonStyle(
     val containerColor: Color,
@@ -91,6 +96,38 @@ object UX {
     val MenuDpVal = 250.dp
     val HeaderDpVal = 50.dp
     val DescriptionHeightIn = 60.dp
+
+    /**
+     * Resolves a readable foreground color for controls drawn directly over a wallpaper.
+     * MaterialKolor extracts the wallpaper seed and generates both high-contrast schemes;
+     * the foreground is selected by its actual contrast ratio against that seed.
+     */
+    @Composable
+    fun rememberWallpaperContentColor(background: ImageBitmap): Color {
+        val seedColor = rememberThemeColor(
+            image = background,
+            fallback = MaterialTheme.colorScheme.primary
+        )
+        val lightScheme = rememberDynamicColorScheme(
+            seedColor = seedColor,
+            isDark = false,
+            contrastLevel = Contrast.High.value
+        )
+        val darkScheme = rememberDynamicColorScheme(
+            seedColor = seedColor,
+            isDark = true,
+            contrastLevel = Contrast.High.value
+        )
+
+        return if (
+            lightScheme.onSurface.contrastRatio(seedColor) >=
+            darkScheme.onSurface.contrastRatio(seedColor)
+        ) {
+            lightScheme.onSurface
+        } else {
+            darkScheme.onSurface
+        }
+    }
 
     @Composable
     fun appButtonStyle(): WallpaperButtonStyle = WallpaperButtonStyle(
