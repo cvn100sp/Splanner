@@ -48,8 +48,6 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
     var appTheme by remember { mutableIntStateOf(SettingsProvider.appTheme) }
 
-    val wallpaperTextColor = MaterialTheme.colorScheme.onBackground
-
     var notifications by remember {
         mutableStateOf(
             SettingsProvider.getProperty("notifications") != 0
@@ -100,6 +98,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val wallpaperBitmap = remember(wallpaper) {
         loadWallpaper(wallpaperPath)
     }
+    val wallpaperTextColor = UX.rememberWallpaperContentColor(wallpaperBitmap)
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
