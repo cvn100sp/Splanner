@@ -37,7 +37,8 @@ import java.util.Locale
 @Composable
 fun GoalDatePicker(
     deadline: LocalDate?,
-    onDateSelected: (LocalDate) -> Boolean
+    onDateSelected: (LocalDate) -> Boolean,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     var showCalendar by remember {
         mutableStateOf(false)
@@ -79,7 +80,7 @@ fun GoalDatePicker(
                 showCalendar = true
             },
             colors = ButtonDefaults.textButtonColors(
-                contentColor = MaterialTheme.colorScheme.onSurface
+                contentColor = contentColor
             )
         ) {
             Text(
