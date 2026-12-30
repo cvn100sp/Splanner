@@ -1944,7 +1944,12 @@ fun selected_task_foreground_window(
 
             Text(
                 "${goal.tasks.count { it.completed }}/${goal.tasks.size}",
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             )
         }
 
