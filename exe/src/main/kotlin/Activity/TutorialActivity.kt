@@ -1,5 +1,13 @@
 package com.windows.splanner
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -193,65 +201,54 @@ fun TutorialScreen(
                 }
             }
 
-            Spacer(Modifier.height(36.dp))
-
-            Box(
-                modifier = Modifier
-                    .size(116.dp)
-                    .clip(CircleShape)
-                    .background(colors.primary.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = page.icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(58.dp),
-                    tint = colors.primary
-                )
-            }
-
-            Spacer(Modifier.height(34.dp))
-
-            Text(
-                text = page.title,
-                color = colors.onBackground,
-                fontSize = 30.sp,
-                lineHeight = 38.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(Modifier.height(14.dp))
-
-            Text(
-                text = page.description,
-                color = colors.onSurfaceVariant,
-                fontSize = 20.sp,
-                lineHeight = 28.sp,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(Modifier.height(22.dp))
-
-            if (page.showSwipeDemo) {
-                SwipeGestureDemo()
-                Spacer(Modifier.height(18.dp))
-            }
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = colors.surfaceVariant),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-            ) {
-                Text(
-                    text = page.detail,
-                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
-                    color = colors.onSurfaceVariant,
-                    fontSize = 15.sp,
-                    lineHeight = 24.sp,
-                    textAlign = TextAlign.Center
-                )
+            AnimatedContent(
+                targetState = pageIndex,
+                transitionSpec = {
+                    val enter = slideInHorizontally(
+                        initialOffsetX = { it / 5 },
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ) + fadeIn()
+                    val exit = slideOutHorizontally(
+                        targetOffsetX = { -it / 5 },
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        )
+                    ) + fadeOut()
+                    enter togetherWith exit
+                },
+                label = "TutorialPageSpring"
+            ) { animatedPageIndex ->
+                val animatedPage = tutorialPages[animatedPageIndex]
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier.size(116.dp).clip(CircleShape)
+                            .background(colors.primary.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(animatedPage.icon, contentDescription = null, modifier = Modifier.size(58.dp), tint = colors.primary)
+                    }
+                    Spacer(Modifier.height(34.dp))
+                    Text(animatedPage.title, color = colors.onBackground, fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(14.dp))
+                    Text(animatedPage.description, color = colors.onSurfaceVariant, fontSize = 20.sp, lineHeight = 28.sp, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(22.dp))
+                    if (animatedPage.showSwipeDemo) {
+                        SwipeGestureDemo()
+                        Spacer(Modifier.height(18.dp))
+                    }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = colors.surfaceVariant),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Text(animatedPage.detail, modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp), color = colors.onSurfaceVariant, fontSize = 15.sp, lineHeight = 24.sp, textAlign = TextAlign.Center)
+                    }
+                }
             }
 
             Spacer(Modifier.height(36.dp))
