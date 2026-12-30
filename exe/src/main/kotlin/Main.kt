@@ -41,6 +41,7 @@ var sandboxDir = File(
 
 private object Routes {
     const val STARTUP = "startup"
+    const val TUTORIAL = "tutorial"
     const val MAIN = "main"
     const val REPORTS = "reports"
     const val SETTINGS = "settings"
@@ -310,8 +311,20 @@ private fun AppNavHost(navController: NavHostController) {
 
     NavHost(
         navController = navController,
-        startDestination = Routes.STARTUP
+        startDestination = if (SettingsProvider.getProperty("tutorial_completed") == 1) Routes.STARTUP else Routes.TUTORIAL
     ) {
+        composable(Routes.TUTORIAL) {
+            TutorialScreen(
+                onFinish = {
+                    SettingsProvider.setProperty("tutorial_completed", 1)
+                    navController.navigate(Routes.STARTUP) {
+                        popUpTo(Routes.TUTORIAL) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
         composable(Routes.STARTUP) {
             MaterialTheme(colorScheme = lightColorScheme()) {
                 StartupScreen(

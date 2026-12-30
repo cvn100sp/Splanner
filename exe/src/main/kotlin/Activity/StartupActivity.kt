@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -72,7 +73,8 @@ fun StartupScreen(
     onContinue: () -> Unit,
     onReports: () -> Unit,
     onSettings: () -> Unit,
-    onCalendarView: () -> Unit
+    onCalendarView: () -> Unit,
+    onTutorial: () -> Unit
 ) {
     initializeSandbox()
 
@@ -205,9 +207,17 @@ fun StartupScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(56.dp),
+                    verticalArrangement = Arrangement.spacedBy(36.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    UX.transparentButtonWithImage(
+                        "Обучение",
+                        Color.Black,
+                        Icons.Default.HelpOutline
+                    ) {
+                        onTutorial()
+                    }
+
                     UX.transparentButtonWithImage(
                         "Настройки",
                         Color.Black,
