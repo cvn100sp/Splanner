@@ -33,6 +33,8 @@ import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -50,6 +52,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -269,6 +272,7 @@ fun ReportsScreen(
             contentScale = ContentScale.Crop
         )
 
+        CompositionLocalProvider(LocalContentColor provides wallpaperTextColor) {
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
@@ -354,7 +358,11 @@ fun ReportsScreen(
                             OutlinedButton(
                                 onClick = {
                                     periodMenuExpanded = true
-                                }
+                                },
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                )
                             ) {
                                 Text(selectedPeriod)
                             }
@@ -398,7 +406,11 @@ fun ReportsScreen(
                             OutlinedButton(
                                 onClick = {
                                     goalMenuExpanded = true
-                                }
+                                },
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                )
                             ) {
                                 Text(
                                     activeGoals.firstOrNull {
@@ -569,6 +581,7 @@ fun ReportsScreen(
                         .fillMaxHeight()
                 )
             }
+        }
         }
 
         SnackbarHost(
@@ -811,7 +824,7 @@ private fun AnalyticsPanel(
             Text(
                 "${goals.size} целей",
                 fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = wallpaperTextColor
             )
         }
 
@@ -982,7 +995,7 @@ private fun AnalyticsPanel(
                     "История выполнения учитывает дату и время последней отметки задачи. " +
                             "При снятии отметки дата выполнения очищается.",
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = wallpaperTextColor,
                     modifier = Modifier.padding(horizontal = 6.dp)
                 )
             }
