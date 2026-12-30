@@ -208,13 +208,7 @@ fun ReportsScreen(
 
     val wallpaper = SettingsProvider.wallpaperTheme
     val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
-    val wallpaperTextColor = when (wallpaper) {
-        1 -> Color(0xFFF7F4FF)
-        2 -> Color(0xFF59300F)
-        3 -> Color(0xFF38234F)
-        4 -> Color(0xFF29256E)
-        else -> Color(0xFF29256E)
-    }
+    val wallpaperTextColor = MaterialTheme.colorScheme.onSurface
 
     val wallpaperPath = when (wallpaper) {
         2 -> "/drawable/theme_2.jpeg"
@@ -988,11 +982,7 @@ private fun AnalyticsPanel(
                     "История выполнения учитывает дату и время последней отметки задачи. " +
                             "При снятии отметки дата выполнения очищается.",
                     fontSize = 11.sp,
-                    color = if (SettingsProvider.wallpaperTheme == 4) {
-                        Color(0xFFF4F0FF)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 6.dp)
                 )
             }

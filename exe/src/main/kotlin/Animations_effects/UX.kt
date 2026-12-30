@@ -92,26 +92,18 @@ object UX {
     val HeaderDpVal = 50.dp
     val DescriptionHeightIn = 60.dp
 
-    fun wallpaperButtonStyle(theme: Int): WallpaperButtonStyle = when (theme) {
-        1 -> WallpaperButtonStyle(
-            containerColor = Color(0xCC30294F),
-            contentColor = Color(0xFFF7F4FF)
-        )
-        2 -> WallpaperButtonStyle(
-            containerColor = Color(0xEFFFFAF4),
-            contentColor = Color(0xFF59300F)
-        )
-        3 -> WallpaperButtonStyle(
-            containerColor = Color(0xEFFFFFFF),
-            contentColor = Color(0xFF38234F)
-        )
-        4 -> WallpaperButtonStyle(
-            containerColor = Color(0xEFFFFFF3),
-            contentColor = Color(0xFF29256E)
-        )
-        else -> WallpaperButtonStyle(
-            containerColor = Color.Transparent,
-            contentColor = Color.Black
+    @Composable
+    fun wallpaperButtonStyle(theme: Int): WallpaperButtonStyle {
+        val containerColor = when (theme) {
+            1 -> Color(0xCC30294F)
+            2 -> Color(0xEFFFFAF4)
+            3 -> Color(0xEFFFFFFF)
+            4 -> Color(0xEFFFFFF3)
+            else -> Color.Transparent
+        }
+        return WallpaperButtonStyle(
+            containerColor = containerColor,
+            contentColor = MaterialTheme.colorScheme.onSurface
         )
     }
 
@@ -664,13 +656,7 @@ object UX {
         onDelete: () -> Unit
     ) {
         var menuExpanded by remember(name) { mutableStateOf(false) }
-        val wallpaperTextColor = when (SettingsProvider.wallpaperTheme) {
-            1 -> Color(0xFFF7F4FF)
-            2 -> Color(0xFF59300F)
-            3 -> Color(0xFF21102B)
-            4 -> Color(0xFF29256E)
-            else -> Color(0xFF29256E)
-        }
+        val wallpaperTextColor = MaterialTheme.colorScheme.onSurface
 
         Column(
             modifier = Modifier
@@ -749,7 +735,7 @@ object UX {
             Text(
                 text = "$itemCount элементов",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (SettingsProvider.wallpaperTheme == 3) wallpaperTextColor else MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -758,21 +744,24 @@ object UX {
     fun FolderAssignmentMenu(
         currentFolderId: Int?,
         folders: List<Pair<Int, String>>,
-        iconTint: Color = wallpaperButtonStyle(SettingsProvider.wallpaperTheme).contentColor,
-        iconContainerColor: Color = wallpaperButtonStyle(SettingsProvider.wallpaperTheme).containerColor,
+        iconTint: Color? = null,
+        iconContainerColor: Color? = null,
         onMove: (Int?) -> Unit
     ) {
         var expanded by remember(currentFolderId) { mutableStateOf(false) }
+        val buttonStyle = wallpaperButtonStyle(SettingsProvider.wallpaperTheme)
+        val resolvedIconTint = iconTint ?: buttonStyle.contentColor
+        val resolvedIconContainerColor = iconContainerColor ?: buttonStyle.containerColor
 
         Box {
             IconButton(
                 onClick = { expanded = true },
-                modifier = Modifier.background(iconContainerColor, CircleShape)
+                modifier = Modifier.background(resolvedIconContainerColor, CircleShape)
             ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = "Переместить в папку",
-                    tint = iconTint
+                    tint = resolvedIconTint
                 )
             }
             DropdownMenu(

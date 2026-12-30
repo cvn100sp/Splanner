@@ -114,13 +114,7 @@ fun TrustedFolderActivity(onBack: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         val wallpaper = SettingsProvider.wallpaperTheme
         val wallpaperButtonStyle = UX.wallpaperButtonStyle(wallpaper)
-        val wallpaperTextColor = when (wallpaper) {
-            1 -> Color(0xFFF7F4FF)
-            2 -> Color(0xFF59300F)
-            3 -> Color(0xFF21102B)
-            4 -> Color(0xFF29256E)
-            else -> Color(0xFF29256E)
-        }
+        val wallpaperTextColor = MaterialTheme.colorScheme.onSurface
         val wallpaperPath = when (wallpaper) {
             2 -> "/drawable/theme_2.jpeg"
             3 -> "/drawable/theme_3.jpeg"

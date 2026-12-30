@@ -78,14 +78,9 @@ fun GoalDatePicker(
             onClick = {
                 showCalendar = true
             },
-            colors = if (SettingsProvider.wallpaperTheme == 4) {
-                ButtonDefaults.textButtonColors(
-                    containerColor = Color(0xFF29256E),
-                    contentColor = Color(0xFFFFF8F0)
-                )
-            } else {
-                ButtonDefaults.textButtonColors()
-            }
+            colors = ButtonDefaults.textButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurface
+            )
         ) {
             Text(
                 text = deadline?.format(dateFormatter)

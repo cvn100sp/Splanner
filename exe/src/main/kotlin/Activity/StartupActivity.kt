@@ -139,7 +139,7 @@ fun StartupScreen(
                 ) {
                     UX.transparentButtonWithImage(
                         "Папка приложения",
-                        Color.Black,
+                        MaterialTheme.colorScheme.onSurface,
                         Icons.Default.Storage
                     ) {
                         openSandboxFolder()
@@ -147,7 +147,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Отчёты",
-                        Color.Black,
+                        MaterialTheme.colorScheme.onSurface,
                         Icons.Default.Airplay
                     ) {
                         onReports()
@@ -155,7 +155,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Календарь целей",
-                        Color.Black,
+                        MaterialTheme.colorScheme.onSurface,
                         Icons.Default.CalendarMonth
                     ) {
                         onCalendarView()
@@ -163,7 +163,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Тестовые данные",
-                        Color.Black,
+                        MaterialTheme.colorScheme.onSurface,
                         Icons.Default.Visibility
                     ) {
                         showPreTestAlert = true
@@ -171,7 +171,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Регистрация поискового провайдера",
-                        Color.Black,
+                        MaterialTheme.colorScheme.onSurface,
                         Icons.Default.PersonSearch
                     ) {
                         if (!isSearchProviderRegistering) {
@@ -212,7 +212,7 @@ fun StartupScreen(
                 ) {
                     UX.transparentButtonWithImage(
                         "Обучение",
-                        Color.Black,
+                        MaterialTheme.colorScheme.onSurface,
                         Icons.Default.HelpOutline
                     ) {
                         onTutorial()
@@ -220,7 +220,7 @@ fun StartupScreen(
 
                     UX.transparentButtonWithImage(
                         "Настройки",
-                        Color.Black,
+                        MaterialTheme.colorScheme.onSurface,
                         Icons.Default.Settings
                     ) {
                         onSettings()

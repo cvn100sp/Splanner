@@ -46,11 +46,7 @@ fun NotificationCenterButton() {
             Icon(
                 Icons.Default.Notifications,
                 contentDescription = "Центр уведомлений",
-                tint = if (SettingsProvider.wallpaperTheme == 4) {
-                    Color.White
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                }
+                tint = MaterialTheme.colorScheme.onSurface
             )
             if (unread > 0) {
                 Box(
