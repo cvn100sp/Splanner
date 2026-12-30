@@ -316,7 +316,7 @@ fun ReportsScreen(
                 Icon(
                     Icons.Default.Assessment,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = wallpaperTextColor
                 )
             }
 
