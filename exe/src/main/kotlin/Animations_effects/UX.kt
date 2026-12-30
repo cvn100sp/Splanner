@@ -93,19 +93,10 @@ object UX {
     val DescriptionHeightIn = 60.dp
 
     @Composable
-    fun wallpaperButtonStyle(theme: Int): WallpaperButtonStyle {
-        val containerColor = when (theme) {
-            1 -> Color(0xCC30294F)
-            2 -> Color(0xEFFFFAF4)
-            3 -> Color(0xEFFFFFFF)
-            4 -> Color(0xEFFFFFF3)
-            else -> Color.Transparent
-        }
-        return WallpaperButtonStyle(
-            containerColor = containerColor,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        )
-    }
+    fun appButtonStyle(): WallpaperButtonStyle = WallpaperButtonStyle(
+        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 
     @Composable
     fun SectionButton(
@@ -693,7 +684,7 @@ object UX {
                 }
                 Spacer(Modifier.weight(1f))
                 Box {
-                    val folderMenuStyle = wallpaperButtonStyle(SettingsProvider.wallpaperTheme)
+                    val folderMenuStyle = appButtonStyle()
                     IconButton(
                         onClick = { menuExpanded = true },
                         modifier = Modifier.background(
@@ -754,7 +745,7 @@ object UX {
         onMove: (Int?) -> Unit
     ) {
         var expanded by remember(currentFolderId) { mutableStateOf(false) }
-        val buttonStyle = wallpaperButtonStyle(SettingsProvider.wallpaperTheme)
+        val buttonStyle = appButtonStyle()
         val resolvedIconTint = iconTint ?: buttonStyle.contentColor
         val resolvedIconContainerColor = iconContainerColor ?: buttonStyle.containerColor
 
