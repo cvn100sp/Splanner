@@ -121,25 +121,17 @@ fun main(args: Array<String>) = application {
             keyboardShortcutHandler?.invoke(event) == true
         }
     ) {
-        val theme = SettingsProvider.wallpaperTheme
-        val colorScheme = when (theme) {
-            1 -> darkColorScheme(
+        // Appearance is independent from the selected wallpaper.
+        val colorScheme = if (SettingsProvider.appTheme == 0) {
+            darkColorScheme(
                 primary = Color(0xFFB9A6FF),
                 onPrimary = Color(0xFF27134D)
             )
-            2 -> lightColorScheme(
-                primary = Color(0xFF9B4E00),
+        } else {
+            lightColorScheme(
+                primary = Color(0xFF6750A4),
                 onPrimary = Color.White
             )
-            3 -> lightColorScheme(
-                primary = Color(0xFF684096),
-                onPrimary = Color.White
-            )
-            4 -> lightColorScheme(
-                primary = Color(0xFF3732A8),
-                onPrimary = Color.White
-            )
-            else -> lightColorScheme()
         }
 
         MaterialTheme(colorScheme = colorScheme) {
@@ -326,8 +318,7 @@ private fun AppNavHost(navController: NavHostController) {
         }
 
         composable(Routes.STARTUP) {
-            MaterialTheme(colorScheme = lightColorScheme()) {
-                StartupScreen(
+            StartupScreen(
                     onContinue = {
                         navController.navigate(Routes.MAIN)
                     },
@@ -344,7 +335,6 @@ private fun AppNavHost(navController: NavHostController) {
                         navController.navigate(Routes.TUTORIAL)
                     }
                 )
-            }
         }
 
         composable(Routes.MAIN) {

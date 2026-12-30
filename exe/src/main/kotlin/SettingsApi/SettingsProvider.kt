@@ -11,9 +11,14 @@ object SettingsProvider {
     var wallpaperTheme by mutableIntStateOf(1)
         private set
 
+    // 0 = dark, 1 = light; independent from wallpaper selection.
+    var appTheme by mutableIntStateOf(0)
+        private set
+
     fun initialize() {
         SettingsDatabase.initialize()
         wallpaperTheme = (getProperty("wallpaper") ?: 1).coerceIn(1, 4)
+        appTheme = (getProperty("app_theme") ?: 0).coerceIn(0, 1)
     }
 
     fun getProperty(property: String): Int? {
@@ -53,8 +58,9 @@ object SettingsProvider {
                 }
             }
         }
-        if (property == "wallpaper") {
-            wallpaperTheme = value.coerceIn(1, 4)
+        when (property) {
+            "wallpaper" -> wallpaperTheme = value.coerceIn(1, 4)
+            "app_theme" -> appTheme = value.coerceIn(0, 1)
         }
     }
 
@@ -69,6 +75,9 @@ object SettingsProvider {
                 }
             }
         }
-        if (property == "wallpaper") wallpaperTheme = 1
+        when (property) {
+            "wallpaper" -> wallpaperTheme = 1
+            "app_theme" -> appTheme = 0
+        }
     }
 }
